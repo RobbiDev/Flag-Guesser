@@ -43,7 +43,7 @@ export function TopBar() {
         <UsFlag />
         <span>
           <b>UNITED STATES</b>
-          <small>{president ? `${shortName(president.name)}, President` : "The President"}</small>
+          <small>{president ? shortName(president.name) : "The President"}</small>
         </span>
       </button>
       <nav className="govbar" aria-label="Government">
@@ -68,10 +68,17 @@ export function TopBar() {
               onMouseEnter={() => setHover(s.id)} onMouseLeave={() => setHover((h) => (h === s.id ? null : h))}
               onFocus={() => setHover(s.id)} onBlur={() => setHover(null)}
               onClick={() => s.panel && setOpenPanel(openPanel === s.panel ? null : s.panel)}>
-              <svg className="sic" viewBox="0 0 16 16" aria-hidden="true" dangerouslySetInnerHTML={{ __html: FX_ICONS[s.icon] ?? FX_ICONS.law }} />
-              <div>
-                <span>{s.label}</span>
-                <b>{s.value}{shown && <i className={good ? "up" : "down"}>{change > 0 ? "▲" : "▼"}</i>}</b>
+              <span className="sicw"><svg viewBox="0 0 16 16" aria-hidden="true" dangerouslySetInnerHTML={{ __html: FX_ICONS[s.icon] ?? FX_ICONS.law }} /></span>
+              <div className="sval">
+                <span>
+                  {s.label}
+                  {shown && (
+                    <i className={`strend ${good ? "up" : "down"}`} aria-label={change > 0 ? "rising" : "falling"}>
+                      <svg viewBox="0 0 10 10" aria-hidden="true"><path d={change > 0 ? "M5 1.5L9 7.5H1z" : "M5 8.5L9 2.5H1z"} /></svg>
+                    </i>
+                  )}
+                </span>
+                <b>{s.value}</b>
               </div>
               {hover === s.id && <StatCard stat={s} change={change} shown={shown} good={good} />}
             </div>
