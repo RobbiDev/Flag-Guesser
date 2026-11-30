@@ -4,6 +4,8 @@
 import type { Scenario } from "../../core";
 import geo from "./geo.json";
 import { STATE_SEEDS } from "./states";
+import { courts1936, departments1936, executive1936 } from "./government";
+import { congress1936 } from "./congress";
 
 export const scenario1936: Scenario = {
   id: "1936",
@@ -22,6 +24,10 @@ export const scenario1936: Scenario = {
         immigration: "quotas", rural_electrification: "agency", alcohol_tax: "moderate",
       },
     },
+    executive: executive1936,
+    departments: departments1936,
+    congress: congress1936,
+    courts: courts1936,
     territory: { states: STATE_SEEDS, neighbors: geo.stateNeighbors, centroids: geo.stateCentroids },
   },
 };

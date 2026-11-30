@@ -23,11 +23,22 @@ function withContext<T>(
     game,
     rng,
     moduleId: module.id,
-    emit: (event) => queue.push({ ...event, source: module.id }),
+    emit: (event) => queue.push(cleanEvent({ ...event, source: module.id })),
   };
   const result = run(ctx);
   game.rng[module.id] = rng.state();
   return result;
+}
+
+// bus events end up in the save, so they must be plain json: drop undefined fields
+function cleanEvent(event: BusEvent): BusEvent {
+  if (event.payload) {
+    const payload: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(event.payload)) if (value !== undefined) payload[key] = value;
+    event.payload = payload;
+  }
+  if (event.causes === undefined) delete event.causes;
+  return event;
 }
 
 export function newGame(registry: Registry, scenario: Scenario, seed: number): GameState {

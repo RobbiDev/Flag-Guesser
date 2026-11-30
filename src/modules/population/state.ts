@@ -30,6 +30,9 @@ export interface PopulationState {
   states: Record<string, StatePeople>;
   sources: Record<string, PopulationSource>;
   history: Array<{ day: number; approval: number; stability: number }>;
+  // the president's party. the 1936 coalition numbers assume a democrat; a
+  // republican president flips state leans and softens the group biases.
+  presidentParty: "D" | "R";
 }
 
 // rough shares of each group from how urban a state is and how many are out of work
@@ -58,5 +61,5 @@ export function initPopulationState({ game }: InitContext): PopulationState {
     for (const groupId of GROUP_IDS) groups[groupId] = { share: shares[groupId], approval: 50, radicalism: 0.1 };
     states[id] = { groups, crime: 0.25 + (usState?.urban ?? 0.5) * 0.1 };
   }
-  return { states, sources: {}, history: [] };
+  return { states, sources: {}, history: [], presidentParty: "D" };
 }

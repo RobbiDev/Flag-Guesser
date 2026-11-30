@@ -71,7 +71,7 @@ export function MapView() {
   return (
     <>
       <div className="map-host" ref={hostRef} />
-      <div style={{ position: "absolute", top: "calc(var(--topbar) + 8px)", right: 350, zIndex: 6 }} className="row">
+      <div style={{ position: "absolute", bottom: 34, right: selection ? 352 : 12, zIndex: 6 }} className="row">
         {mapModes.map((m) => (
           <button key={m.id} className={`small ${m.id === modeId ? "primary" : ""}`} onClick={() => setModeId(m.id)}>
             {m.label}
@@ -79,7 +79,7 @@ export function MapView() {
         ))}
       </div>
       {mode.legend && (
-        <div style={{ position: "absolute", top: "calc(var(--topbar) + 40px)", right: 350, zIndex: 6 }} className="small muted">
+        <div style={{ position: "absolute", bottom: 62, right: selection ? 352 : 12, zIndex: 6 }} className="small muted">
           {mode.legend}
         </div>
       )}

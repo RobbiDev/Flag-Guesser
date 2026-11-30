@@ -5,6 +5,8 @@ import { formatDate, type GameState } from "../core";
 import { clockApi } from "../modules/clock";
 import { economyApi } from "../modules/economy";
 import { populationApi } from "../modules/population";
+import { executiveApi } from "../modules/executive";
+import { congressApi } from "../modules/congress";
 import { money, pct } from "./format";
 
 export interface TopStat {
@@ -19,6 +21,12 @@ type StatSource = (game: GameState) => TopStat | null;
 
 // modules plug their headline number in here as they come online
 export const topStatSources: StatSource[] = [
+  (game) => (executiveApi.isActive(game) ? { id: "capital", label: "Capital", value: executiveApi.getCapital(game).toFixed(0), panel: "cabinet" } : null),
+  (game) => {
+    if (!congressApi.isActive(game)) return null;
+    const desk = congressApi.getBillsOnDesk(game).length;
+    return desk ? { id: "desk", label: "On your desk", value: `${desk} bill${desk > 1 ? "s" : ""}`, tone: "warn", panel: "congress" } : null;
+  },
   (game) =>
     economyApi.isActive(game)
       ? { id: "money", label: "Treasury", value: money(economyApi.getTreasury(game)), tone: economyApi.getDeficit(game) > 0 ? "warn" : "good", panel: "economy" }
@@ -50,5 +58,6 @@ export function topBarStats(game: GameState): TopStat[] {
 }
 
 export function describeGame(game: GameState): string {
-  return `${formatDate(clockApi.getDate(game))}`;
+  const leader = executiveApi.isActive(game) ? `${executiveApi.getLeaderName(game)}, ` : "";
+  return `${leader}${formatDate(clockApi.getDate(game))}`;
 }

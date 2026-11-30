@@ -7,6 +7,7 @@ import { hashString } from "../core";
 import { economyApi } from "../modules/economy";
 import { populationApi } from "../modules/population";
 import { territoryApi } from "../modules/territory";
+import { electionsApi } from "../modules/elections";
 
 export interface MapMode {
   id: string;
@@ -73,6 +74,18 @@ export const mapModes: MapMode[] = [
     label: "Crime",
     legend: "Crime: green is safe, red is dangerous",
     stateColor: (game, id) => scaleColor(1 - (populationApi.getCrime(game, id) - 0.15) / 0.4),
+    countryColor: dimmed,
+  },
+  {
+    id: "election",
+    label: "Election",
+    legend: "Forecast: blue is yours, red is theirs",
+    stateColor: (game, id) => {
+      const share = electionsApi.forecast(game, id);
+      const t = Math.max(0, Math.min(1, (share - 0.35) / 0.3));
+      const mix = (a: number, b: number) => Math.round(a + (b - a) * t);
+      return (mix(0xb8, 0x2f) << 16) | (mix(0x3a, 0x6a) << 8) | mix(0x3a, 0xb8);
+    },
     countryColor: dimmed,
   },
   {

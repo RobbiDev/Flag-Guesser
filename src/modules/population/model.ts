@@ -24,9 +24,10 @@ export function approvalTarget(game: GameState, pop: PopulationState, stateId: s
   const info = GROUPS_BY_ID[group];
   const usState = territoryApi.getState(game, stateId);
   const people = pop.states[stateId];
-  const modifiers: Modifier[] = [{ value: 50 + info.base, source: `group:${group}`, label: `${info.label} in general` }];
+  const democrat = pop.presidentParty === "D";
+  const modifiers: Modifier[] = [{ value: 50 + info.base * (democrat ? 1 : -0.6), source: `group:${group}`, label: `${info.label} in general` }];
 
-  if (usState) modifiers.push({ value: usState.lean * 10, source: "state:lean", label: `How ${usState.name} usually votes` });
+  if (usState) modifiers.push({ value: usState.lean * 10 * (democrat ? 1 : -1), source: "state:lean", label: `How ${usState.name} usually votes` });
 
   const unemployment = economyApi.getStateUnemployment(game, stateId);
   modifiers.push({ value: -(unemployment - 0.12) * 100 * info.unemployment, source: "economy:unemployment", label: "Unemployment" });

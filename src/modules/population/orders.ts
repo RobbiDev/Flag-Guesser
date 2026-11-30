@@ -18,6 +18,12 @@ export function handlePopulationOrder(pop: PopulationState, order: Order): Popul
 
 export function onPopulationEvent(pop: PopulationState, event: BusEvent, ctx: ModuleContext): PopulationState {
   const p = event.payload ?? {};
+  if (event.type === "executive/president_changed") {
+    const party = p.party === "R" ? "R" : "D";
+    pop.presidentParty = party;
+    // a new face gets a honeymoon
+    pop.sources["executive:honeymoon"] = { target: "approval", value: 6, label: "New president's honeymoon", untilDay: ctx.game.meta.day + 120 };
+  }
   if (event.type === POPULATION_EVENTS.setSource) {
     const key = String(p.key ?? event.source);
     const value = Number(p.value ?? 0);

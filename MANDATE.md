@@ -42,10 +42,10 @@ This file is the single source of truth for the game. It is a living document, u
 
 ## 1. Status
 
-- **Current layer:** 3 (government)
+- **Current layer:** 4 (events, scenes and the why button)
 - **Last updated:** 2026-11-30
-- **Playable right now:** budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
-- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
+- **Playable right now:** cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
+- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population, characters, executive, departments, congress, courts, elections. layer 3 done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
 
 ---
 
@@ -95,16 +95,16 @@ you start Jan 1, 1936 as FDR. unemployment is high, the New Deal is under fire f
 
 #### layer 3: government
 
-- [ ] you are the president. vp + 10 cabinet departments of 1936: state, treasury, war, navy, justice, post office, interior, agriculture, commerce, labor. each has a secretary (character with skill, loyalty, ambition), budget, efficiency, morale, corruption and 2 to 3 priorities you pick
-- [ ] congress: 96 senators, 435 house seats. real party split (see data below). key leaders are real, everyone else is generated (name, state, party, ideology, loyalty, ambition)
-- [ ] bill flow: draft (policy + riders + home-state spending) -> committee -> house vote -> senate vote (cloture needs 2/3 before 1975) -> sign or veto -> override (2/3) -> possible court challenge
-- [ ] whip count screen showing yes / no / undecided per member, with trades you can offer
-- [ ] supreme court: the 9 real justices with philosophy, age, health. new deal laws can get challenged and struck down. court packing is a bill you can try (huge backlash)
-- [ ] executive orders, appointments with senate confirmation, pardons
-- [ ] elections: nov 1936 presidential + congress, then every 2 / 4 years. simple state-by-state results driven by group approval. no term limit before the 22nd amendment
-- [ ] political capital earned monthly, spent on laws and decrees
+- [x] you are the president. vp + 10 cabinet departments of 1936: state, treasury, war, navy, justice, post office, interior, agriculture, commerce, labor. each has a secretary (character with skill, loyalty, ambition), budget, efficiency, morale, corruption and 2 to 3 priorities you pick
+- [x] congress: 96 senators, 435 house seats. real party split (see data below). key leaders are real, everyone else is generated (name, state, party, ideology, loyalty, ambition)
+- [x] bill flow: draft (policy + riders + home-state spending) -> committee -> house vote -> senate vote (cloture needs 2/3 before 1975) -> sign or veto -> override (2/3) -> possible court challenge
+- [x] whip count screen showing yes / no / undecided per member, with trades you can offer
+- [x] supreme court: the 9 real justices with philosophy, age, health. new deal laws can get challenged and struck down. court packing is a bill you can try (huge backlash)
+- [x] executive orders, appointments with senate confirmation, pardons
+- [x] elections: nov 1936 presidential + congress, then every 2 / 4 years. simple state-by-state results driven by group approval. no term limit before the 22nd amendment
+- [x] political capital earned monthly, spent on laws and decrees
 
-- [ ] **done when:** you can push a bill through and watch it pass or die on a vote, and the court can strike it down.
+- [x] **done when:** you can push a bill through and watch it pass or die on a vote, and the court can strike it down.
 
 #### layer 4: events, scenes and the why button
 
@@ -1045,6 +1045,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-11-30: layer 3 government built: executive, departments, congress, courts, elections, with cabinet, congress (whip count), court and elections panels
 - 2026-11-30: layer 2 inner us built: territory, policy (15 laws), economy (12 goods, supply flow, budget), population (8 groups per state), with panels and map modes
 - 2026-11-30: layer 1 skeleton built: core engine, clock module template, pixi world map, top bar, save/load/export/import, determinism and module removal tests
 - 2026-11-30: repo cleared (old Flag-Guesser README and Apache LICENSE removed) and repurposed for Mandate
@@ -1081,6 +1082,21 @@ Calls Claude Code made on its own, each with a one line reason.
 - approval targets are 50 + group base + state lean + unemployment + food prices + taxes + crime + laws + sources from other modules; approval moves 3% of the gap a day
 - the player is assumed to be the democratic incumbent for state lean; party switching is not modeled yet
 - other modules push on people through population/set_source (a named, optionally timed modifier), so every push has a label for the why button
+- characters is a stateless module (shared Character type + name generator); each module stores its own people
+- member support for a bill = 0.5 + ideology x bill direction + party loyalty + home-state effect of the law + riders + trades + grudges - controversy + approval + a fixed per member quirk (hash of ids, no rng)
+- positions: yes at 56+, no at 44 or less, undecided resolved by rng at the vote
+- committee gate: the least friendly chair (incl. house rules) bottles a bill under 33 support; a discharge petition (12 capital) forces it out; bills die after 70 days bottled
+- filibuster: if more than a third of senators are strongly opposed (under 30) and controversy is 0.5+, cloture needs 2/3 of the senate
+- trades: project 5M (+22), endorsement 3PC (+12), appointment 6PC (+28, 5 per bill), pressure 2PC (+18, leaves a permanent grudge and -4 loyalty)
+- congress writes its own bill on about 12% of months, nudging a law toward its median ideology; it lands on your desk to sign or veto
+- the president's party lives in executive; population learns it from executive/president_changed so there's no dependency loop
+- court strike chance per justice = 0.42 + philosophy x 0.5 x new deal reach - public pressure on swing justices; historical cases (Butler, Jones and Laughlin, Helvering) are forced to their real outcome in historical mode
+- in historical mode no justice leaves the court before 1937
+- a law only gets sued when it moves toward more federal power, with chance = its courtRisk
+- election share for the president's party = 0.5 + (turnout-weighted approval - 50) x 0.009 + lean x 0.04, midterm -3, plus noise and campaign stops (+1.5)
+- the 1936 republican nominee is generated, not alf landon (real leaders only on day one)
+- losing a presidential election hands the presidency to a generated opponent on jan 20; you keep playing the country
+- political capital per month = 6 + (approval - 50) / 2.5 + (stability - 60) / 10, capped at 250 total
 
 ### Questions for Robby
 

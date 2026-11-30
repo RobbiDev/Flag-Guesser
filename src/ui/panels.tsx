@@ -7,6 +7,10 @@ import { EconomyPanel, StateEconomySection } from "../modules/economy/ui";
 import { LawsPanel } from "../modules/policy/ui";
 import { PeoplePanel, StatePeopleSection } from "../modules/population/ui";
 import { StateOverviewSection } from "../modules/territory/ui";
+import { CabinetPanel } from "../modules/executive/ui";
+import { CongressPanel, StateDelegationSection } from "../modules/congress/ui";
+import { CourtPanel } from "../modules/courts/ui";
+import { ElectionsPanel, StateElectionSection } from "../modules/elections/ui";
 
 export interface PanelDef {
   id: string;
@@ -25,6 +29,10 @@ export interface SelectionSection {
 
 export const panels: PanelDef[] = [
   { id: "game", label: "Menu", title: "Game", component: GamePanel, hidden: true },
+  { id: "cabinet", label: "Cabinet", title: "The White House", component: CabinetPanel },
+  { id: "congress", label: "Congress", title: "Congress", component: CongressPanel, wide: true },
+  { id: "court", label: "Court", title: "The Supreme Court", component: CourtPanel },
+  { id: "elections", label: "Vote", title: "Elections", component: ElectionsPanel },
   { id: "economy", label: "Budget", title: "Economy and budget", component: EconomyPanel },
   { id: "laws", label: "Laws", title: "Laws", component: LawsPanel },
   { id: "people", label: "People", title: "The people", component: PeoplePanel },
@@ -35,6 +43,8 @@ export const stateSections: SelectionSection[] = [
   { id: "overview", title: "Overview", component: StateOverviewSection },
   { id: "economy", title: "Economy", component: StateEconomySection },
   { id: "people", title: "People", component: StatePeopleSection },
+  { id: "delegation", title: "In Congress", component: StateDelegationSection },
+  { id: "election", title: "Next election", component: StateElectionSection },
 ];
 
 // sections shown when a foreign country is selected

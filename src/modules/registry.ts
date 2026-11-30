@@ -6,6 +6,12 @@ import { territoryModule } from "./territory";
 import { policyModule } from "./policy";
 import { economyModule } from "./economy";
 import { populationModule } from "./population";
+import { charactersModule } from "./characters";
+import { executiveModule } from "./executive";
+import { departmentsModule } from "./departments";
+import { congressModule } from "./congress";
+import { courtsModule } from "./courts";
+import { electionsModule } from "./elections";
 
 export const allModules: AnyModule[] = [
   clockModule,
@@ -13,6 +19,12 @@ export const allModules: AnyModule[] = [
   policyModule,
   economyModule,
   populationModule,
+  charactersModule,
+  executiveModule,
+  departmentsModule,
+  congressModule,
+  courtsModule,
+  electionsModule,
 ];
 
 export const registry = createRegistry(allModules);

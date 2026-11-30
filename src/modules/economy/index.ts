@@ -23,6 +23,6 @@ export const economyModule: GameModule<EconomyState> = {
 };
 
 export { economyApi, ECONOMY_EVENTS };
-export { GOODS, GOOD_INFO, SPENDING_LABELS } from "./data/goods";
+export { GOODS, GOOD_INFO, SPENDING_LABELS, BASE_SPENDING } from "./data/goods";
 export type { Good } from "./data/goods";
 export type { EconomyState, StateEconomy, TempModifier, Difficulty } from "./state";
