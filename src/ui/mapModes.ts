@@ -1,0 +1,50 @@
+// how the map is colored. each mode reads module apis; modules that aren't
+// there just leave the map in its political colors.
+
+import type { GameState } from "../core";
+import type { MapMarker } from "../render/WorldMap";
+import { hashString } from "../core";
+
+export interface MapMode {
+  id: string;
+  label: string;
+  legend?: string;
+  stateColor: (game: GameState, stateId: string) => number;
+  countryColor: (game: GameState, countryId: string) => number;
+}
+
+// muted political colors, picked from the id so they never change between runs
+const PALETTE = [0x3d4a3c, 0x4a3f36, 0x3a4250, 0x4d3d45, 0x40483a, 0x494136, 0x37474a, 0x4a3a3a, 0x3f3f4f, 0x45493a, 0x3b4540, 0x4f4538];
+const FIXED: Record<string, number> = {
+  USA: 0x2f5d8a, GBR: 0x7a3b3b, FRA: 0x3d5f8f, GER: 0x5a5a5a, ITA: 0x4f6b3a, JPN: 0x8a6d3b,
+  SOV: 0x6e2f2f, CHN: 0x6b6b3a, ESP: 0x8a7a3a, CAN: 0x7a4a4a, MEX: 0x4a6a4a,
+};
+
+export function politicalColor(countryId: string): number {
+  return FIXED[countryId] ?? PALETTE[hashString(countryId) % PALETTE.length];
+}
+
+// blend from red (0) through grey to green (1)
+export function scaleColor(t: number): number {
+  const clamped = Math.max(0, Math.min(1, t));
+  const bad = [0xb8, 0x45, 0x3a];
+  const mid = [0x4a, 0x50, 0x58];
+  const good = [0x4c, 0x9a, 0x58];
+  const [a, b, u] = clamped < 0.5 ? [bad, mid, clamped * 2] : [mid, good, (clamped - 0.5) * 2];
+  const mix = (i: number) => Math.round(a[i] + (b[i] - a[i]) * u);
+  return (mix(0) << 16) | (mix(1) << 8) | mix(2);
+}
+
+const US_STATE = 0x2f5d8a;
+
+export const mapModes: MapMode[] = [
+  {
+    id: "political",
+    label: "Political",
+    stateColor: () => US_STATE,
+    countryColor: (_game, id) => politicalColor(id),
+  },
+];
+
+// things drawn on top of the map (cities, bases, armies)
+export const markerSources: Array<(game: GameState) => MapMarker[]> = [];
