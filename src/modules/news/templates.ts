@@ -11,7 +11,7 @@ export function storyFor(_game: GameState, event: BusEvent): Draft | null {
   const p = event.payload ?? {};
   switch (event.type) {
     case "events/fired":
-      return { headline: String(p.headline ?? ""), body: "Developing story. Our reporters are on the scene.", kind: "event", weight: p.important ? 3 : 2 };
+      return { headline: String(p.headline ?? ""), body: String(p.summary ?? ""), kind: "event", weight: p.important ? 3 : 2 };
     case "congress/law_signed":
       return { headline: `${String(p.title).toUpperCase()} IS NOW LAW`, body: `The President signed it this afternoon with a handful of pens for the sponsors.`, kind: "congress", weight: 2 };
     case "congress/bill_failed":

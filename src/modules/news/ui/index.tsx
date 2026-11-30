@@ -51,19 +51,21 @@ export function NewsView() {
   const era = preview ? eraOf(preview) : eraOf(clockApi.getDate(game).year);
   const name = era === "1936" ? newsApi.getPaperName(game) : OUTLET[era];
   return (
-    <section id="news" className="steel open" aria-label="The news">
-      <div className="bar2">
-        <b>{name}</b>
-        <span className="cond" style={{ color: "#bdb4a0", fontSize: 13 }}>Preview era:</span>
-        {(["1936", "2001", "2026"] as Era[]).map((e) => (
-          <button key={e} aria-pressed={e === era} onClick={() => setNews(true, Number(e))}>{e}</button>
-        ))}
-        <button onClick={() => setNews(false)}>Close</button>
-      </div>
-      <div className="stage">
-        <Front era={era} game={game} name={name} />
-      </div>
-    </section>
+    <div className="newsmodal" onMouseDown={(e) => { if (e.target === e.currentTarget) setNews(false); }}>
+      <section id="news" className="steel open" aria-label="The news">
+        <div className="bar2">
+          <b>{name}</b>
+          <span className="cond">Preview era</span>
+          {(["1936", "2001", "2026"] as Era[]).map((e) => (
+            <button key={e} aria-pressed={e === era} onClick={() => setNews(true, Number(e))}>{e}</button>
+          ))}
+          <button onClick={() => setNews(false)}>Close</button>
+        </div>
+        <div className="stage">
+          <Front era={era} game={game} name={name} />
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -71,32 +73,51 @@ function Front({ era, game, name }: { era: Era; game: GameState; name: string })
   const front = newsApi.getFrontPage(game);
   const all = newsApi.getStories(game).slice().reverse();
   const lead = front[0];
-  const rest = front.slice(1);
-  const delay = (i: number) => ({ animationDelay: `${i * 0.35}s` });
+  const delay = (i: number) => ({ animationDelay: `${i * 0.25}s` });
   const date = clockApi.getDate(game);
-  const ago = (day: number) => { const d = game.meta.day - day; return d < 1 ? "Just now" : d < 2 ? "Yesterday" : `${d} days ago`; };
+  const ago = (day: number) => { const d = game.meta.day - day; return d < 1 ? "Today" : d < 2 ? "Yesterday" : `${d} days ago`; };
   const dateOf = (day: number) => { const d = addDays(date, day - game.meta.day); return `${d.day} ${MONTHS[d.month - 1]} ${d.year}`; };
-  if (!lead) return <div className="paperN"><div className="mast">{name}</div><div className="lead"><h1>A quiet day in Washington</h1></div></div>;
+  if (!lead) return <div className="paperN"><div className="mast">{name}</div><div className="lead"><div><h1>A Quiet Day in Washington</h1></div></div></div>;
+  // everything after the lead, newest first, no repeats
+  const others = [...front.slice(1), ...all.filter((s) => !front.includes(s))].filter((s) => s !== lead);
   if (era === "1936") {
-    const breaking = game.meta.day - all[0].day <= 1 && all[0].weight >= 2 ? all[0] : null;
+    const cols = others.slice(0, 3);
+    const also = others.slice(3, 6); // fills the column beside the photo
+    const briefs = others.slice(6, 10);
+    const breaking = game.meta.day - all[0].day <= 1 && all[0].weight >= 2 && all[0] !== lead ? all[0] : null;
     return (
       <div className="paperN">
         <div className="mast appear">{name}</div>
         <div className="dateline appear" style={delay(1)}><span>{dateOf(game.meta.day)}</span><span>Late city edition</span><span>Three cents</span></div>
         <div className="lead">
           <div>
-            <h1 className="appear" style={delay(2)}>{lead.headline}</h1>
+            <h1 className={`appear ${lead.headline.length > 44 ? "long" : ""}`} style={delay(2)}>{lead.headline}</h1>
+            <div className="byline appear" style={delay(3)}>By our Washington correspondent</div>
             <p className="appear" style={delay(3)}>{lead.body || "More on this story as it develops."}</p>
+            {also.length > 0 && (
+              <div className="also appear" style={delay(4)}>
+                <div className="btitle">Also today</div>
+                <ul>{also.map((s) => <li key={s.id}>{sentence(s.headline)}</li>)}</ul>
+              </div>
+            )}
           </div>
           <figure className="photo appear" style={{ ...delay(3), margin: 0 }}>
             <SceneSvg kind={sceneFor(lead)} id={`news${lead.id}`} />
             <figcaption>Staff photograph, {dateOf(lead.day)}.</figcaption>
           </figure>
         </div>
-        <div className="cols">
-          {rest.slice(0, 3).map((s, i) => <div key={s.id} className="col appear" style={delay(4 + i)}><h3>{sentence(s.headline)}</h3>{s.body && <p>{s.body}</p>}</div>)}
-        </div>
-        {breaking && <div className="stop appear" style={delay(7)}><small>Stop the press</small>{breaking.headline}</div>}
+        {cols.length > 0 && (
+          <div className="cols">
+            {cols.map((s, i) => <div key={s.id} className="col appear" style={delay(4 + i)}><h3>{sentence(s.headline)}</h3>{s.body && <p>{s.body}</p>}</div>)}
+          </div>
+        )}
+        {breaking && <div className="stop appear" style={delay(7)}><small>Stop the press</small>{sentence(breaking.headline)}</div>}
+        {briefs.length > 0 && (
+          <div className="briefs appear" style={delay(7)}>
+            <div className="btitle">In brief</div>
+            <ul>{briefs.map((s) => <li key={s.id}><b>{sentence(s.headline)}</b><span>{dateOf(s.day)}</span></li>)}</ul>
+          </div>
+        )}
       </div>
     );
   }
@@ -108,17 +129,21 @@ function Front({ era, game, name }: { era: Era; game: GameState; name: string })
           <div className="addr">Address: http://www.netledger.web/top/</div>
           <div className="portal">
             <div className="logo appear">Net<i>Ledger</i></div>
-            <div className="breaking appear" style={delay(1)}>BREAKING: {lead.headline}</div>
-            <ul>{all.slice(0, 8).map((s, i) => <li key={s.id} className="appear" style={delay(2 + i * 0.6)}><a>{sentence(s.headline)}</a><br />{s.body} <span className="t">{ago(s.day)}</span></li>)}</ul>
+            <div className="breaking appear" style={delay(1)}>Breaking: {sentence(lead.headline)}</div>
+            {lead.body && <p className="leadp">{lead.body}</p>}
+            <ul>{others.slice(0, 6).map((s, i) => <li key={s.id} className="appear" style={delay(2 + i * 0.4)}><a>{sentence(s.headline)}</a> <span className="t">{ago(s.day)}</span>{s.body && <div>{s.body}</div>}</li>)}</ul>
           </div>
         </div>
       </div>
     );
   }
+  const kind = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
   return (
     <div className="feed">
       <div className="top2">The Wire Room <span className="live">LIVE</span></div>
-      {all.slice(0, 8).map((s, i) => <div key={s.id} className="post appear" style={delay(i * 0.7)}><small>{s.kind} · {ago(s.day)}</small><b>{sentence(s.headline)}</b>{s.body && <p>{s.body}</p>}</div>)}
+      <div className="posts">
+        {[lead, ...others].slice(0, 1 + Math.min(6, Math.floor(others.length / 2) * 2)).map((s, i) => <div key={s.id} className={`post appear ${i === 0 ? "top" : ""}`} style={delay(i * 0.5)}><small>{kind(s.kind)} · {ago(s.day)}</small><b>{sentence(s.headline)}</b>{s.body && <p>{s.body}</p>}</div>)}
+      </div>
     </div>
   );
 }

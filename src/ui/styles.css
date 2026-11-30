@@ -256,3 +256,47 @@ section#lens{padding:8px}
 #lens .lmodes{grid-template-columns:repeat(13,30px);gap:3px;margin-top:0}
 #lens .lmodes button{width:30px;height:30px}
 #lens .lmodes button svg{width:16px;height:16px}
+
+/* the news: a card in the middle of the screen over a blurred map, sized to its content */
+.newsmodal{position:fixed;inset:60px 0 0 0;z-index:7;display:grid;place-items:center;padding:24px;background:rgba(8,10,14,.42);backdrop-filter:blur(5px) saturate(.8);-webkit-backdrop-filter:blur(5px) saturate(.8);animation:evfade .2s ease-out}
+.newsmodal #news{position:relative;inset:auto;width:min(960px,100%);max-height:calc(100vh - 110px);display:flex;flex-direction:column;clip-path:none;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:evrise .22s ease-out}
+.newsmodal #news .bar2{padding:8px 10px 8px 16px;gap:6px}
+.newsmodal #news .bar2 .cond{font:600 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:#bdb4a0;margin-right:4px}
+.newsmodal #news .stage{flex:0 1 auto;overflow:auto}
+/* headlines wrap evenly, no lone last word */
+#news h1,#news h3,#news .post b,#news .portal a,#news .stop{text-wrap:balance}
+#news p{text-wrap:pretty}
+.paperN{padding:22px 30px 24px;min-height:0}
+.paperN .lead{align-items:start;gap:22px}
+.paperN .lead h1{font-size:38px;line-height:1.04}
+.paperN .lead h1.long{font-size:31px}
+.paperN .lead p{margin-top:10px}
+.paperN .cols{margin-top:14px;padding-bottom:12px;border-bottom:1px solid #1c1814}
+.paperN .col h3{font-size:19px;line-height:1.15}
+.paperN .col p{font-size:15px;margin-top:6px}
+.paperN .stop{margin-top:12px}
+.paperN .briefs{margin-top:12px}
+.paperN .btitle{font:900 13px "Playfair Display",Georgia,serif;text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px}
+.paperN .briefs ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px}
+.paperN .briefs li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:4px 0;border-bottom:1px dotted rgba(28,24,20,.45);font:15px/1.3 "Source Serif 4",Georgia,serif}
+.paperN .briefs li b{font-weight:600}
+.paperN .briefs li span{flex:none;font:italic 12.5px "Source Serif 4",Georgia,serif;color:#4d4333}
+.web{padding:14px;min-height:0}
+.web .portal{padding:12px 16px 16px}
+.web .breaking{text-transform:none;margin:8px 0 6px}
+.web .leadp{margin:0 0 10px;font:14px/1.45 Verdana,Arial,sans-serif;color:#222}
+.web .portal ul{margin:0;padding-left:18px}
+.web .portal li{margin:8px 0}
+.web .portal li div{color:#333;font-size:13px;margin-top:2px}
+.feed{padding:18px;min-height:0}
+.feed .posts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.feed .post{margin:0}
+.feed .post.top{grid-column:1 / -1}
+.feed .post.top b{font-size:21px}
+.paperN .byline{font:italic 13.5px "Source Serif 4",Georgia,serif;color:#4d4333;margin-top:8px}
+.paperN .lead p{margin-top:4px}
+.paperN .also{margin-top:12px;padding-top:8px;border-top:1px solid rgba(28,24,20,.5)}
+.paperN .also ul{margin:0;padding:0;list-style:none}
+.paperN .also li{font:600 15px/1.3 "Source Serif 4",Georgia,serif;padding:3px 0 3px 14px;position:relative;text-wrap:balance}
+.paperN .also li::before{content:"";position:absolute;left:0;top:10px;width:6px;height:6px;background:#1c1814;transform:rotate(45deg)}
+.paperN .cols:last-child{border-bottom:0;padding-bottom:0}
