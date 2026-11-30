@@ -304,7 +304,7 @@ export function CityEditor() {
   return (
     <>
       {hint && !on && <div id="cityHint" className="steel" style={{ transform: `translate(${hint.x - 90}px,${hint.y + 18}px)` }}>Keep zooming to enter {hint.name}</div>}
-      <div id="cityUi" style={{ opacity: on ? 1 : 0, pointerEvents: on ? undefined : "none" }}>
+      <div id="cityUi" style={{ opacity: on ? 1 : 0, visibility: on ? "visible" : "hidden", pointerEvents: on ? undefined : "none" }}>
         {city && <CityHall city={city} view={ed.view} setView={(view) => { ed.set({ view }); mapHandle.map?.schedule(); }} />}
         <div id="ctoolbar">
           <div id="csub" className="steel">

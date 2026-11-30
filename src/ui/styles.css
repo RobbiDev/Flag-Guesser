@@ -223,7 +223,7 @@
 #top .stat .statpop.right{margin-left:0;margin-right:-8px}
 
 /* the map lens: a small icon panel. names and keys show on hover */
-#lens{width:auto;padding:10px 10px 10px 12px}
+section#lens{width:auto;padding:10px 10px 10px 12px}
 #lens .lhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 #lens .lhead b{font:800 17px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--brass);white-space:nowrap}
 #lens .lkey{min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;border:1px solid rgba(214,173,85,.35);border-radius:3px;font:700 11px Inter;color:#bdb4a0}
@@ -246,3 +246,13 @@
 #lens .lscale i{height:8px;border-radius:2px}
 #lens .lnote{margin:0;font:12.5px/1.4 Inter;color:#a39b88}
 #lens select{min-height:28px;font-size:13px}
+
+/* compact lens: header line, optional scale, one full row of modes; nothing left empty */
+section#lens{padding:8px}
+#lens .lhead{margin-bottom:7px;gap:7px}
+#lens .lhead b{font-size:16px}
+#lens .lhead select{flex:0 1 auto;min-width:0;max-width:150px;min-height:26px;height:26px;padding:0 4px;font-size:12.5px}
+#lens .lscale{margin-bottom:7px}
+#lens .lmodes{grid-template-columns:repeat(13,30px);gap:3px;margin-top:0}
+#lens .lmodes button{width:30px;height:30px}
+#lens .lmodes button svg{width:16px;height:16px}

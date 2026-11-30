@@ -246,7 +246,7 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] news wire under the top bar; click it for the news view
 - [x] left slot (nation view, cabinet, congress, court) and the 11-icon rail with tooltips and badges; one panel at a time, esc closes
 - [x] dispatch slips: events waiting (urgent ones in red), orders you just gave, the chief of staff, the big stories, the welcome note
-- [x] map lenses bottom right: mode name and key, a one-line legend (with a group picker for Support), an icon per mode (name and key on hover), and icon tools for US, zoom and the ID map
+- [x] map lenses bottom right: one line with the mode name, key, the group picker for Support and icon tools (US, zoom, ID map); the color scale only for modes that have one; all 13 mode icons in one row (name and key on hover). no country color key or notes
 - [x] field cards pinned to the place you clicked, with module-supplied headers, meters and up to 6 actions
 - [x] the file folder at the bottom: state files (9 tabs), city files, foreign files (2 tabs), events
 - [x] events: halftone scene banner, story, quoted official with a portrait, why chain boxes, numbered choices with effect chips, keys 1 to 9, map flies to the place
@@ -1135,6 +1135,9 @@ Nothing open right now.
 ## 5. Changelog
 
 Newest first. One line per change: date, what changed, why.
+
+- 2026-11-30: the map lens lost its country color key and notes and packs into one header line plus one row of 13 icons (Robby asked)
+- 2026-11-30: fixed the hidden city editor toolbar catching clicks at the bottom middle of the screen
 
 - 2026-11-30: the map lens is a compact icon panel: an icon per mode with the name and key on hover, icon tools in the header, a one-line legend (Robby asked)
 
