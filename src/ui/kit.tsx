@@ -29,6 +29,8 @@ export const ICONS = {
   thumb: '<path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.6 10H18a2 2 0 0 1 2 2.3l-1.1 6A2 2 0 0 1 17 20H7"/>',
   shieldcheck: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6"/>',
   jobless: '<path d="M4 8h16v11H4zM9 8V5.5h6V8"/><path d="M3 3l18 18"/>',
+  // handshake drawn after lucide's (ISC license)
+  handshake: '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
   swords: '<path d="M4 4l10.5 10.5M12.3 16.7l4.4-4.4M14.5 14.5l3.6 3.6M20 4L9.5 14.5M7.3 12.3l4.4 4.4M9.5 14.5l-3.6 3.6"/><circle cx="19.2" cy="19.2" r="1.2"/><circle cx="4.8" cy="19.2" r="1.2"/>',
   // national spirits and groups
   slump: '<path d="M3 7l6 6 4-4 8 8M21 11v6h-6"/>',

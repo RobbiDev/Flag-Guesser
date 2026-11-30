@@ -230,7 +230,7 @@ export function diplomacyStats(game: GameState): TopStat[] {
       },
     },
     {
-      id: "influence", label: "Influence", hint: "Diplomatic pull to spend abroad", icon: "world", value: Math.round(influence).toString(), num: influence, higherIsBetter: true, panel: "world", delta: (d) => sgn(d, 0),
+      id: "influence", label: "Influence", hint: "Diplomatic pull to spend abroad", icon: "handshake", value: Math.round(influence).toString(), num: influence, higherIsBetter: true, panel: "world", delta: (d) => sgn(d, 0),
       detail: (g) => {
         const income = diplomacyApi.explainInfluence(g);
         const diplomats = diplomacyApi.getDiplomats(g);
