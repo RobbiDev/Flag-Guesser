@@ -87,13 +87,28 @@ export interface MapModeDef {
   describeCountry?: (ctx: MapModeContext, countryId: string) => string;
 }
 
-// a number on the top bar
+// a number on the top bar. the detail is only worked out while you hover it
+export interface StatReason {
+  label: string;
+  text: string; // "+2.4 a month", "-$1.2B a year"
+  good: boolean | null; // null for neutral facts
+  weight?: number; // 0 to 1, how big a bar to draw
+}
+export interface StatDetail {
+  about: string; // what the number means in the sim, one or two sentences
+  history?: number[];
+  reasonsTitle?: string;
+  reasons: StatReason[];
+  foot?: string;
+}
 export interface TopStat {
   id: string;
   label: string;
+  icon: string; // an FX_ICONS key from the kit
   value: string;
   num: number; // for the trend arrow
   higherIsBetter: boolean;
+  delta?: (change: number) => string; // how to print the change since last week
   panel?: string;
-  title?: string;
+  detail?: (game: GameState) => StatDetail;
 }

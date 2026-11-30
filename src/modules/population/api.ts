@@ -5,7 +5,7 @@ import type { GroupId } from "../policy";
 import { GROUPS, GROUPS_BY_ID } from "./data/groups";
 import { approvalTarget, crimeTarget, radicalismTarget } from "./model";
 import type { PopulationState, StatePeople } from "./state";
-import { groupApproval, nationalApproval, nationalStability, stateMood, stateRadicalism } from "./summary";
+import { explainStability, groupApproval, nationalApproval, nationalStability, stateMood, stateRadicalism } from "./summary";
 
 function slice(game: GameState) {
   return readSlice<PopulationState>(game, "population");
@@ -25,6 +25,10 @@ export const populationApi = {
   },
   getStatePeople(game: GameState, stateId: string): StatePeople | undefined {
     return slice(game)?.states[stateId];
+  },
+  explainStability(game: GameState) {
+    const pop = slice(game);
+    return pop ? explainStability(game, pop) : { value: 60, modifiers: [] };
   },
   getStateMood(game: GameState, stateId: string): number {
     const pop = slice(game);

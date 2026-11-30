@@ -18,7 +18,8 @@ npm run build   # production build
 - `1` to `0`, `Q`, `W`, `E` switch the map mode (while an event is open, number keys pick a choice)
 - `Space` pause and unpause; the speed buttons are in the top right
 - `I` shows the hidden province id map
-- `Esc` closes the news, the file folder, the field card or the panel
+- `Esc` closes the news, the file folder, the field card or the panel; with nothing open it opens the game menu
+- hover a number on the top bar to see what's moving it; `Enter` acknowledges an event with nothing to decide
 - keep zooming into a big city to open the city editor
 - `` ` `` (backtick) developer menu
 

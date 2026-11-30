@@ -30,12 +30,13 @@ export function useHotkeys() {
         else if (store.file) store.openFile(null);
         else if (store.card) store.showCard(null);
         else if (store.openPanel) store.setOpenPanel(null);
+        else store.setOpenPanel("game"); // nothing open: the game menu, like most strategy games
         return;
       }
-      // while an event is open, number keys pick its choices
-      if (store.file?.kind === "event" && /^[1-9]$/.test(event.key)) {
+      // while an event is open, number keys pick its choices (enter acknowledges a one-button event)
+      if (store.file?.kind === "event" && (/^[1-9]$/.test(event.key) || (event.key === "Enter" && target?.tagName !== "BUTTON"))) {
         const orders = eventChoiceOrders(store.game, store.file.id);
-        const order = orders[Number(event.key) - 1];
+        const order = event.key === "Enter" ? (orders.length === 1 ? orders[0] : undefined) : orders[Number(event.key) - 1];
         if (order) {
           store.dispatch(order);
           event.preventDefault();

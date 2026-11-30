@@ -1,12 +1,13 @@
 // the steel instrument bar: the flag (nation view), cabinet, congress and court, the headline
-// numbers with trend arrows, the date and the speed
+// numbers, the date and the speed. hover a number to see what it means and what's moving it.
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { clockApi } from "../../modules/clock";
 import { executiveApi } from "../../modules/executive";
 import { useGameStore } from "../store";
-import { Icon, UsFlag } from "../kit";
+import { FX_ICONS, Icon, UsFlag } from "../kit";
 import { panels, topStats } from "../registry";
+import type { TopStat } from "../contrib";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
@@ -18,18 +19,22 @@ export function TopBar() {
   const setOpenPanel = useGameStore((s) => s.setOpenPanel);
   const setPaused = useGameStore((s) => s.setPaused);
   const setSpeed = useGameStore((s) => s.setSpeed);
+  const [hover, setHover] = useState<string | null>(null);
   const date = clockApi.getDate(game);
   const president = executiveApi.getPresident(game);
-
-  // trend arrows compare with the value a week ago (ui only, never saved)
-  const history = useRef<{ day: number; values: Record<string, number>; prev: Record<string, number> }>({ day: -99, values: {}, prev: {} });
   const stats = topStats(game);
-  const h = history.current;
-  if (game.meta.day >= h.day + 7 || game.meta.day < h.day) {
-    h.prev = game.meta.day < h.day ? {} : h.values;
-    h.values = Object.fromEntries(stats.map((s) => [s.id, s.num]));
-    h.day = game.meta.day;
-  }
+
+  // trends compare with a week ago, from samples the bar keeps (ui only, never saved)
+  const samples = useRef(new Map<number, Record<string, number>>());
+  const day = game.meta.day;
+  if ([...samples.current.keys()].some((d) => d > day)) samples.current.clear(); // a load went back in time
+  if (!samples.current.has(day)) samples.current.set(day, Object.fromEntries(stats.map((s) => [s.id, s.num])));
+  for (const d of samples.current.keys()) if (d < day - 30) samples.current.delete(d);
+  // the newest sample at least a week old, or the oldest one we have
+  const days = [...samples.current.keys()];
+  const old = days.filter((d) => d <= day - 7);
+  const baseDay = old.length ? Math.max(...old) : Math.min(...days);
+  const base = samples.current.get(baseDay) ?? {};
 
   const gov = panels.filter((p) => p.slot === "top" && (p.available?.(game) ?? true));
   return (
@@ -55,14 +60,20 @@ export function TopBar() {
       </nav>
       <div className="stats">
         {stats.map((s) => {
-          const before = h.prev[s.id];
-          const delta = before === undefined ? 0 : s.num - before;
-          const shown = Math.abs(delta) >= Math.max(0.05, Math.abs(before ?? 0) * 0.002);
-          const good = s.higherIsBetter ? delta > 0 : delta < 0;
+          const change = base[s.id] === undefined ? 0 : s.num - base[s.id];
+          const shown = Math.abs(change) >= Math.max(0.05, Math.abs(base[s.id] ?? 0) * 0.002);
+          const good = s.higherIsBetter ? change > 0 : change < 0;
           return (
-            <div key={s.id} className="stat" title={s.title} style={s.panel ? { cursor: "pointer" } : undefined} onClick={() => s.panel && setOpenPanel(openPanel === s.panel ? null : s.panel)}>
-              <span>{s.label}</span>
-              <b>{s.value}{shown && <i className={good ? "up" : "down"}>{delta > 0 ? "▲" : "▼"}</i>}</b>
+            <div key={s.id} className="stat" role="button" tabIndex={0}
+              onMouseEnter={() => setHover(s.id)} onMouseLeave={() => setHover((h) => (h === s.id ? null : h))}
+              onFocus={() => setHover(s.id)} onBlur={() => setHover(null)}
+              onClick={() => s.panel && setOpenPanel(openPanel === s.panel ? null : s.panel)}>
+              <svg className="sic" viewBox="0 0 16 16" aria-hidden="true" dangerouslySetInnerHTML={{ __html: FX_ICONS[s.icon] ?? FX_ICONS.law }} />
+              <div>
+                <span>{s.label}</span>
+                <b>{s.value}{shown && <i className={good ? "up" : "down"}>{change > 0 ? "▲" : "▼"}</i>}</b>
+              </div>
+              {hover === s.id && <StatCard stat={s} change={change} shown={shown} good={good} />}
             </div>
           );
         })}
@@ -74,12 +85,50 @@ export function TopBar() {
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} aria-pressed={!paused && speed === n} title={`Speed ${n}`} onClick={() => { setSpeed(n); setPaused(false); }}>{n}</button>
           ))}
-          <button aria-pressed={openPanel === "game"} title="Save, load and quit" onClick={() => setOpenPanel(openPanel === "game" ? null : "game")} style={{ display: "grid", placeItems: "center" }}>
-            <Icon name="menu" size={16} />
-          </button>
         </div>
       </div>
     </header>
+  );
+}
+
+// what a number means, how it's moving and what's pushing it
+function StatCard({ stat, change, shown, good }: { stat: TopStat; change: number; shown: boolean; good: boolean }) {
+  const game = useGameStore((s) => s.game)!;
+  const detail = stat.detail?.(game);
+  return (
+    <div className="statpop steel" role="tooltip">
+      <div className="sp-head">
+        <span>{stat.label}</span>
+        <b>{stat.value}</b>
+        <i className={shown ? (good ? "up" : "down") : ""}>{shown ? `${change > 0 ? "▲" : "▼"} ${(stat.delta ?? ((d: number) => d.toFixed(1)))(change)} this week` : "steady this week"}</i>
+      </div>
+      {detail && (
+        <>
+          <p>{detail.about}</p>
+          {detail.history && detail.history.length > 2 && <Spark values={detail.history} />}
+          {detail.reasons.length > 0 && <div className="sp-title">{detail.reasonsTitle ?? "Why"}</div>}
+          {detail.reasons.map((r, i) => (
+            <div key={i} className="sp-row">
+              <span>{r.label}</span>
+              <div className="sp-bar">{r.weight !== undefined && <i className={r.good === null ? "" : r.good ? "g" : "b"} style={{ width: `${Math.round(Math.min(1, r.weight) * 100)}%` }} />}</div>
+              <b className={r.good === null ? "" : r.good ? "up" : "down"}>{r.text}</b>
+            </div>
+          ))}
+          {detail.foot && stat.panel && <div className="sp-foot">{detail.foot}</div>}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Spark({ values }: { values: number[] }) {
+  const list = values.slice(-90);
+  const lo = Math.min(...list), hi = Math.max(...list), span = hi - lo || 1;
+  const pts = list.map((v, i) => `${((i / (list.length - 1)) * 280).toFixed(1)},${(40 - ((v - lo) / span) * 36 - 2).toFixed(1)}`).join(" ");
+  return (
+    <svg className="sp-spark" viewBox="0 0 280 40" preserveAspectRatio="none" aria-hidden="true">
+      <polyline points={pts} fill="none" stroke="#d6ad55" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }
 

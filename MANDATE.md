@@ -1020,11 +1020,12 @@ Every country is a **data file** listing its regions, population groups, industr
 
 ### The UI
 
-- **Layout:** the map is the whole screen. A 60px steel top bar (flag and leader, Cabinet, Congress and Court, the stat chips with trend arrows, the date and speed), the news wire under it, a left slot for the nation view and the government panels, an icon rail on the right whose panels open beside it, dispatch slips stacked left of the rail, the map lenses bottom right, and a file folder that slides up from the bottom. Only one panel is open at a time; esc closes things from the top down.
+- **Layout:** the map is the whole screen. A 60px steel top bar (flag and leader, Cabinet, Congress and Court, the stat chips, the date and speed), the news wire under it, a left slot for the nation view and the government panels, an icon rail on the right whose panels open beside it, dispatch slips stacked left of the rail, the map lenses bottom right, and a file folder that slides up from the bottom. Only one panel is open at a time; esc closes things from the top down.
 - **Acting on the world:** clicking a state, city or country pins a paper field card to that spot with its numbers and up to 6 actions. The actions are real orders (a presidential visit, the guard, a curfew, a perimeter, campaign stops, embassies, trade deals, envoys, sanctions, spy networks, city police, taking over city hall) or open the place's file. Event markers pulse where something needs you.
 - **Files:** a state file has Overview, Economy, People, Congress, Election, Governor, Police, Cities and Redraw tabs; a city file has its districts and services; a foreign file has the country and our intelligence there.
 - **Panels:** all share one header (a stamp, a condensed title, a serif lede, Close) and the shared kit. The nation view (flag, government, leader card, party popularity, national spirits, quick stats), Cabinet (portrait cards with loyalty and skill pips), Congress (half-circle seat charts, the bill on the floor with a whip bar, leaders), Court (the nine as portraits framed by lean, a balance bar, cases with risk stamps), and on the rail The people, Laws, Budget, Public works, Research, The world, Military, Intelligence, Police and control, Elections and the Event log.
-- **Events:** the folder shows a halftone scene banner with the title and place, the story, a quoted official with a portrait, "Why did this happen?" as linked boxes, and numbered choice cards with green or red effect chips. Keys 1 to 9 pick. Urgent events pause the clock and the map flies to the place.
+- **Top bar numbers:** treasury, capital, approval, stability, jobless, tension and influence, each with an icon and a trend arrow against a week ago. Hovering one opens a card with what it means in the sim, its history line, and what's pushing it, from the owning module's own explain functions (budget lines, capital per month, the groups pulling approval, radicals and crime against stability, the hardest-hit states, the tension log, influence income). Clicking opens its panel. Esc with nothing open opens the game menu.
+- **Events:** the folder shows a halftone scene banner with the title and place, the story, a quoted official with a portrait, "Why did this happen?" as linked boxes, and numbered choice cards with green or red effect chips. Keys 1 to 9 pick. Events with nothing to decide (news from abroad you can't change, deaths, results) show what they mean and one acknowledge button (Enter). Urgent events pause the clock and the map flies to the place.
 - **News:** every event and big decision writes a story. The wire scrolls them; the news view looks like the media of the in-game year: a broadsheet (1930s and 40s), a TV bulletin with a teletype (50s to 80s), a website (90s and 2000s), a live feed (2020s). Outlets are made up: The Washington Ledger, Evening News Bulletin, NetLedger, The Wire Room.
 - **City editor:** there's no separate city screen. Zoom deep into one of the 20 cities and the city fades in on the real coastline: the rest of the map dims, the city hall card shows (mayor, population, jobs, happiness, services cost, land use, info views, what the city wants), and the tool bar sits at the bottom (Zoning, Roads, Transit, Services, Districts, Landmarks, Bulldoze) with era locks. Zoning, services, landmarks and expanding the limits send real city orders for the district under the brush; roads and districts are plans for now.
 - **How modules plug in:** `src/ui/contrib.ts` defines panels, card sources, file tabs, map modes and top stats. Each module's `ui/` folder exports its own; `src/ui/registry.ts` lists them. The shell (`src/ui/shell`) only lays them out.
@@ -1134,6 +1135,10 @@ Nothing open right now.
 ## 5. Changelog
 
 Newest first. One line per change: date, what changed, why.
+
+- 2026-11-30: top bar cleaned up (icons, short labels, week trends) and every number explains itself on hover: what it means in the sim, its history, and what's pushing it (Robby asked)
+- 2026-11-30: news you can't change (the Rhineland, wars between other countries) is a single acknowledge now; every one-option event shows one acknowledge button (Enter or 1) instead of a numbered card (Robby asked)
+- 2026-11-30: the game menu moved from the top bar to Esc (with nothing open) and the nation view, to make room
 
 - 2026-11-30: the - and = keys zoom toward the cursor instead of the middle of the screen (Robby asked)
 
@@ -1282,6 +1287,8 @@ Calls Claude Code made on its own, each with a one line reason.
 - the event "voice" is the official the kicker points to (Senate leader for Capitol Hill, Secretary of State abroad, the Treasury for markets, else the state's governor, else the press secretary), quoting the story's last line
 - the city editor's blocks map onto the city's district grid, so painting a zone sends cities/zone for that district; the block colors themselves are ui only and reset on reload
 - outlet names are made up: The Washington Ledger, Evening News Bulletin, NetLedger (the prototype's NewsWire.net and Pulse read like real brands), The Wire Room
+- foreign news the us can't change (the rhineland, wars between other countries) is acknowledge-only; you act on those countries from their map cards. events that ask a real question (ethiopia, spain, crises, an ally attacked) keep their choices
+- stability and influence income got explain functions that the sim itself now uses, so the hover card and the numbers can't drift apart
 - number keys 1 to 0 now pick map modes, so game speed moved to the speed buttons only (space still pauses)
 
 ### Questions for Robby

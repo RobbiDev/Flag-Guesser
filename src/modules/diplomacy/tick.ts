@@ -2,11 +2,9 @@
 
 import type { BusEvent, ModuleContext } from "../../core";
 import { clockApi, CLOCK_EVENTS } from "../clock";
-import { departmentsApi } from "../departments";
 import { policyApi } from "../policy";
-import { techApi } from "../tech";
 import { adjustTension } from "./actions";
-import { remember } from "./model";
+import { influenceIncome, remember } from "./model";
 import type { DiplomacyState, Government } from "./state";
 import { dailyTrips } from "./trips";
 import { annex, dailyCrises, declareWar, joinWar, startCrisis, weeklyWars } from "./wars";
@@ -20,8 +18,7 @@ export function tickDiplomacy(state: DiplomacyState, ctx: ModuleContext): Diplom
 
 function monthly(state: DiplomacyState, ctx: ModuleContext) {
   const day = ctx.game.meta.day;
-  const embassies = Object.values(state.us).filter((r) => r.embassy).length;
-  const income = 4 + embassies * 0.1 + departmentsApi.getBonus(ctx.game, "influence") + techApi.getBonus(ctx.game, "influence") + Math.max(-2, state.worldOpinion / 15);
+  const income = influenceIncome(ctx.game, state).value;
   state.influence = Math.min(150, Math.round((state.influence + income) * 10) / 10);
 
   // diplomats on mission keep chipping away

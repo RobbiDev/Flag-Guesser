@@ -140,19 +140,31 @@ function EventCardView({ instance, onClose }: { instance: EventInstance; onClose
         <div><blockquote>"{voice.line}"</blockquote><cite>{voice.name}, {voice.role}</cite></div>
       </div>
       <WhyBoxes instance={instance} />
-      <div className="choices">
-        {def.options.map((option, i) => (
-          <button key={option.id} className="choice" onClick={() => dispatch(orders[i])}>
-            <span className="n">{i + 1}</span>
-            <span>
-              <b>{option.label}</b>
-              <Chips effects={effectChips(game, option.effects, instance.stateId)} />
-              {option.next && <small className="mini">This won't be the end of it.</small>}
-            </span>
-          </button>
-        ))}
-      </div>
-      <div className="btns"><button className="pbtn" onClick={onClose}>Decide later</button></div>
+      {def.options.length === 1 ? (
+        // nothing to decide: what it means, and one button to acknowledge it
+        <div className="ack">
+          {effectChips(game, def.options[0].effects, instance.stateId).length > 0 && (
+            <><div className="h">What it means</div><Chips effects={effectChips(game, def.options[0].effects, instance.stateId)} /></>
+          )}
+          <button className="ackbtn" autoFocus onClick={() => dispatch(orders[0])}>{def.options[0].label}<small>Enter</small></button>
+        </div>
+      ) : (
+        <>
+          <div className="choices">
+            {def.options.map((option, i) => (
+              <button key={option.id} className="choice" onClick={() => dispatch(orders[i])}>
+                <span className="n">{i + 1}</span>
+                <span>
+                  <b>{option.label}</b>
+                  <Chips effects={effectChips(game, option.effects, instance.stateId)} />
+                  {option.next && <small className="mini">This won't be the end of it.</small>}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="btns"><button className="pbtn" onClick={onClose}>Decide later</button></div>
+        </>
+      )}
     </div>
   );
 }

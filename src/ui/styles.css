@@ -122,3 +122,47 @@
 .menu .card .title{font:700 16px "Barlow Condensed";text-transform:uppercase}
 .menu h3{font:800 16px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:#bdb4a0;margin:18px 0 4px}
 .dev .row.between{align-items:flex-start}
+
+/* the top bar's numbers: icon, short label, value and trend; hover for what's behind them */
+#top{z-index:8}
+#top .stats{overflow:visible;gap:0}
+#top .stat{position:relative;display:flex;flex-direction:row;align-items:center;gap:7px;padding:0 9px;border-right:1px solid rgba(230,222,200,.07);cursor:pointer;outline:none}
+#top .stat:hover,#top .stat:focus-visible{background:rgba(255,255,255,.04)}
+#top .stat .sic{width:16px;height:16px;flex:none;color:#8a7f69}
+#top .stat:hover .sic{color:var(--brass)}
+#top .stat > div{display:flex;flex-direction:column;justify-content:center;line-height:1.15}
+#top .stat > div > span{font:600 12.5px "Barlow Condensed",sans-serif;letter-spacing:.06em;color:#bdb4a0}
+#top .stat > div > b{font:600 17px Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#top .stat > div > b i{font-size:10px;margin-left:5px;vertical-align:2px}
+.statpop{white-space:normal;text-transform:none;letter-spacing:0;position:absolute;top:calc(100% + 1px);left:0;width:310px;padding:12px 14px 10px;z-index:9;cursor:default;clip-path:var(--cut);box-shadow:0 14px 34px rgba(0,0,0,.6)}
+.statpop .sp-head{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 8px}
+.statpop .sp-head > span{font:800 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:var(--brass)}
+.statpop .sp-head b{font:700 20px Inter;font-variant-numeric:tabular-nums;grid-row:span 2}
+.statpop .sp-head i{font:600 12.5px Inter;font-style:normal;color:#bdb4a0}
+.statpop p{margin:8px 0 6px;font:14.5px/1.45 "Source Serif 4",Georgia,serif;color:#d9d1bd}
+.statpop .sp-spark{display:block;width:100%;height:40px;margin:4px 0 2px;border-bottom:1px solid var(--edge)}
+.statpop .sp-title{font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.08em;color:#bdb4a0;margin:8px 0 4px}
+.statpop .sp-row{display:grid;grid-template-columns:minmax(0,1fr) 56px auto;align-items:center;gap:8px;font:13.5px Inter;padding:2px 0}
+.statpop .sp-row span{font:13.5px Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e6dfcc}
+.statpop .sp-row b{font:600 13px Inter;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.statpop .sp-bar{height:6px;background:rgba(255,255,255,.07)}
+.statpop .sp-bar i{display:block;height:100%;background:#8a7f69}
+.statpop .sp-bar i.g{background:#6f9f62}.statpop .sp-bar i.b{background:#c0604e}
+.statpop .sp-foot{margin-top:8px;font:600 12px Inter;color:#8a7f69;text-align:right}
+.speed button.menu{display:grid;place-items:center}
+#top .clock{padding:0 10px;gap:8px}
+#top .clock .date{min-width:0}
+.statpop .sp-row span{text-transform:none;letter-spacing:0}
+#top .speed button{width:28px}
+#top .stats{flex:1 1 auto;min-width:0}
+#top .nation,#top .govbar,#top .clock{flex:none}
+#top .nation span,#top .clock .date{white-space:nowrap}
+#top .govbar button{width:68px}
+#top .stat{padding:0 8px}
+
+/* events with nothing to decide: one acknowledge button */
+.ack{margin-top:10px}
+.ackbtn{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:12px;min-height:46px;padding:6px 14px;border:0;background:#2a231a;color:var(--paper);cursor:pointer;font:700 18px/1.2 "Source Serif 4",Georgia,serif;text-align:left}
+.ackbtn small{font:700 12px "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;color:#cbbf9f;border:1px solid rgba(216,206,178,.4);padding:1px 6px}
+.ackbtn:hover{background:#3a3124}
+.ackbtn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}

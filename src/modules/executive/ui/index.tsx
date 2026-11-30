@@ -16,6 +16,7 @@ import { useDispatch, useGame } from "../../../ui/components";
 import { useGameStore } from "../../../ui/store";
 import { Bar3, Card2, Chips, H, Icon, Person, Pips, PanelHead, Portrait, Stack, Stamp, TONE, UsFlag, type IconName } from "../../../ui/kit";
 import type { CardSource, TopStat } from "../../../ui/contrib";
+import { reasonsFrom, signed as signedText } from "../../../ui/statkit";
 import { WhyChips } from "../../population/ui";
 import { pct } from "../../../ui/format";
 
@@ -192,6 +193,9 @@ export function NationView() {
         <button className="act" onClick={() => setOpenPanel("congress")}>Congress</button>
         <button className="act" onClick={() => setOpenPanel("court")}>Court</button>
       </div>
+      <div className="acts" style={{ gridTemplateColumns: "1fr" }}>
+        <button className="act" onClick={() => setOpenPanel("game")}>Save, load and quit<small>or press Esc with nothing open</small></button>
+      </div>
     </>
   );
 }
@@ -217,5 +221,20 @@ export const executiveCard: CardSource = {
 export function executiveStats(game: GameState): TopStat[] {
   if (!executiveApi.isActive(game)) return [];
   const c = executiveApi.getCapital(game);
-  return [{ id: "capital", label: "Political capital", value: Math.round(c).toString(), num: c, higherIsBetter: true, panel: "cabinet" }];
+  return [{
+    id: "capital", label: "Capital", icon: "capital", value: Math.round(c).toString(), num: c, higherIsBetter: true, panel: "cabinet", delta: (d) => signedText(d, 0),
+    detail: (g) => {
+      const monthly = executiveApi.explainCapital(g);
+      const recent = executiveApi.getCapitalLog(g).filter((e) => e.label !== "Monthly political capital").slice(-3).reverse();
+      return {
+        about: `Political capital is what you spend to push bills, appoint people and give orders. You earn ${monthly.value.toFixed(1)} on the first of every month.`,
+        reasonsTitle: "Earned each month",
+        reasons: [
+          ...reasonsFrom(monthly.modifiers, (v) => `${signedText(v)} a month`, { min: 0.1, limit: 5 }),
+          ...recent.map((e) => ({ label: e.label, text: signedText(e.value, 0), good: e.value > 0 })),
+        ],
+        foot: "Click for the cabinet",
+      };
+    },
+  }];
 }

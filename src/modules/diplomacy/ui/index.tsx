@@ -6,6 +6,7 @@ import { diplomacyApi, type Trip } from "../index";
 import { useDispatch, useGame } from "../../../ui/components";
 import { ArcGauge, Bar3, BigStat, Card2, Chips, Empty, H, Person, Stamp, Tabs, TONE } from "../../../ui/kit";
 import type { CardSource, FileTab, TopStat } from "../../../ui/contrib";
+import { signed as sgn } from "../../../ui/statkit";
 import type { GameState } from "../../../core";
 
 const MAJORS = ["GBR", "FRA", "GER", "JPN", "ITA", "SOV", "CAN", "MEX", "CHN"];
@@ -205,9 +206,45 @@ export const countryFileTabs: FileTab[] = [{ kind: "country", id: "country", lab
 export function diplomacyStats(game: GameState): TopStat[] {
   if (!diplomacyApi.isActive(game)) return [];
   const t = diplomacyApi.getTension(game);
+  const influence = diplomacyApi.getInfluence(game);
   return [
-    { id: "tension", label: "World tension", value: Math.round(t).toString(), num: t, higherIsBetter: false, panel: "world" },
-    { id: "influence", label: "Influence", value: Math.round(diplomacyApi.getInfluence(game)).toString(), num: diplomacyApi.getInfluence(game), higherIsBetter: true, panel: "world" },
+    {
+      id: "tension", label: "Tension", icon: "unrest", value: Math.round(t).toString(), num: t, higherIsBetter: false, panel: "world", delta: (d) => sgn(d),
+      detail: (g) => {
+        const log = diplomacyApi.getTensionLog(g);
+        // rebuild the recent curve by walking the log back from today
+        const history: number[] = [];
+        let level = diplomacyApi.getTension(g);
+        for (const entry of [...log].reverse().slice(0, 40)) { history.unshift(level); level -= entry.value; }
+        const crises = diplomacyApi.getCrises(g);
+        return {
+          about: "How close the world is to a big war, 0 to 100. Crises, annexations and wars push it up; mediation and treaties bring it down. Above 70, wars spread.",
+          history: history.length > 1 ? history : undefined,
+          reasonsTitle: "What moved it lately",
+          reasons: [
+            ...crises.slice(0, 2).map((c) => ({ label: `Crisis: ${c.label}`, text: String(Math.round(c.tension)), good: false, weight: c.tension / 100 })),
+            ...log.filter((l) => Math.abs(l.value) >= 1).slice(-5).reverse().map((l) => ({ label: l.label, text: sgn(l.value), good: l.value < 0 })),
+          ],
+          foot: "Click for the world",
+        };
+      },
+    },
+    {
+      id: "influence", label: "Influence", icon: "opinion", value: Math.round(influence).toString(), num: influence, higherIsBetter: true, panel: "world", delta: (d) => sgn(d, 0),
+      detail: (g) => {
+        const income = diplomacyApi.explainInfluence(g);
+        const diplomats = diplomacyApi.getDiplomats(g);
+        return {
+          about: `What diplomacy runs on: embassies, deals, envoys and pressure all cost influence. You earn about ${income.value.toFixed(1)} a month, up to 150.`,
+          reasonsTitle: "Earned each month",
+          reasons: [
+            ...income.modifiers.map((m) => ({ label: m.label, text: `${sgn(m.value)} a month`, good: m.value > 0, weight: Math.min(1, Math.abs(m.value) / 4) })),
+            { label: "Diplomats out", text: `${diplomats.busy} of ${diplomats.total}`, good: null },
+          ],
+          foot: "Click for the world",
+        };
+      },
+    },
   ];
 }
 
