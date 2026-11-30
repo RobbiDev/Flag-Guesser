@@ -4,7 +4,9 @@ import { useState } from "react";
 import { militaryApi, type PeaceTerm, type Stance, type UnitType } from "../index";
 import { diplomacyApi } from "../../diplomacy";
 import { territoryApi } from "../../territory";
-import { Bar, KV, Tabs, useDispatch, useGame } from "../../../ui/components";
+import { useDispatch, useGame } from "../../../ui/components";
+import { ArcGauge, Bar3, BigStat, Card2, Empty, H, Stamp, Tabs, TONE, Tile } from "../../../ui/kit";
+import { useGameStore } from "../../../ui/store";
 import { money, pct } from "../../../ui/format";
 
 export function MilitaryPanel() {
@@ -25,49 +27,64 @@ export function MilitaryPanel() {
 function Forces() {
   const game = useGame();
   const dispatch = useDispatch();
+  const setMapMode = useGameStore((s) => s.setMapMode);
   const units = militaryApi.getUnits(game);
   const queue = militaryApi.getQueue(game);
   const men = militaryApi.getMenUnderArms(game);
   const cap = militaryApi.getManpowerCap(game);
+  const bases = militaryApi.getBases(game).filter((b) => b.open);
+  const byDomain = (d: string) => units.filter((u) => militaryApi.units[u.type].domain === d);
+  const readiness = (d: string) => { const list = byDomain(d); return list.length ? list.reduce((t, u) => t + u.strength, 0) / list.length : 0; };
+  const count = (t: UnitType) => units.filter((u) => u.type === t).length;
   return (
     <div>
-      <KV k="Men under arms" v={`${Math.round(men / 1000)}K of ${Math.round(cap / 1000)}K allowed`} />
-      <Bar value={men / cap} />
-      <KV k="Readiness" v={pct(militaryApi.getReadiness(game), 0)} />
-      <KV k="Upkeep (yearly)" v={money(militaryApi.getUpkeep(game))} />
-      <KV k="Factory output" v={`${militaryApi.getProductionPerDay(game).toFixed(2)} points a day`} />
-      <KV k="War weariness" v={pct(militaryApi.getWarWeariness(game), 0)} tone={militaryApi.getWarWeariness(game) > 0.3 ? "bad" : ""} />
-      <KV k="Casualties" v={Math.round(militaryApi.getCasualties(game)).toLocaleString("en-US")} />
-      <h3>Order of battle</h3>
-      <table className="data">
-        <thead><tr><th>Type</th><th className="num">Units</th><th className="num">Strength</th><th></th></tr></thead>
-        <tbody>
-          {militaryApi.unitTypes.map((type) => {
-            const list = units.filter((u) => u.type === type);
-            const info = militaryApi.units[type];
-            const avg = list.length ? list.reduce((s, u) => s + u.strength, 0) / list.length : 0;
-            return (
-              <tr key={type}>
-                <td>{info.label}</td>
-                <td className="num">{list.length}</td>
-                <td className="num">{list.length ? pct(avg, 0) : "--"}</td>
-                <td className="num"><button className="small" onClick={() => dispatch({ type: "military/queue_unit", unitType: type as UnitType })} title={`${money(info.cost)}, about ${info.days} days`}>Build</button></td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <h3>Production queue</h3>
-      {queue.length === 0 && <div className="muted small">Nothing being built.</div>}
+      <BigStat
+        gauge={<ArcGauge value={militaryApi.getReadiness(game)} label="READINESS" />}
+        rows={[
+          ["Army", `${Math.round(byDomain("land").reduce((t, u) => t + militaryApi.units[u.type].men, 0) / 1000)}K soldiers`],
+          ["Navy", `${count("battleships")} battleships, ${count("carriers")} carriers`],
+          ["Air Corps", `${byDomain("air").length} groups`],
+          ["Bases", `${bases.filter((b) => b.kind === "army").length} army, ${bases.filter((b) => b.kind === "air").length} air, ${bases.filter((b) => b.kind === "naval").length} naval`],
+        ]}
+      />
+      <H sub="average strength of the units">Readiness</H>
+      <Bar3 label="Army" value={readiness("land")} text={pct(readiness("land"), 0)} color={TONE.bad} />
+      <Bar3 label="Navy" value={readiness("sea")} text={pct(readiness("sea"), 0)} color={TONE.blue} />
+      <Bar3 label="Air Corps" value={readiness("air")} text={pct(readiness("air"), 0)} color={TONE.brass} />
+      <Bar3 label="Manpower" value={men / cap} text={`${Math.round(men / 1000)}K of ${Math.round(cap / 1000)}K`} color={TONE.ink} />
+      <div className="split" style={{ marginTop: 8 }}>
+        <Tile label="Upkeep a year" value={money(militaryApi.getUpkeep(game))} />
+        <Tile label="Factory output" value={`${militaryApi.getProductionPerDay(game).toFixed(2)}/day`} />
+        <Tile label="War weariness" value={pct(militaryApi.getWarWeariness(game), 0)} />
+        <Tile label="Casualties" value={Math.round(militaryApi.getCasualties(game)).toLocaleString("en-US")} />
+      </div>
+      <div className="acts" style={{ gridTemplateColumns: "1fr" }}>
+        <button className="act" onClick={() => setMapMode("military")}>Show every base on the map<small>the Army map mode, key 8</small></button>
+      </div>
+      <H sub="click to build one more">Order of battle</H>
+      {militaryApi.unitTypes.map((type) => {
+        const list = units.filter((u) => u.type === type);
+        const info = militaryApi.units[type];
+        const avg = list.length ? list.reduce((t, u) => t + u.strength, 0) / list.length : 0;
+        return (
+          <Card2 key={type}>
+            <div className="lawc">
+              <div><b>{info.label}</b><small>{list.length} in service{list.length ? `, ${pct(avg, 0)} strength` : ""}. {money(info.cost)}, about {info.days} days.</small></div>
+              <button className="pbtn" onClick={() => dispatch({ type: "military/queue_unit", unitType: type as UnitType })}>Build</button>
+            </div>
+          </Card2>
+        );
+      })}
+      <H sub={`${queue.length} in the factories`}>Being built</H>
+      {queue.length === 0 && <Empty>Nothing being built.</Empty>}
       {queue.map((q) => (
-        <div key={q.id} className="row between small" style={{ padding: "2px 0" }}>
-          <span style={{ width: 150 }}>{militaryApi.units[q.type].label}</span>
-          <span style={{ flex: 1, margin: "0 8px" }}><Bar value={q.progress} /></span>
-          <button className="small ghost" onClick={() => dispatch({ type: "military/cancel_queue", itemId: q.id })}>Cancel</button>
+        <div key={q.id} className="row">
+          <div style={{ flex: 1 }}><Bar3 label={militaryApi.units[q.type].label} value={q.progress} text={pct(q.progress, 0)} color={TONE.brass} /></div>
+          <button className="pbtn" onClick={() => dispatch({ type: "military/cancel_queue", itemId: q.id })}>Cancel</button>
         </div>
       ))}
-      <h3>Recent</h3>
-      {militaryApi.getLog(game).slice(-6).reverse().map((l, i) => <div key={i} className="small muted">{l.text}</div>)}
+      <H>Recent</H>
+      {militaryApi.getLog(game).slice(-6).reverse().map((l, i) => <p key={i} className="log">{l.text}</p>)}
     </div>
   );
 }
@@ -82,15 +99,15 @@ function Armies() {
   const generals = militaryApi.getGenerals(game);
   return (
     <div>
-      <div className="row">
-        <button className="small" onClick={() => dispatch({ type: "military/create_army" })}>New army</button>
-        <button className="small ghost" onClick={() => dispatch({ type: "military/promote_general" })}>Promote a new general</button>
+      <div className="btns">
+        <button className="pbtn" onClick={() => dispatch({ type: "military/create_army" })}>New army</button>
+        <button className="pbtn" onClick={() => dispatch({ type: "military/promote_general" })}>Promote a new general</button>
       </div>
       {armies.map((army) => {
         const strength = militaryApi.armyStrength(game, army.id);
         const front = militaryApi.getFronts(game).find((f) => f.armyId === army.id);
         return (
-          <div key={army.id} className={`card ${open === army.id ? "selected" : ""}`}>
+          <Card2 key={army.id}>
             <div className="row between" style={{ cursor: "pointer" }} onClick={() => setOpen(open === army.id ? null : army.id)}>
               <span className="title">{army.name}</span>
               <span className="small muted">{army.unitIds.length} units{front ? `, fighting ${diplomacyApi.getCountryName(game, front.enemy)}` : ""}</span>
@@ -123,7 +140,7 @@ function Armies() {
                 <button className="small danger" style={{ marginTop: 8 }} onClick={() => dispatch({ type: "military/disband_army", armyId: army.id })}>Disband</button>
               </div>
             )}
-          </div>
+          </Card2>
         );
       })}
       {armies.length === 0 && <div className="muted small" style={{ marginTop: 8 }}>No field armies. Create one, attach units and give it a general.</div>}
@@ -143,11 +160,11 @@ function FrontControls({ armyId }: { armyId: string }) {
       <div>
         <h4>Front: {diplomacyApi.getCountryName(game, front.enemy)}</h4>
         {game.meta.day < front.arriveDay ? <div className="small warn">Moving into position, {front.arriveDay - game.meta.day} days out.</div> : null}
-        <KV k="Provinces taken" v={`${front.province} of ${front.depth}`} />
-        <Bar value={front.progress / 100} />
-        <KV k="Supply" v={pct(info?.supply ?? 0, 0)} tone={(info?.supply ?? 1) < 0.5 ? "bad" : ""} />
-        <KV k="Enemy facing us" v={`${(info?.garrison ?? 0).toFixed(1)} divisions`} />
-        {front.lastBattle && <KV k="Last fight" v={`${front.lastBattle.ours} vs ${front.lastBattle.theirs}`} tone={front.lastBattle.won ? "good" : "bad"} />}
+        <Bar3 label="Provinces taken" value={front.depth ? front.province / front.depth : 0} text={`${front.province} of ${front.depth}`} color={TONE.good} />
+        <Bar3 label="Next province" value={front.progress / 100} text={`${Math.round(front.progress)}%`} color={TONE.brass} />
+        <Bar3 label="Supply" value={info?.supply ?? 0} text={pct(info?.supply ?? 0, 0)} color={(info?.supply ?? 1) < 0.5 ? TONE.bad : TONE.blue} />
+        <Bar3 label="Enemy facing us" value={Math.min(1, (info?.garrison ?? 0) / 20)} text={`${(info?.garrison ?? 0).toFixed(1)} div`} color={TONE.bad} />
+        {front.lastBattle && <div className="row2"><Stamp tone={front.lastBattle.won ? "blue" : "red"}>{front.lastBattle.won ? "Won" : "Lost"}</Stamp><span className="mini">Last fight: {front.lastBattle.ours} vs {front.lastBattle.theirs}</span></div>}
         <div className="row wrap" style={{ marginTop: 4, gap: 4 }}>
           {(Object.keys(militaryApi.stances) as Stance[]).map((s) => (
             <button key={s} className={`small ${front.stance === s ? "primary" : ""}`} onClick={() => dispatch({ type: "military/set_stance", frontId: front.id, stance: s })}>{militaryApi.stances[s].label}</button>
@@ -184,7 +201,7 @@ function Bases() {
   return (
     <div>
       {militaryApi.getBases(game).map((base) => (
-        <div key={base.id} className="card">
+        <Card2 key={base.id}>
           <div className="row between">
             <span className="title">{base.name}</span>
             <span className={base.open ? "muted small" : "bad small"}>{base.open ? `${base.kind}, ${territoryApi.getStateName(game, base.stateId)}` : "CLOSED"}</span>
@@ -204,7 +221,7 @@ function Bases() {
               <button className="small" onClick={() => dispatch({ type: "military/reopen_base", baseId: base.id })}>Reopen ($10M)</button>
             )}
           </div>
-        </div>
+        </Card2>
       ))}
       <h3>Build a base ($25M)</h3>
       <div className="row">
@@ -228,20 +245,19 @@ function Wars() {
   const game = useGame();
   const dispatch = useDispatch();
   const wars = diplomacyApi.getWarsOf(game, "USA");
-  if (!wars.length) return <div className="muted">We are at peace. You can declare war on a country from its page on the map, but voters won't like an unprovoked war.</div>;
+  if (!wars.length) return <p className="empty">We are at peace. You can declare war on a country from its page on the map, but voters won't like an unprovoked war.</p>;
   return (
     <div>
       {wars.map((war) => {
         const score = militaryApi.ourScore(game, war.id);
         const enemies = war.attackers.includes("USA") ? war.defenders : war.attackers;
         return (
-          <div key={war.id} className="card">
-            <div className="title">{war.name}</div>
+          <Card2 key={war.id}>
+            <div className="lawc"><div><b>{war.name}</b></div><Stamp>{score > 0 ? "Winning" : "Losing"}</Stamp></div>
             <div className="small muted">Against {enemies.map((e) => diplomacyApi.getCountryName(game, e)).join(", ")}</div>
-            <KV k="War score" v={score.toFixed(0)} tone={score > 0 ? "good" : "bad"} />
-            <Bar value={(score + 100) / 200} tone={score > 0 ? "good" : "bad"} />
+            <Bar3 label="War score" value={(score + 100) / 200} text={score.toFixed(0)} color={score > 0 ? TONE.good : TONE.bad} />
             {enemies.map((enemy) => (
-              <div key={enemy} className="small muted">Naval control against {diplomacyApi.getCountryName(game, enemy)}: {pct(militaryApi.getNavalSuperiority(game, enemy), 0)}</div>
+              <Bar3 key={enemy} label={`Seas vs ${diplomacyApi.getCountryName(game, enemy)}`} value={militaryApi.getNavalSuperiority(game, enemy)} text={pct(militaryApi.getNavalSuperiority(game, enemy), 0)} color={TONE.blue} />
             ))}
             <h4>Peace terms</h4>
             <div className="row wrap" style={{ gap: 4 }}>
@@ -251,9 +267,11 @@ function Wars() {
                 </button>
               ))}
             </div>
-          </div>
+          </Card2>
         );
       })}
     </div>
   );
 }
+
+export { armyMode } from "./mapModes";

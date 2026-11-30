@@ -40,14 +40,14 @@ export function adviceFor(game: GameState): { text: string; panel?: string } | n
   const next = electionsApi.getNextElection(game);
   if (next) {
     const days = daysFromCivil(next.date) - daysFromCivil(clockApi.getDate(game));
-    if (days > 0 && days < 70) return { text: `${days} days to the election. Campaign stops in close states help.`, panel: "elections" };
+    if (days > 0 && days < 70) return { text: `${days} days to the election. Campaign stops in close states help.`, panel: "vote" };
   }
   const docket = courtsApi.getDocket(game).find((c) => courtsApi.forecast(game, c).strikeVotes > courtsApi.getSeats(game) / 2);
   if (docket) return { text: `The clerks think ${docket.name} will strike down a law. There isn't much you can do about the Court, short of something drastic.`, panel: "court" };
-  if (economyApi.getTreasury(game) < 400 && economyApi.getDeficit(game) > 3000) return { text: "The Treasury is selling bonds every few weeks. The deficit can't run this hot forever.", panel: "economy" };
+  if (economyApi.getTreasury(game) < 400 && economyApi.getDeficit(game) > 3000) return { text: "The Treasury is selling bonds every few weeks. The deficit can't run this hot forever.", panel: "budget" };
   if (populationApi.getApproval(game) < 45) return { text: "Your approval is slipping. Check which groups are angriest in the People panel.", panel: "people" };
   const worst = territoryApi.getStates(game).sort((a, b) => economyApi.getStateUnemployment(game, b.id) - economyApi.getStateUnemployment(game, a.id))[0];
-  if (worst && economyApi.getStateUnemployment(game, worst.id) > 0.22) return { text: `${worst.name} has ${Math.round(economyApi.getStateUnemployment(game, worst.id) * 100)}% unemployment. A project there would put people to work.`, panel: "projects" };
+  if (worst && economyApi.getStateUnemployment(game, worst.id) > 0.22) return { text: `${worst.name} has ${Math.round(economyApi.getStateUnemployment(game, worst.id) * 100)}% unemployment. A project there would put people to work.`, panel: "works" };
   if (executiveApi.getCapital(game) > 120) return { text: "You're sitting on a lot of political capital. Spend it on a bill before Congress forgets who you are.", panel: "laws" };
   if (diplomacyApi.getInfluence(game) > 80) return { text: "You have influence to spare. A trade deal or two would help the economy.", panel: "world" };
   return null;

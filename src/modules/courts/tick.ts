@@ -47,6 +47,8 @@ function decide(courts: CourtsState, c: Case, ctx: ModuleContext) {
   for (const justice of courts.justices) if (ctx.rng.chance(strikeChance(ctx.game, courts, justice, c))) strike += 1;
   if (c.historical && c.forceOutcome && clockApi.getMode(ctx.game) === "historical") {
     strike = c.forceOutcome === "strike" ? Math.max(strike, Math.floor(courts.justices.length / 2) + 1) : Math.min(strike, Math.floor(courts.justices.length / 2));
+    // the real split, as long as the court is still the nine seats it had
+    if (c.forceStrikeVotes !== undefined && courts.justices.length === 9) strike = c.forceStrikeVotes;
   }
   const struck = strike > courts.justices.length / 2;
   const against = courts.justices.length - strike;
@@ -147,7 +149,7 @@ export function onCourtsEvent(courts: CourtsState, event: BusEvent, ctx: ModuleC
 }
 
 // convert the scenario's dated historical cases into docket entries
-export function scheduleHistorical(courts: CourtsState, cases: Array<{ name: string; lawId: string; revertTo: string; date: { year: number; month: number; day: number }; outcome: "strike" | "uphold" }>, start: { year: number; month: number; day: number }, levels: Record<string, string>) {
+export function scheduleHistorical(courts: CourtsState, cases: Array<{ name: string; lawId: string; revertTo: string; date: { year: number; month: number; day: number }; outcome: "strike" | "uphold"; strikeVotes?: number }>, start: { year: number; month: number; day: number }, levels: Record<string, string>) {
   for (const c of cases) {
     courts.docket.push({
       id: `case_${courts.nextId++}`,
@@ -158,6 +160,7 @@ export function scheduleHistorical(courts: CourtsState, cases: Array<{ name: str
       decisionDay: daysFromCivil(c.date) - daysFromCivil(start),
       historical: true,
       forceOutcome: c.outcome,
+      ...(c.strikeVotes !== undefined ? { forceStrikeVotes: c.strikeVotes } : {}),
     });
   }
 }

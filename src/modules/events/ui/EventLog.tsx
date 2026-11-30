@@ -1,32 +1,77 @@
-// everything that has happened, with the why chain for each
+// the event log: every event and every story, newest first. click an event to see why it happened.
 
 import { useState } from "react";
 import { eventsApi, fillText } from "../index";
+import { newsApi } from "../../news";
 import { territoryApi } from "../../territory";
+import { clockApi } from "../../clock";
+import { addDays } from "../../../core";
 import { useGame } from "../../../ui/components";
-import { WhyChain } from "./EventOverlay";
+import { useGameStore } from "../../../ui/store";
+import { Card2, Chips, Empty, Stamp, Tabs } from "../../../ui/kit";
+import { effectChips } from "./EventFile";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function EventLogPanel() {
   const game = useGame();
+  const openFile = useGameStore((s) => s.openFile);
+  const [tab, setTab] = useState<"all" | "events" | "news">("all");
   const [open, setOpen] = useState<string | null>(null);
-  const history = [...eventsApi.getHistory(game)].reverse();
+  const dateOf = (day: number) => { const d = addDays(clockApi.getDate(game), day - game.meta.day); return `${MONTHS[d.month - 1]} ${d.day}, ${d.year}`; };
+  const pending = eventsApi.getPending(game);
+  type Row = { key: string; day: number; node: JSX.Element };
+  const rows: Row[] = [];
+  if (tab !== "news") {
+    for (const instance of eventsApi.getHistory(game)) {
+      const def = eventsApi.getDef(instance.eventId);
+      const option = def.options.find((o) => o.id === instance.resolved);
+      const where = instance.stateId ? territoryApi.getStateName(game, instance.stateId) : fillText(def.kicker, instance.vars);
+      rows.push({
+        key: `e:${instance.id}`, day: instance.day,
+        node: (
+          <Card2 key={`e:${instance.id}`} onClick={() => setOpen(open === instance.id ? null : instance.id)}>
+            <div className="lawc">
+              <div><b>{fillText(def.title, instance.vars)}</b><small>{where}, {dateOf(instance.day)}. {instance.outcome ? `Outcome: ${instance.outcome}.` : option ? `You chose: ${option.label}` : ""}</small></div>
+              <Stamp tone={def.important ? "red" : "black"}>{def.important ? "Major" : "Event"}</Stamp>
+            </div>
+            {open === instance.id && (
+              <>
+                {option && <Chips effects={effectChips(game, option.effects, instance.stateId)} />}
+                <div className="chain">{instance.causes.map((c, i) => <span key={i} style={{ display: "contents" }}><span>{c.label}</span>{i < instance.causes.length - 1 && <i>→</i>}</span>)}</div>
+              </>
+            )}
+          </Card2>
+        ),
+      });
+    }
+  }
+  if (tab !== "events") {
+    for (const s of newsApi.getStories(game)) {
+      rows.push({
+        key: `s:${s.id}`, day: s.day,
+        node: (
+          <Card2 key={`s:${s.id}`}>
+            <div className="lawc"><div><b>{s.headline.charAt(0) + s.headline.slice(1).toLowerCase()}</b><small>{dateOf(s.day)}{s.body ? `. ${s.body}` : ""}</small></div><Stamp tone="blue">News</Stamp></div>
+          </Card2>
+        ),
+      });
+    }
+  }
+  rows.sort((a, b) => b.day - a.day);
   return (
     <div>
-      {history.length === 0 && <div className="muted">Nothing has happened yet. Give it a few days.</div>}
-      {history.map((instance) => {
-        const def = eventsApi.getDef(instance.eventId);
-        const option = def.options.find((o) => o.id === instance.resolved);
+      {pending.map((p) => {
+        const def = eventsApi.getDef(p.eventId);
         return (
-          <div key={instance.id} className={`card ${open === instance.id ? "selected" : ""}`} style={{ cursor: "pointer" }} onClick={() => setOpen(open === instance.id ? null : instance.id)}>
-            <div className="row between">
-              <span className="title">{fillText(def.title, instance.vars)}</span>
-              <span className="small faint">Day {instance.day}{instance.stateId ? `, ${territoryApi.getStateName(game, instance.stateId)}` : ""}</span>
-            </div>
-            <div className="small muted">{instance.outcome ? `Outcome: ${instance.outcome}` : option ? `You chose: ${option.label}` : ""}</div>
-            {open === instance.id && <WhyChain instance={instance} />}
-          </div>
+          <Card2 key={p.id} onClick={() => openFile({ kind: "event", id: p.id })}>
+            <div className="lawc"><div><b>{fillText(def.title, p.vars)}</b><small>Waiting on you. Click to open.</small></div><Stamp>Waiting</Stamp></div>
+          </Card2>
         );
       })}
+      <Tabs tabs={[["all", "Everything"], ["events", "Events"], ["news", "Stories"]]} value={tab} onChange={setTab} />
+      {rows.length === 0 && <Empty>Nothing has happened yet. Give it a few days.</Empty>}
+      {rows.slice(0, 80).map((r) => r.node)}
     </div>
   );
 }

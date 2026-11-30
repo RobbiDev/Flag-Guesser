@@ -1,85 +1,95 @@
-// the world panel (tension, crises, wars, trips, the league) and the
-// country section shown when you click a foreign country
+// the world: how the major powers see us (bars, blue friendly, red hostile), tension, crises,
+// wars and trips. and the foreign file shown when you open a country from its field card.
 
 import { useState } from "react";
 import { diplomacyApi, type Trip } from "../index";
-import { Bar, KV, Tabs, useDispatch, useGame } from "../../../ui/components";
+import { useDispatch, useGame } from "../../../ui/components";
+import { ArcGauge, Bar3, BigStat, Card2, Chips, Empty, H, Person, Stamp, Tabs, TONE } from "../../../ui/kit";
+import type { CardSource, FileTab, TopStat } from "../../../ui/contrib";
+import type { GameState } from "../../../core";
 
-function name(game: ReturnType<typeof useGame>, id: string) {
-  return diplomacyApi.getCountryName(game, id);
-}
+const MAJORS = ["GBR", "FRA", "GER", "JPN", "ITA", "SOV", "CAN", "MEX", "CHN"];
+const name = (game: GameState, id: string) => diplomacyApi.getCountryName(game, id);
+const signed = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v)}`;
 
 export function WorldPanel() {
   const game = useGame();
   const dispatch = useDispatch();
-  const [tab, setTab] = useState<"overview" | "wars" | "treaties">("overview");
+  const [tab, setTab] = useState<"powers" | "crises" | "wars" | "treaties">("powers");
   const tension = diplomacyApi.getTension(game);
   const diplomats = diplomacyApi.getDiplomats(game);
-  const assembly = diplomacyApi.getAssembly(game);
+  const crises = diplomacyApi.getCrises(game);
+  const wars = diplomacyApi.getWars(game);
   return (
     <div>
-      <div className="row between"><span className="muted">World tension</span><span className={tension > 70 ? "bad" : tension > 45 ? "warn" : ""}>{tension.toFixed(0)} / 100</span></div>
-      <Bar value={tension / 100} tone={tension > 70 ? "bad" : ""} />
-      <KV k="Influence" v={diplomacyApi.getInfluence(game).toFixed(0)} />
-      <KV k="Diplomats on mission" v={`${diplomats.busy} of ${diplomats.total}`} />
-      <KV k="How the world sees us" v={diplomacyApi.getWorldOpinion(game).toFixed(0)} />
-      <Tabs tabs={[["overview", "Overview"], ["wars", "Wars"], ["treaties", "Treaties"]]} value={tab} onChange={setTab} />
-      {tab === "overview" && (
+      <BigStat
+        gauge={<ArcGauge value={tension / 100} label="WORLD TENSION" text={String(Math.round(tension))} />}
+        rows={[
+          ["Influence", Math.round(diplomacyApi.getInfluence(game)).toString()],
+          ["Diplomats out", `${diplomats.busy} of ${diplomats.total}`],
+          ["World opinion", signed(diplomacyApi.getWorldOpinion(game))],
+          ["Wars", String(wars.length)],
+        ]}
+      />
+      <Tabs tabs={[["powers", "The powers"], ["crises", `Crises (${crises.length})`], ["wars", "Wars"], ["treaties", "Treaties"]]} value={tab} onChange={setTab} />
+      {tab === "powers" && (
         <>
-          <h3>Crises</h3>
-          {diplomacyApi.getCrises(game).length === 0 && <div className="muted small">No open crises.</div>}
-          {diplomacyApi.getCrises(game).map((c) => (
-            <div key={c.id} className="card">
-              <div className="row between"><span className="title">{c.label}</span><span className="bad">{c.tension.toFixed(0)}</span></div>
-              <div className="small muted">{name(game, c.aggressor)} against {name(game, c.target)}. At 100 it ends in war, unless someone gives in.</div>
-              <Bar value={c.tension / 100} tone="bad" />
-              <button className="small" style={{ marginTop: 6 }} disabled={diplomacyApi.getInfluence(game) < diplomacyApi.mediateCost} onClick={() => dispatch({ type: "diplomacy/mediate", crisisId: c.id })}>
-                Mediate ({diplomacyApi.mediateCost} influence)
-              </button>
-            </div>
-          ))}
-          <h3>Trips abroad</h3>
+          <H sub="opinion of the United States">The major powers</H>
+          {MAJORS.filter((id) => diplomacyApi.getCountry(game, id)).map((id) => {
+            const o = diplomacyApi.getOpinionOfUs(game, id);
+            return <Bar3 key={id} label={name(game, id)} value={(o + 100) / 200} text={signed(o)} color={o >= 0 ? TONE.blue : TONE.bad} />;
+          })}
+          <H>Trips abroad</H>
+          {diplomacyApi.getTrips(game).length === 0 && <Empty>Nobody is traveling. Click a country on the map to send someone.</Empty>}
           {diplomacyApi.getTrips(game).map((t) => (
-            <div key={t.id} className="small muted">
-              {t.envoy.replace("_", " ")} to {name(game, t.country)}: {diplomacyApi.tripGoals[t.goal]}.{" "}
-              {game.meta.day < t.arriveDay ? `Arrives in ${t.arriveDay - game.meta.day} days.` : t.result ?? "In talks."}
-            </div>
+            <Card2 key={t.id}>
+              <div className="lawc">
+                <div><b>{t.envoy.replace("_", " ")} to {name(game, t.country)}</b><small>{diplomacyApi.tripGoals[t.goal]}. {game.meta.day < t.arriveDay ? `Arrives in ${t.arriveDay - game.meta.day} days.` : t.result ?? "In talks."}</small></div>
+                <Stamp tone="blue">{game.meta.day < t.arriveDay ? "En route" : "Abroad"}</Stamp>
+              </div>
+            </Card2>
           ))}
-          {diplomacyApi.getTrips(game).length === 0 && <div className="muted small">Nobody is traveling. Click a country on the map to send someone.</div>}
-          <h3>Recent tension</h3>
-          {diplomacyApi.getTensionLog(game).filter((l) => Math.abs(l.value) >= 1).slice(-8).reverse().map((l, i) => (
-            <div key={i} className="small row between"><span className="muted">{l.label}</span><span className={l.value > 0 ? "bad" : "good"}>{l.value > 0 ? "+" : ""}{l.value}</span></div>
+          <p className="note2">Click any country on the map to act on it.</p>
+        </>
+      )}
+      {tab === "crises" && (
+        <>
+          {crises.length === 0 && <Empty>No open crises.</Empty>}
+          {crises.map((c) => (
+            <Card2 key={c.id}>
+              <div className="lawc"><div><b>{c.label}</b><small>{name(game, c.aggressor)} against {name(game, c.target)}. At 100 it ends in war, unless someone gives in.</small></div><Stamp>{c.tension > 70 ? "Urgent" : "Crisis"}</Stamp></div>
+              <Bar3 label="Tension" value={c.tension / 100} text={String(Math.round(c.tension))} color={TONE.bad} />
+              <div className="btns"><button className="pbtn" disabled={diplomacyApi.getInfluence(game) < diplomacyApi.mediateCost} onClick={() => dispatch({ type: "diplomacy/mediate", crisisId: c.id })}>Mediate<small>{diplomacyApi.mediateCost} influence</small></button></div>
+            </Card2>
           ))}
-          <h3>{assembly.name}</h3>
-          <div className="small muted">{assembly.members.length} members. {assembly.members.includes("USA") ? "We are a member." : "The United States is not a member."}</div>
+          <H sub="what moved it lately">Tension</H>
+          <Chips effects={diplomacyApi.getTensionLog(game).filter((l) => Math.abs(l.value) >= 1).slice(-8).reverse().map((l) => ({ icon: "opinion", good: l.value < 0, text: `${l.label} ${signed(l.value)}` }))} />
         </>
       )}
       {tab === "wars" && (
         <>
-          {diplomacyApi.getWars(game).length === 0 && <div className="muted small">The world is at peace. For now.</div>}
-          {diplomacyApi.getWars(game).map((w) => (
-            <div key={w.id} className="card">
-              <div className="title">{w.name}</div>
-              <div className="small">{w.attackers.map((id) => name(game, id)).join(", ")} <span className="faint">vs</span> {w.defenders.map((id) => name(game, id)).join(", ")}</div>
-              <div className="small muted">War score {w.score.toFixed(0)} (positive favors the attackers)</div>
-              <Bar value={(w.score + 100) / 200} />
-            </div>
+          {wars.length === 0 && <Empty>The world is at peace. For now.</Empty>}
+          {wars.map((w) => (
+            <Card2 key={w.id}>
+              <div className="lawc"><div><b>{w.name}</b><small>{w.attackers.map((id) => name(game, id)).join(", ")} against {w.defenders.map((id) => name(game, id)).join(", ")}</small></div><Stamp>At war</Stamp></div>
+              <Bar3 label="War score" value={(w.score + 100) / 200} text={signed(w.score)} color={w.score > 0 ? TONE.bad : TONE.blue} title="Positive favors the attackers" />
+            </Card2>
           ))}
-          {diplomacyApi.getPastWars(game).length > 0 && <h3>Past wars</h3>}
+          {diplomacyApi.getPastWars(game).length > 0 && <H>Past wars</H>}
           {diplomacyApi.getPastWars(game).slice(-6).reverse().map((w) => (
-            <div key={w.id} className="small muted">{w.name}: {w.score >= 100 ? `${name(game, w.attackers[0])} won` : w.score <= -100 ? `${name(game, w.target)} held` : "a stalemate"}</div>
+            <Card2 key={w.id}><div className="lawc"><div><b>{w.name}</b><small>{w.score >= 100 ? `${name(game, w.attackers[0])} won` : w.score <= -100 ? `${name(game, w.target)} held` : "A stalemate"}</small></div><Stamp tone="black">Over</Stamp></div></Card2>
           ))}
         </>
       )}
       {tab === "treaties" && (
-        <table className="data">
-          <thead><tr><th>Treaty</th><th>Between</th></tr></thead>
-          <tbody>
-            {diplomacyApi.getTreaties(game).map((t) => (
-              <tr key={t.id}><td>{t.kind.replace(/_/g, " ")}</td><td>{name(game, t.a)} and {name(game, t.b)}</td></tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+          <H sub={diplomacyApi.getAssembly(game).members.includes("USA") ? "we are a member" : "we are not a member"}>{diplomacyApi.getAssembly(game).name}</H>
+          <Bar3 label="Members" value={diplomacyApi.getAssembly(game).members.length / 60} text={String(diplomacyApi.getAssembly(game).members.length)} color={TONE.blue} />
+          {diplomacyApi.getTreaties(game).length === 0 && <Empty>No treaties.</Empty>}
+          {diplomacyApi.getTreaties(game).map((t) => (
+            <Card2 key={t.id}><div className="lawc"><div><b>{t.kind.replace(/_/g, " ")}</b><small>{name(game, t.a)} and {name(game, t.b)}</small></div><Stamp tone="blue">Signed</Stamp></div></Card2>
+          ))}
+        </>
       )}
     </div>
   );
@@ -89,55 +99,48 @@ const GOV_LABEL: Record<string, string> = {
   democracy: "Democracy", fascist: "Fascist state", communist: "Communist state", monarchy: "Monarchy", authoritarian: "Authoritarian regime", colony: "Dominion",
 };
 
+// the foreign file: who they are, how they see us, and what we can do
 export function CountrySection({ id }: { id: string }) {
   const game = useGame();
   const dispatch = useDispatch();
   const [goal, setGoal] = useState<Trip["goal"]>("support");
   const [envoy, setEnvoy] = useState<Trip["envoy"]>("secretary");
   const country = diplomacyApi.getCountry(game, id);
-  if (!country) return <div className="muted">Unknown country.</div>;
-  if (id === "USA") return <div className="muted">That's us. Click a state for details.</div>;
+  if (!country) return <Empty>Unknown country.</Empty>;
   const rel = diplomacyApi.getRelation(game, id);
   const opinion = diplomacyApi.getOpinionOfUs(game, id);
   const controlled = country.controller !== id;
   return (
     <div>
-      {controlled && <div className="bad" style={{ marginBottom: 6 }}>Controlled by {name(game, country.controller)}</div>}
-      <KV k="Government" v={GOV_LABEL[country.government]} />
-      <KV k="Leader" v={`${country.leader.name} (${country.leader.personality})`} />
-      <KV k="Capital" v={country.capital} />
-      <KV k="Economy" v={`$${country.gdp.toFixed(1)}B`} />
-      <KV k="Army" v={`${Math.round(country.army)}K men`} />
-      <KV k="Bloc" v={country.alignment === "none" ? "Unaligned" : country.alignment} />
-      <KV k="Stability" v={`${Math.round(country.stability * 100)}%`} />
-      {country.civilWar && <KV k="Civil war" v={`${Math.round(country.civilWar.progress)}% to the end`} tone="bad" />}
+      <h2>{country.name}</h2>
+      <p className="lede">{controlled ? `Controlled by ${name(game, country.controller)}.` : `${GOV_LABEL[country.government]}. Capital ${country.capital}.`}</p>
+      <div className="split">
+        <Person name={country.leader.name} lines={`Leads ${country.name}. Temperament: ${country.leader.personality}.`} />
+        <div>
+          <Bar3 label="Opinion of us" value={(opinion + 100) / 200} text={signed(opinion)} color={opinion >= 0 ? TONE.blue : TONE.bad} />
+          <Bar3 label="Stability" value={country.stability} text={`${Math.round(country.stability * 100)}%`} color={TONE.ink} />
+          <Bar3 label="Economy" value={Math.min(1, country.gdp / 90)} text={`$${country.gdp.toFixed(1)}B`} color={TONE.good} />
+          <Bar3 label="Army" value={Math.min(1, country.army / 3000)} text={`${Math.round(country.army)}K`} color={TONE.bad} />
+        </div>
+      </div>
+      {country.civilWar && <Bar3 label="Civil war" value={country.civilWar.progress / 100} text={`${Math.round(country.civilWar.progress)}%`} color={TONE.bad} />}
       {rel && !controlled && (
         <>
-          <h4>Relations with us</h4>
-          <KV k="Opinion" v={opinion.toFixed(0)} tone={opinion > 20 ? "good" : opinion < -20 ? "bad" : ""} />
-          <KV k="Trust / leverage" v={`${rel.trust.toFixed(0)} / ${rel.leverage.toFixed(0)}`} />
-          <KV k="Embassy" v={rel.embassy ? "Yes" : "No"} />
-          {rel.sanctions > 0 && <KV k="Our sanctions" v={rel.sanctions === 2 ? "Full embargo" : "Sanctions"} tone="bad" />}
-          <h4>What they remember</h4>
-          <div className="small">
-            <div className="kv"><span className="k">Where we started</span><span>{rel.base}</span></div>
-            {diplomacyApi.getMemory(game, id).slice(-6).reverse().map((m, i) => (
-              <div key={i} className="kv"><span className="k">{m.label}</span><span className={m.current > 0 ? "good" : "bad"}>{m.current > 0 ? "+" : ""}{m.current.toFixed(0)}</span></div>
-            ))}
-          </div>
-          <h4>Actions ({diplomacyApi.getInfluence(game).toFixed(0)} influence)</h4>
-          <div className="row wrap" style={{ gap: 4 }}>
+          <H sub={`${Math.round(diplomacyApi.getInfluence(game))} influence to spend`}>What we can do</H>
+          <div className="acts">
             {diplomacyApi.actions.map((action) => {
               const blocked = diplomacyApi.canDo(game, action.id, id);
               return (
-                <button key={action.id} className="small" disabled={!!blocked} title={blocked ?? action.description} onClick={() => dispatch({ type: "diplomacy/action", action: action.id, target: id })}>
-                  {action.label}{action.influence ? ` ${action.influence}` : ""}
+                <button key={action.id} className="act" disabled={!!blocked} title={blocked ?? action.description} onClick={() => dispatch({ type: "diplomacy/action", action: action.id, target: id })}>
+                  {action.label}<small>{blocked ?? `${action.influence} influence${action.money ? `, $${action.money}M` : ""}`}</small>
                 </button>
               );
             })}
           </div>
-          <h4>Send someone</h4>
-          <div className="row wrap">
+          <H sub={`trust ${Math.round(rel.trust)}, leverage ${Math.round(rel.leverage)}${rel.embassy ? ", embassy open" : ", no embassy"}`}>What they remember</H>
+          <Chips effects={[{ icon: "opinion", good: rel.base >= 0, text: `Where we started ${signed(rel.base)}` }, ...diplomacyApi.getMemory(game, id).slice(-6).reverse().map((m) => ({ icon: "opinion", good: m.current > 0, text: `${m.label} ${signed(m.current)}` }))]} />
+          <H sub="trips take days, and hostile hosts mean trouble">Send someone</H>
+          <div className="row" style={{ flexWrap: "wrap" }}>
             <select value={envoy} onChange={(e) => setEnvoy(e.target.value as Trip["envoy"])}>
               <option value="secretary">Secretary of State</option>
               <option value="vice_president">Vice President</option>
@@ -146,19 +149,66 @@ export function CountrySection({ id }: { id: string }) {
             <select value={goal} onChange={(e) => setGoal(e.target.value as Trip["goal"])}>
               {Object.entries(diplomacyApi.tripGoals).map(([g, label]) => <option key={g} value={g}>{label}</option>)}
             </select>
-            <button className="small" disabled={diplomacyApi.getTrips(game).some((t) => t.envoy === envoy)} onClick={() => dispatch({ type: "diplomacy/trip", country: id, goal, envoy })}>Go</button>
+            <button className="pbtn" disabled={diplomacyApi.getTrips(game).some((t) => t.envoy === envoy)} onClick={() => dispatch({ type: "diplomacy/trip", country: id, goal, envoy })}>Go</button>
           </div>
-          <div className="faint small">Trips take days. Unstable or hostile hosts mean protests, incidents, or worse.</div>
-          <h4>War</h4>
+          <H>War</H>
           {diplomacyApi.getWarsOf(game, "USA").some((w) => w.attackers.includes(id) || w.defenders.includes(id)) ? (
-            <div className="bad small">We are at war with {country.name}. See the War Department.</div>
+            <p className="note2">We are at war with {country.name}. See Military.</p>
           ) : (
-            <button className="small danger" onClick={() => { if (window.confirm(`Declare war on ${country.name}? Without a good reason, voters and the world will turn on you.`)) dispatch({ type: "diplomacy/declare_war", target: id }); }}>
-              Declare war
-            </button>
+            <button className="pbtn danger" onClick={() => { if (window.confirm(`Declare war on ${country.name}? Without a good reason, voters and the world will turn on you.`)) dispatch({ type: "diplomacy/declare_war", target: id }); }}>Declare war</button>
           )}
         </>
       )}
     </div>
   );
 }
+
+// ---------- the country field card ----------
+export const countryCard: CardSource = {
+  kind: "country",
+  header: (game, id) => {
+    const c = diplomacyApi.getCountry(game, id);
+    if (!c) return null;
+    const o = diplomacyApi.getOpinionOfUs(game, id);
+    const atWar = diplomacyApi.getWarsOf(game, "USA").some((w) => w.attackers.includes(id) || w.defenders.includes(id));
+    const rel = diplomacyApi.getRelation(game, id);
+    return {
+      title: c.name,
+      sub: `${GOV_LABEL[c.government] ?? "Nation"}, led by ${c.leader.name}. ${rel?.embassy ? "Embassy open." : "No embassy."}`,
+      stamp: atWar ? "At war" : o > 30 ? "Friendly" : o < -20 ? "Hostile" : "Neutral",
+      stampTone: atWar || o < -20 ? "red" : o > 30 ? "blue" : "black",
+    };
+  },
+  meters: (game, id) => {
+    const o = diplomacyApi.getOpinionOfUs(game, id);
+    return [{ label: "Opinion of us", value: (o + 100) / 200, text: signed(o) }];
+  },
+  actions: (game, id) => {
+    const act = (action: string, label: string, hint: string) => {
+      const blocked = diplomacyApi.canDo(game, action, id);
+      const info = diplomacyApi.actions.find((a) => a.id === action);
+      return { id: action, label, hint: blocked ?? hint ?? `${info?.influence ?? 0} influence`, disabled: !!blocked, order: { type: "diplomacy/action", action, target: id }, orderText: `${label}: ${name(game, id)}` };
+    };
+    const rel = diplomacyApi.getRelation(game, id);
+    const busy = diplomacyApi.getTrips(game).some((t) => t.envoy === "secretary");
+    return [
+      rel?.embassy ? act("improve_relations", "Improve relations", "4 influence, uses a diplomat") : act("open_embassy", "Open embassy", "8 influence, most actions need one"),
+      act("trade_agreement", "Trade deal", "15 influence, both economies grow"),
+      { id: "trip", label: "Send the Secretary", hint: busy ? "already abroad" : "a trip, with some risk", disabled: busy, order: { type: "diplomacy/trip", country: id, goal: "support", envoy: "secretary" }, orderText: `The Secretary of State leaves for ${name(game, id)}` },
+      act("sanctions", "Sanction", "10 influence, hurts both sides"),
+    ];
+  },
+};
+
+export const countryFileTabs: FileTab[] = [{ kind: "country", id: "country", label: "Foreign file", component: CountrySection }];
+
+export function diplomacyStats(game: GameState): TopStat[] {
+  if (!diplomacyApi.isActive(game)) return [];
+  const t = diplomacyApi.getTension(game);
+  return [
+    { id: "tension", label: "World tension", value: Math.round(t).toString(), num: t, higherIsBetter: false, panel: "world" },
+    { id: "influence", label: "Influence", value: Math.round(diplomacyApi.getInfluence(game)).toString(), num: diplomacyApi.getInfluence(game), higherIsBetter: true, panel: "world" },
+  ];
+}
+
+export { diplomacyMode } from "./mapModes";

@@ -34,6 +34,8 @@ This file is the single source of truth for the game. It is a living document, u
 
 ### Order of work
 
+- The UI and map pass is specified in [docs/HANDOFF.md](docs/HANDOFF.md). This file stays the source of truth; the handoff adds to it. When the handoff's prototype and its text disagree, the prototype wins on look and the text wins on rules.
+
 - Do the First Run layers in order. Each layer has a "done when" box. The game must start and be playable at the end of every layer.
 - Run `npm test` and the dev server before ticking a layer's "done when" box.
 - Multiplayer is V2. Don't build it, but never break determinism.
@@ -42,10 +44,10 @@ This file is the single source of truth for the game. It is a living document, u
 
 ## 1. Status
 
-- **Current layer:** First Run complete (all 9 layers) plus the dev menu. Next: playtesting, balance, the open items under each layer, then Backlog
+- **Current layer:** First Run complete, plus the UI and map pass from docs/HANDOFF.md. Next: playtesting, balance, the V1.1 list, the open items under each layer, then Backlog
 - **Last updated:** 2026-11-30
-- **Playable right now:** press ` for the developer menu (money, capital, influence, approval, skip time, fire any event, wars, crises, annexations, opinions, tension, trigger AI goals, units, pass bills, regime steps, unlock tech, finish projects, plant moles, spark revolts). The whole First Run: police (style, federal and state forces, corruption), a policy builder with presets (No Pets, curfew, car-free downtowns, four-day week, national service, tax-free Fridays), merging, splitting and redrawing states, 11 steps from democracy to dictatorship with backlash at home and abroad, the death penalty and prisons (political prisoners only in a dictatorship), governors and emergency tools (curfew, guard, martial law), uprisings with perimeters, squeezes, talks or storming, played day by day, plus 20 big cities on the map with a 2.5D city view (zone districts, services, expand, found new towns), 5 big projects that Congress has to fund (dam, turnpike, airfield, rural power, rail), a 30-tech interwar tree with a research budget, the chief of staff advisor, plus intelligence: the FBI under Hoover (budget, oversight, his files), the OSS once at war, spy networks that grow and get exposed, 4 covert actions, moles and mole hunts, domestic surveillance with leak risk, a generated officers' plot chain (grumbling, a leak, a coup scare, the night of the colonels), plus the War Department: 8 unit types and the real 1936 forces at 19 real bases, a production queue fed by the arms industry and capped by the draft law, armies with generals (traits, experience), fronts with 4 stances, province by province combat with terrain, supply and air cover, naval superiority and blockades, war score and peace terms, war weariness, base upgrades, closing and building (senators react), declaring war (unprovoked wars cost you), plus the world: 72 countries with real 1936 leaders, opinion with fading memory, trust and leverage, 17 diplomatic actions, influence and diplomats, trips abroad with incidents, world tension, crises you can mediate, the League of Nations, AI powers chasing their goals (Anschluss, Sudetenland, China, Poland, the Winter War) on schedule in historical mode or on their own in dynamic mode, abstract wars between AI countries, plus: 40 events (historical ones on their real dates, generated ones from the sim's numbers) with a why chain on each, 5 playable scenes (sit-down strike, election night, cabinet crisis, the Buenos Aires summit, a dust bowl farm), news ticker and a daily front page, an event log, plus: cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
-- **Last session summary:** built the whole First Run in one session: all 9 layers, 25 modules, 78 tests (determinism over 365 days, every module removable, save round trip, a six-year smoke test, one done-when test per layer). What's rough: balance is first-pass everywhere (the 1936 election lands around 400 to 510 electoral votes, AI wars are abstract and quick, city growth is flat through the Depression); scenes use silhouettes; split-off states share their parent's map shape; a late-game day costs about 7.5ms, so speed 5 can stutter. What's next: playtest and balance, then the open items listed under each layer, then the Backlog.
+- **Playable right now:** the new screen from the handoff. A province map of about 3,100 real US counties (us-atlas) over the 1938 world, with paper grain, county, state and glowing national borders, curved country names (hand-placed lines for big countries), state names that take over from the US name as you zoom, city names up close, world wrap east to west, pole limits, and 13 map modes on keys 1 to 0, Q, W, E, each supplied by the module that owns the data. Click a state, city or country and a paper field card pins to it with real numbers and real actions (presidential visit, send the guard, curfew, perimeter, campaign stops, trade deals, embassies, envoys, sanctions, spy networks, city police, taking over city hall). The flag opens the nation view; Cabinet, Congress and Court sit in the top bar; 11 overviews live on the right rail (people, laws, budget, works, research, world, military, intelligence, police and control, elections, event log), all built from gauges, bars, portraits, seat charts, pips and chips. Events slide up in a folder with a halftone scene, a quoted official, the why chain and numbered choice cards with effect chips (keys 1 to 9). The news wire scrolls under the top bar and the news view looks like a 1930s broadsheet, a 1950s TV bulletin, a 2000s website or a live feed, by era. Zoom deep into a city and the city editor fades in on the real coastline: city hall card, info views, and tools whose zoning, services and expansion are real city orders. Everything from the First Run is still there (see the changelog); the old left text menu and list panels are gone
+- **Last session summary:** rebuilt the map and the whole UI to match the handoff prototype, with real module data everywhere: a Canvas 2D province renderer with a color-pick buffer, a shared component kit, a plug-in contract so modules supply panels, field-card actions, file tabs, map modes and top-bar numbers, and a city editor tied to the cities module. Fixed United States v. Butler to 6 to 3 (real splits for the other historical rulings too). 83 tests pass, including a UI contract test. What's rough: the map draws in about 25ms a frame in a headless software renderer (fine on a GPU, worth a pass); counties take their state's numbers with a small wobble, since the sim works on states; roads and districts in the city editor are plans, not simulated; the event "voice" picks the official by the event's kicker. What's next: playtest the new screen, then the V1.1 list.
 
 ---
 
@@ -231,6 +233,44 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - sound and music
 - multiplayer (V2)
 
+### UI and map pass (docs/HANDOFF.md)
+
+- [x] bake the province map: us-atlas counties, grouped into states, with neighbors, centers and terrain (tools/map/bake.mjs)
+- [x] province renderer: cached Path2D per county and country, hidden color-pick buffer, paper grain, graticule, vignette, mode fade
+- [x] borders: faint counties after one zoom step, thin states (rebuilt when states merge or split), thick glowing nation line
+- [x] world wraps east to west, stops at the Arctic and Antarctica; wheel, pinch, double click, - and = zoom
+- [x] country names: Archivo 800, distance-field placement on a gentle curve, labelPins for the big countries
+- [x] state names at each state's deepest point, fading in as the US name fades out; city names up close
+- [x] 13 map modes, each in its module's ui/ folder: color per state or county, icons, legend, hover line
+- [x] top bar: flag and leader, Cabinet, Congress and Court buttons with badges, stat chips with trend arrows, date and speed
+- [x] news wire under the top bar; click it for the news view
+- [x] left slot (nation view, cabinet, congress, court) and the 11-icon rail with tooltips and badges; one panel at a time, esc closes
+- [x] dispatch slips: events waiting (urgent ones in red), orders you just gave, the chief of staff, the big stories, the welcome note
+- [x] map lenses bottom right: mode name, legend (with a group picker for Support), mode buttons, ID map, US and zoom buttons
+- [x] field cards pinned to the place you clicked, with module-supplied headers, meters and up to 6 actions
+- [x] the file folder at the bottom: state files (9 tabs), city files, foreign files (2 tabs), events
+- [x] events: halftone scene banner, story, quoted official with a portrait, why chain boxes, numbered choices with effect chips, keys 1 to 9, map flies to the place
+- [x] news view in four eras (broadsheet, tv bulletin with teletype, website, live feed), made-up outlet names
+- [x] city editor: zoom into any of the 20 cities, blocks on the real coastline, city hall card, info views, 7 tools with era locks; zoning, services and expansion send real orders
+- [x] shared kit: paper card, half-circle gauge, bar row, gauge with marker, pips, chips, stamps, portraits, seat chart, 24px icon set
+- [x] every panel from handoff 4.3 rebuilt on the kit with real data; old left text menu, list panels, pixi map and pixi city view removed
+- [x] new order executive/visit for the state card's presidential visit (capital, approval, 90 day cooldown)
+- [x] fix United States v. Butler to 6 to 3 (and Jones and Laughlin 5 to 4, Helvering v. Davis 7 to 2)
+- [x] Roberts and Hughes show as swing votes, the Four Horsemen as conservative
+- [x] tests: ui contract (slots, 13 modes and keys, every mode, card and stat on a real game, no em dashes), presidential visit, Butler split
+- [x] screenshots at 1440x900 against the prototype: start, nation, cabinet, congress, court, every rail panel, state card, state file, event, news in four eras, Support, Votes and Diplomacy modes, Chicago
+- [ ] map performance pass: about 25ms a frame in headless software rendering; cache the static layers to an offscreen canvas while panning
+
+### V1.1 (ideas after the UI pass)
+
+- [ ] 1936 borders: the county layer is modern (a few counties were split or merged later); bake 1936 county lines and give split-off states their own shapes
+- [ ] county-level numbers for map modes (the sim works on states; counties wobble around their state's color for now)
+- [ ] simulate roads, districts and landmarks in the city editor (zoning, services and expansion already are)
+- [ ] real 1936 mayors are already in localgov; real governors next
+- [ ] hand-written quotes per event instead of the briefing line from the event text
+- [ ] armies drawn on the map as counters at their fronts
+- [ ] a proper settings screen (advisor on or off, ui scale, reduced motion)
+
 ### Backlog (after the First Run, still V1)
 
 - [ ] performance pass: a sim day costs about 7.5ms late game (structuredClone of a 380KB state is 3ms of it). options: cheaper cloning, ticking slow modules less often, a web worker for the sim
@@ -264,10 +304,11 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 ### stack
 
 - vite + typescript (strict mode on)
-- pixijs v8 for the world map and city views
+- canvas 2d for the province map and the city editor (pixi was dropped in the ui pass, see the decision log)
 - react for ui panels, zustand for ui state only
 - vitest for tests
-- fonts: inter + barlow condensed via @fontsource (self hosted, no cdn)
+- fonts via @fontsource (self hosted, no cdn): Inter, Barlow Condensed, Archivo, Source Serif 4, Playfair Display
+- map data: us-atlas counties (ISC) baked by tools/map/bake.mjs, 1938 world regions baked by scripts/prepare-maps.mjs
 - saves: localStorage + export/import as a .json file
 
 ### architecture rules (don't break these)
@@ -327,8 +368,10 @@ src/
   core/       game loop, module registry, event bus, rng, save format, GameModule type
   modules/    one folder per module (see above)
   scenarios/  1936/ (full), 1950/ 2001/ 2026/ (stubs). starting data per module
-  render/     pixi world map + city view (reads module apis, no game logic)
-  ui/         app shell, top bar, layout. module panels live inside their own module
+  render/     canvas 2d province map, labels, projection (no game logic, colors come from map modes)
+  ui/         app shell (ui/shell), shared kit, the plug-in contract (contrib.ts) and its lists (registry.ts).
+              module panels, map modes, card actions and file tabs live inside their own module's ui/
+tools/map/    the province bake script
 tests/        whole-game tests (determinism, save/load round trip)
 ```
 
@@ -342,8 +385,9 @@ tests/        whole-game tests (determinism, save/load round trip)
 
 ### look and feel
 
-- dark mode "government command terminal" vibe: near-black background, muted panels, one strong accent color, bold uppercase condensed headers, inter for body text
-- full screen layout, map fills the screen, panels dock on the sides, no wasted space
+- see "The UI" in Part 4 and docs/HANDOFF.md. the map is the screen; grainy gunmetal steel for chrome, parchment paper for anything you read, brass #d6ad55 is the one accent, stamp red #a3352a means urgent
+- reading text in Source Serif 4 at 15 to 17px, numbers in Inter, Barlow Condensed caps only for short labels (13px and up). muted text on paper at least #4d4333, labels on steel at least #bdb4a0
+- every panel is visual first: gauges, bars, portraits, seat charts, pips and chips. no plain rows of label and number
 - it should NOT look like a saas dashboard or generic ai template. no soft pastel cards, no emoji, no rounded-everything
 - no em dashes anywhere in ui text, events or news. use commas, periods or colons instead
 - writing in events and news: casual, punchy, like a real newspaper or a real aide talking, not corporate
@@ -362,6 +406,7 @@ tests/        whole-game tests (determinism, save/load round trip)
 - `npm run dev` start the game
 - `npm test` run sim tests
 - `npm run build` production build
+- `npm run maps:provinces` rebake the county map
 
 ---
 
@@ -964,6 +1009,27 @@ Every country is a **data file** listing its regions, population groups, industr
 - **Flavor packs** add handwritten events, leaders and storylines for a few countries, layered on top of the generic ones.
 - **Modding:** since everything is data, players can add countries or events themselves, which keeps the game alive for a long time.
 
+### The map
+
+- **Provinces:** the US is about 3,100 counties from us-atlas (Census TIGER), grouped into the sim's 50 states (DC is folded into Maryland). The rest of the world is the 1938 regions the First Run already had, owned by the sim's 1936 countries, so colonies show up as their owner's. The bake (`npm run maps:provinces`) stores the shared county arcs, each county's state, center, neighbors and a terrain height. The sim never reads it: it works on states, and the map shows them as counties.
+- **Picking:** a hidden canvas fills every province with its own color. Hover and clicks read one pixel. Event markers and city dots are hit-tested first, in screen space.
+- **Look:** muted country colors, paper grain over everything at 22% overlay, a faint graticule, county lines after one zoom step, thin state lines (rebuilt from county owners whenever states merge or split), a thick dark national border with a light core, and a vignette. Switching modes cross-fades.
+- **Camera:** Miller projection. The world draws once per copy that touches the screen, so it wraps east to west; up and down stop at 84 N and 62 S. Zoom runs from 0.5 to 1400 with the wheel, pinch, double click, the - and = keys (+ too) and the lens buttons.
+- **Labels:** country names in Archivo 800, dark with a thin light edge. Each one is placed automatically on the longest near-level line inside the country (a distance field) and curved gently along its middle; Canada, Mexico, Greenland, the Soviet Union, Brazil, China, Australia, Argentina, Chile, Norway, Japan and the Dutch East Indies use hand-placed lines (labelPins). The US name fades out after one zoom step while state names fade in at each state's deepest point; city names show up close.
+- **Map modes:** Borders, States, Cities, Unrest, Support (pick a group), Jobs, Infrastructure, Army, Crime and police, Votes, Diplomacy, Intel and Terrain, on keys 1 to 0, Q, W and E (number keys pick choices while an event is open). Each one lives in its module's `ui/mapModes.ts` and gives a color per state (counties wobble a little around it) or per county, a color per country, a legend, optional icons (bases, perimeters, rail lines, city circles) and the hover line. Adding a mode never touches the renderer.
+
+### The UI
+
+- **Layout:** the map is the whole screen. A 60px steel top bar (flag and leader, Cabinet, Congress and Court, the stat chips with trend arrows, the date and speed), the news wire under it, a left slot for the nation view and the government panels, an icon rail on the right whose panels open beside it, dispatch slips stacked left of the rail, the map lenses bottom right, and a file folder that slides up from the bottom. Only one panel is open at a time; esc closes things from the top down.
+- **Acting on the world:** clicking a state, city or country pins a paper field card to that spot with its numbers and up to 6 actions. The actions are real orders (a presidential visit, the guard, a curfew, a perimeter, campaign stops, embassies, trade deals, envoys, sanctions, spy networks, city police, taking over city hall) or open the place's file. Event markers pulse where something needs you.
+- **Files:** a state file has Overview, Economy, People, Congress, Election, Governor, Police, Cities and Redraw tabs; a city file has its districts and services; a foreign file has the country and our intelligence there.
+- **Panels:** all share one header (a stamp, a condensed title, a serif lede, Close) and the shared kit. The nation view (flag, government, leader card, party popularity, national spirits, quick stats), Cabinet (portrait cards with loyalty and skill pips), Congress (half-circle seat charts, the bill on the floor with a whip bar, leaders), Court (the nine as portraits framed by lean, a balance bar, cases with risk stamps), and on the rail The people, Laws, Budget, Public works, Research, The world, Military, Intelligence, Police and control, Elections and the Event log.
+- **Events:** the folder shows a halftone scene banner with the title and place, the story, a quoted official with a portrait, "Why did this happen?" as linked boxes, and numbered choice cards with green or red effect chips. Keys 1 to 9 pick. Urgent events pause the clock and the map flies to the place.
+- **News:** every event and big decision writes a story. The wire scrolls them; the news view looks like the media of the in-game year: a broadsheet (1930s and 40s), a TV bulletin with a teletype (50s to 80s), a website (90s and 2000s), a live feed (2020s). Outlets are made up: The Washington Ledger, Evening News Bulletin, NetLedger, The Wire Room.
+- **City editor:** there's no separate city screen. Zoom deep into one of the 20 cities and the city fades in on the real coastline: the rest of the map dims, the city hall card shows (mayor, population, jobs, happiness, services cost, land use, info views, what the city wants), and the tool bar sits at the bottom (Zoning, Roads, Transit, Services, Districts, Landmarks, Bulldoze) with era locks. Zoning, services, landmarks and expanding the limits send real city orders for the district under the brush; roads and districts are plans for now.
+- **How modules plug in:** `src/ui/contrib.ts` defines panels, card sources, file tabs, map modes and top stats. Each module's `ui/` folder exports its own; `src/ui/registry.ts` lists them. The shell (`src/ui/shell`) only lays them out.
+- **Style tokens:** steel #151a20 to #1d232b with grain and a 1px rgba(230,222,200,.13) edge; paper #d8ceb2 to #cbbf9f with grain, ink #2a231a, muted #4d4333; brass #d6ad55; stamp red #a3352a; blue #2f4f7a; green #2f5a2c. Cut corners on steel panels, square everything else. Panels slide in 0.26s; news items fade in staggered; nothing else moves.
+
 ### Design decisions
 
 These are the answers to all 44 design questions, all confirmed.
@@ -1031,8 +1097,8 @@ These are the answers to all 44 design questions, all confirmed.
 
 #### Feel and UI
 
-- **Look:** serious and stylized, like a government command terminal in dark mode with bold condensed fonts.
-- **News:** yes, a news ticker plus newspaper headlines that react to what you do.
+- **Look:** serious and stylized: a 1936 war room. Steel instrument bars around the edge, paper files dropped on the map (see The UI below).
+- **News:** yes, a news wire plus a news view that changes with the era, reacting to what you do.
 - **Advisor:** an optional chief of staff who explains what's going on. You can turn them off.
 - **Pace:** slow and thoughtful by default. Higher speeds are there when you want chaos.
 
@@ -1057,7 +1123,7 @@ V1 is the full game for one country: you play the United States from any of the 
 
 **After V1:** V2 adds multiplayer, more playable countries (the USSR, the UK, China and France first) and modding.
 
-**Engine:** web. The game is written in TypeScript, with a canvas or WebGL map (PixiJS is a good fit), React for the UI panels, and save games stored in the browser. Full stack and rules are in Part 3. For Steam, it can be wrapped as a desktop app later with Electron or Tauri.
+**Engine:** web. The game is written in TypeScript, with a Canvas 2D province map, React for the UI panels, and save games stored in the browser. Full stack and rules are in Part 3. For Steam, it can be wrapped as a desktop app later with Electron or Tauri.
 
 #### Open questions
 
@@ -1068,6 +1134,10 @@ Nothing open right now.
 ## 5. Changelog
 
 Newest first. One line per change: date, what changed, why.
+
+- 2026-11-30: ui and map pass (docs/HANDOFF.md): county province map with color picking, labels, wrap and 13 module-owned map modes; new steel and paper shell (top bar, rail, dispatches, lenses, field cards, file folder, event folder, era news, nation view); every panel rebuilt visual with real data; zoom-in city editor; old left menu, list panels and pixi views removed
+- 2026-11-30: United States v. Butler now lands 6 to 3 (it was forced to a bare majority, so 5 to 4); historical rulings carry their real splits
+- 2026-11-30: new executive/visit order for presidential visits from a state's card
 
 - 2026-11-30: fixed a circular import (event metrics), sped up population 3x, added a six-year smoke test
 - 2026-11-30: developer menu on the backtick key, with dev orders for ai goals, annexations, crises and tension
@@ -1199,6 +1269,19 @@ Calls Claude Code made on its own, each with a one line reason.
 - metrics that read diplomacy, military and intel live in the events module itself; registering them from those modules at import time made a circular import
 - population indexes its standing sources once per day by target, state and group (a pure cache), cutting a late-game day from about 23ms to about 7.5ms
 
+- the province map is Canvas 2D, not PixiJS: about 3,300 static filled shapes redraw faster as cached Path2Ds, and the pick buffer, per-letter curved labels and the paper overlay are all plain canvas calls. pixi is no longer a dependency
+- the world layer keeps the First Run's 1938 regions instead of world-atlas: their owners are the sim's 1936 country ids (colonies included), which modern borders would break. the license question stays open (below)
+- dc is folded into maryland and the territories (puerto rico, guam) are left out of the county layer; the world layer already draws them as us regions
+- map modes color states and let counties wobble ±3.5% around the state color, since the sim has no county numbers; terrain and cities are true county modes
+- a field card shows the first module's header, then everyone's meters and actions in registry order, at most 6; buttons that open a file go last
+- the presidential visit costs 8 capital, adds +4 approval in the state for 120 days and has a 90 day cooldown per state
+- historical rulings force their real split (strikeVotes) only while the bench is the original nine; a packed or changed court votes for itself
+- court lean on screen: philosophy above 0.6 is conservative (the Four Horsemen), below -0.4 liberal, everything else swing (Hughes and Roberts)
+- the event "voice" is the official the kicker points to (Senate leader for Capitol Hill, Secretary of State abroad, the Treasury for markets, else the state's governor, else the press secretary), quoting the story's last line
+- the city editor's blocks map onto the city's district grid, so painting a zone sends cities/zone for that district; the block colors themselves are ui only and reset on reload
+- outlet names are made up: The Washington Ledger, Evening News Bulletin, NetLedger (the prototype's NewsWire.net and Pulse read like real brands), The Wire Room
+- number keys 1 to 0 now pick map modes, so game speed moved to the speed buttons only (space still pauses)
+
 ### Questions for Robby
 
 Things that need Robby's call. Don't block on them: pick a sensible default, log it in the Decision log, keep going.
@@ -1209,3 +1292,5 @@ Things that need Robby's call. Don't block on them: pick a sensible default, log
 - the developer menu is on in every build, including production. default: on everywhere for now. hide it behind a setting before release?
 - split-off states have no map shape of their own yet (they share their parent's). default: leave it until a real border editor. ok to push this to the backlog?
 - historical mode keeps the 1936 Supreme Court intact until 1937 and fires real rulings on their real dates. default: on. ok?
+- the handoff asked for world-atlas (modern borders) for the world layer; I kept the 1938 regions because the sim's countries are 1936 ones. default: keep 1938 until the license is sorted. ok?
+- speed keys 1 to 5 clashed with the map mode keys 1 to 0, so speed is buttons only now. default: buttons only. want shift+1 to 5 for speed?

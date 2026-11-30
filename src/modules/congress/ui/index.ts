@@ -1,1 +1,1 @@
-export { CongressPanel, StateDelegationSection } from "./CongressPanel";
+export { CongressPanel, StateDelegationSection, congressBadge } from "./CongressPanel";

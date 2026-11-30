@@ -57,10 +57,12 @@ export const courts1936 = {
     { name: "Owen Roberts", age: 60, philosophy: 0.35, health: 0.85, appointedYear: 1930 },
     { name: "Benjamin Cardozo", age: 65, philosophy: -0.8, health: 0.55, appointedYear: 1932 },
   ],
-  // real 1936 to 1937 rulings on laws we model. in historical mode these land on their real dates. // verify
+  // real 1936 to 1937 rulings on laws we model. in historical mode these land on their real dates,
+  // with the real split. strikeVotes is how many of the nine voted to strike the law down.
+  // butler was 6 to 3 (not 5 to 4), jones and laughlin 5 to 4, helvering v. davis 7 to 2.
   historicalCases: [
-    { name: "United States v. Butler", lawId: "farm_subsidies", revertTo: "none", date: { year: 1936, month: 1, day: 6 }, outcome: "strike" },
-    { name: "NLRB v. Jones and Laughlin Steel", lawId: "union_rights", revertTo: "restricted", date: { year: 1937, month: 4, day: 12 }, outcome: "uphold" },
-    { name: "Helvering v. Davis", lawId: "social_security", revertTo: "none", date: { year: 1937, month: 5, day: 24 }, outcome: "uphold" },
+    { name: "United States v. Butler", lawId: "farm_subsidies", revertTo: "none", date: { year: 1936, month: 1, day: 6 }, outcome: "strike", strikeVotes: 6 },
+    { name: "NLRB v. Jones and Laughlin Steel", lawId: "union_rights", revertTo: "restricted", date: { year: 1937, month: 4, day: 12 }, outcome: "uphold", strikeVotes: 4 },
+    { name: "Helvering v. Davis", lawId: "social_security", revertTo: "none", date: { year: 1937, month: 5, day: 24 }, outcome: "uphold", strikeVotes: 2 },
   ],
 };

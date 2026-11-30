@@ -17,4 +17,5 @@ export const executiveModule: GameModule<ExecutiveState> = {
 };
 
 export { executiveApi, EXECUTIVE_EVENTS };
+export { VISIT_COST, VISIT_COOLDOWN } from "./orders";
 export type { ExecutiveState, Party, PardonRequest } from "./state";

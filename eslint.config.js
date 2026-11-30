@@ -15,7 +15,7 @@ const noDeepModuleImports = {
           message: "import other modules only through src/modules/<name>/index.ts (or its ui/ entry for panels)",
         },
         {
-          regex: "^\\.\\./(\\.\\./)*(?!modules/)[a-z0-9_-]+/(state|orders|tick|api|events|data|ui|model)(/.*)?$",
+          regex: "^\\.\\./(\\.\\./)*(?!modules/|src/)[a-z0-9_-]+/((state|orders|tick|api|events|data|model)(/.*)?|ui/.+)$",
           message: "import other modules only through their index.ts",
         },
       ],
@@ -34,7 +34,7 @@ const simPurity = {
 };
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", "public", "scripts"] },
+  { ignores: ["dist", "node_modules", "public", "scripts", "reference"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -46,6 +46,7 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
     },
   },
+  { files: ["tools/**/*.mjs"], languageOptions: { globals: { ...globals.node } } },
   {
     files: ["src/modules/**/*.{ts,tsx}", "src/render/**/*.ts", "src/ui/**/*.{ts,tsx}", "tests/**/*.ts"],
     rules: noDeepModuleImports,
