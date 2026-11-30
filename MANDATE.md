@@ -42,10 +42,10 @@ This file is the single source of truth for the game. It is a living document, u
 
 ## 1. Status
 
-- **Current layer:** 5 (the world and diplomacy)
+- **Current layer:** 6 (military and bases)
 - **Last updated:** 2026-11-30
-- **Playable right now:** 33 events (historical ones on their real dates, generated ones from the sim's numbers) with a why chain on each, 5 playable scenes (sit-down strike, election night, cabinet crisis, the Buenos Aires summit, a dust bowl farm), news ticker and a daily front page, an event log, plus: cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
-- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population, characters, executive, departments, congress, courts, elections, events, news. layers 1 to 4 done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
+- **Playable right now:** the world: 72 countries with real 1936 leaders, opinion with fading memory, trust and leverage, 17 diplomatic actions, influence and diplomats, trips abroad with incidents, world tension, crises you can mediate, the League of Nations, AI powers chasing their goals (Anschluss, Sudetenland, China, Poland, the Winter War) on schedule in historical mode or on their own in dynamic mode, abstract wars between AI countries, plus: 40 events (historical ones on their real dates, generated ones from the sim's numbers) with a why chain on each, 5 playable scenes (sit-down strike, election night, cabinet crisis, the Buenos Aires summit, a dust bowl farm), news ticker and a daily front page, an event log, plus: cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
+- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population, characters, executive, departments, congress, courts, elections, events, news, diplomacy, ai. layers 1 to 5 done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
 
 ---
 
@@ -124,17 +124,22 @@ you start Jan 1, 1936 as FDR. unemployment is high, the New Deal is under fire f
 
 #### layer 5: the world and diplomacy
 
-- [ ] every country in the world exists with: government type, leader, capital, regions (at least country level, majors get regions), economy size, army size, ideology, opinion of the us
-- [ ] major ai (real goals and personalities): germany, japan, italy, uk, france, ussr. everyone else runs simple behavior (survive, trade, join the side they like)
-- [ ] per country pair: opinion (-100 to 100), trust, leverage, memory (list of remembered events that fade)
-- [ ] influence points earned monthly, limited diplomats
-- [ ] actions: open/close embassy, improve relations, insult, recall ambassador, trade agreement, non-aggression pact, defensive alliance, military access, guarantee, arms deal, loans, aid, sanctions, embargo, demand, ultimatum
-- [ ] world tension meter (rises with aggression). crises with a tension bar that ends in war, backdown or mediation
-- [ ] the league of nations exists in 1936 (the un replaces it after the war)
-- [ ] secretary of state trips: pick a country + goal, trip takes days, outcome from skill + relations. risk of protests, incidents or an assassination attempt based on host stability and your security
-- [ ] ai countries can go to war with each other (abstract fights between ai is fine at this stage)
+- [x] every country in the world exists with: government type, leader, capital, regions (at least country level, majors get regions), economy size, army size, ideology, opinion of the us
+- [x] major ai (real goals and personalities): germany, japan, italy, uk, france, ussr. everyone else runs simple behavior (survive, trade, join the side they like)
+- [x] per country pair: opinion (-100 to 100), trust, leverage, memory (list of remembered events that fade)
+- [x] influence points earned monthly, limited diplomats
+- [x] actions: open/close embassy, improve relations, insult, recall ambassador, trade agreement, non-aggression pact, defensive alliance, military access, guarantee, arms deal, loans, aid, sanctions, embargo, demand, ultimatum
+- [x] world tension meter (rises with aggression). crises with a tension bar that ends in war, backdown or mediation
+- [x] the league of nations exists in 1936 (the un replaces it after the war)
+- [x] secretary of state trips: pick a country + goal, trip takes days, outcome from skill + relations. risk of protests, incidents or an assassination attempt based on host stability and your security
+- [x] ai countries can go to war with each other (abstract fights between ai is fine at this stage)
 
-- [ ] **done when:** you can make a deal with the uk, sanction japan, and watch germany push europe toward war on its own.
+- [x] **done when:** you can make a deal with the uk, sanction japan, and watch germany push europe toward war on its own.
+- [ ] majors get real regions on the map (right now a country is one diplomatic unit; its colonies are drawn but not separate)
+- [ ] blocs as full objects (members vote on sanctions, joint wars), world assembly votes and resolutions
+- [ ] subjects (puppets, protectorates, satellites) beyond the simple "puppet" war goal
+- [ ] summits as scenes for any big deal, not just buenos aires
+- [ ] casus belli and infamy for wars the player starts
 
 #### layer 6: military and bases
 
@@ -212,6 +217,8 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - multiplayer (V2)
 
 ### Backlog (after the First Run, still V1)
+
+- [ ] performance pass: a sim day costs about 6ms (structuredClone of a 300KB state is a third of it). options: cheaper cloning, ticking slow modules less often
 
 - [ ] 1950, 2001 and 2026 start dates with full data
 - [ ] full Custom Game mode (base country, size, government, economy, people, military, diplomacy, world settings, shareable presets)
@@ -1047,6 +1054,8 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-11-30: layer 5 world built: diplomacy (72 countries, relations, actions, treaties, crises, trips, league, abstract wars) and ai (historical and dynamic goals), world panel, country section, opinion and bloc map modes, 7 new world events
+- 2026-11-30: population tick sped up about 35% with a per-day cache
 - 2026-11-30: layer 4 events built: event engine with metrics and why chains, 33 events, 5 scenes, news ticker and newspaper, event log
 - 2026-11-30: layer 3 government built: executive, departments, congress, courts, elections, with cabinet, congress (whip count), court and elections panels
 - 2026-11-30: layer 2 inner us built: territory, policy (15 laws), economy (12 goods, supply flow, budget), population (8 groups per state), with panels and map modes
@@ -1111,6 +1120,18 @@ Calls Claude Code made on its own, each with a one line reason.
 - news headlines come from bus events plus a monthly poll and jobs report; the front page is the biggest stories of the last week
 - -0 vs 0: tests compare saves as json text, since that is what a save is
 - bus event payloads drop undefined fields in the engine so pending events stay plain json
+- a country is one diplomatic unit; its colonies on the 1938 map belong to it and are drawn in its color
+- opinion of us = starting opinion + every remembered event, each fading by half every two years; anything of 15+ never fades below a third
+- full relation data (opinion, trust, leverage, memory, embassy, sanctions) is kept for us and every country; ai-to-ai opinion is kept only from the six majors, to keep saves small
+- power = soldiers x equipment quality (gdp per soldier, 0.15 to 1.5) x industry x stability; defenders get +15%
+- ai wars are abstract: each week the war score drifts by the power balance plus noise; at +100 the target falls, and the war continues against its remaining allies if they're still strong (1939 to 1940)
+- crises gain tension daily by the aggressor's personality and lose it to the target's backing; cautious backers count for 30% until world tension passes 75, so 1938 tends to end in appeasement
+- historical ai goals (anschluss, sudetenland, bohemia, poland, the west, china, albania, the winter war, the polish guarantee) fire on their real dates in historical mode; in dynamic mode they become possible a year early and the ai rolls monthly by boldness and odds
+- an american oil embargo on japan after 1939 gives japan a 7% monthly chance to attack the united states
+- defensive alliances need a 2/3 senate vote (congress confirmation with supermajority); other treaties are executive agreements
+- the league becomes the united nations from oct 1945 once no great power is at war
+- events can match and exclude bus payload fields, and use {vars} in opinion targets and emit payloads
+- population caches per-day inputs (food price, tax rates, law effects) in a WeakMap keyed by the day's game object: a pure cache, no effect on results
 
 ### Questions for Robby
 

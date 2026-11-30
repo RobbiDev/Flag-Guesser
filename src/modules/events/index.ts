@@ -28,6 +28,7 @@ function tickEvents(state: EventsState, ctx: ModuleContext): EventsState {
 function matches(def: (typeof EVENTS)[number], event: BusEvent): boolean {
   if (def.trigger.kind !== "bus" || def.trigger.eventType !== event.type) return false;
   for (const [key, value] of Object.entries(def.trigger.match ?? {})) if (event.payload?.[key] !== value) return false;
+  for (const [key, value] of Object.entries(def.trigger.except ?? {})) if (event.payload?.[key] === value) return false;
   return true;
 }
 

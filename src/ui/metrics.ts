@@ -7,6 +7,7 @@ import { economyApi } from "../modules/economy";
 import { populationApi } from "../modules/population";
 import { executiveApi } from "../modules/executive";
 import { congressApi } from "../modules/congress";
+import { diplomacyApi } from "../modules/diplomacy";
 import { money, pct } from "./format";
 
 export interface TopStat {
@@ -46,6 +47,12 @@ export const topStatSources: StatSource[] = [
     const u = economyApi.getNationalUnemployment(game);
     return { id: "unemployment", label: "Unemployment", value: pct(u), tone: u > 0.15 ? "bad" : u < 0.07 ? "good" : "", panel: "economy" };
   },
+  (game) => {
+    if (!diplomacyApi.isActive(game)) return null;
+    const t = diplomacyApi.getTension(game);
+    return { id: "tension", label: "World tension", value: t.toFixed(0), tone: t > 70 ? "bad" : t > 45 ? "warn" : "", panel: "world" };
+  },
+  (game) => (diplomacyApi.isActive(game) ? { id: "influence", label: "Influence", value: diplomacyApi.getInfluence(game).toFixed(0), panel: "world" } : null),
 ];
 
 export function topBarStats(game: GameState): TopStat[] {

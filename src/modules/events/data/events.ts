@@ -381,6 +381,80 @@ const RAW: unknown[] = [
       { id: "fcc", label: "Have the FCC look at his license.", effects: [{ kind: "radicalism", group: "industrial_workers", value: -0.03, scope: "nation" }, { kind: "approval", group: "middle_class", value: -3, scope: "nation", days: 120 }] },
     ],
   },
+  // ---------------- the world ----------------
+  {
+    id: "crisis_started", important: true,
+    title: "Crisis Over {label}", kicker: "Diplomacy", headline: "{aggressorName} MAKES DEMANDS ON {targetName}",
+    text: "{aggressorName} is demanding concessions from {targetName} over {label}. Troops are moving to the border and the embassies are burning papers. Every capital is waiting to see who blinks.",
+    trigger: { kind: "bus", eventType: "diplomacy/crisis_started" },
+    options: [
+      { id: "mediate", label: "Offer to mediate. Hull can host the talks.", effects: [{ kind: "emit", type: "diplomacy/mediate_crisis", payload: { crisisId: "{crisisId}" } }, { kind: "capital", value: 2 }] },
+      { id: "warn", label: "Warn {aggressorName} in public.", effects: [{ kind: "emit", type: "diplomacy/warn_aggressor", payload: { crisisId: "{crisisId}" } }, { kind: "approval", group: "youth", value: -1, scope: "nation", days: 60 }] },
+      { id: "stay_out", label: "Not our business.", effects: [{ kind: "approval", group: "veterans", value: 1, scope: "nation", days: 60 }] },
+    ],
+  },
+  {
+    id: "war_abroad", important: true,
+    title: "War", kicker: "The World", headline: "WAR: {attackerName} ATTACKS {defenderName}",
+    text: "{attackerName} has invaded {defenderName}. The radio is full of it. Isolationists in Congress say this proves we should stay home. Others say it proves the opposite.",
+    trigger: { kind: "bus", eventType: "diplomacy/war_declared", except: { defender: "USA", attacker: "USA" } },
+    options: [
+      { id: "neutral", label: "Declare our neutrality.", effects: [{ kind: "approval", group: "youth", value: 2, scope: "nation", days: 90 }, { kind: "opinion", country: "{defender}", value: -5 }] },
+      { id: "condemn", label: "Condemn {attackerName} for the aggression.", effects: [{ kind: "opinion", country: "{attacker}", value: -12 }, { kind: "opinion", country: "{defender}", value: 10 }] },
+      { id: "rearm", label: "Ask Congress for more money for the military.", effects: [{ kind: "approval", group: "veterans", value: 3, scope: "nation", days: 120 }, { kind: "money", value: -100 }, { kind: "emit", type: "military/readiness_boost", payload: { value: 0.05 } }] },
+    ],
+  },
+  {
+    id: "ally_attacked", important: true,
+    title: "Our Ally Is Attacked", kicker: "The Alliance", headline: "{attackerName} ATTACKS U.S. ALLY {countryName}",
+    text: "{attackerName} has attacked {countryName}. We signed our name to their defense. Their ambassador is in the waiting room, and so are half the reporters in Washington.",
+    trigger: { kind: "bus", eventType: "diplomacy/ally_attacked" },
+    options: [
+      { id: "honor", label: "We keep our word. Join the war.", effects: [{ kind: "emit", type: "diplomacy/join_war", payload: { warId: "{warId}", country: "USA", side: "defenders" } }, { kind: "approval", group: "youth", value: -6, scope: "nation", days: 240 }, { kind: "approval", group: "veterans", value: 4, scope: "nation", days: 240 }] },
+      { id: "supplies", label: "Send everything short of war.", effects: [{ kind: "money", value: -200 }, { kind: "opinion", country: "{country}", value: 8 }] },
+      { id: "betray", label: "We can't. Not now.", effects: [{ kind: "opinion", country: "{country}", value: -40 }, { kind: "stability", value: -2 }] },
+    ],
+  },
+  {
+    id: "we_are_attacked", important: true,
+    title: "Attack on America", kicker: "War", headline: "{attackerName} ATTACKS THE UNITED STATES",
+    text: "Without warning, forces of {attackerName} struck American bases this morning. Ships are burning. The country is in shock, then in fury. There is only one answer.",
+    trigger: { kind: "bus", eventType: "diplomacy/war_declared", match: { defender: "USA" } },
+    options: [
+      { id: "war", label: "Go before Congress and ask for a declaration of war.", effects: [{ kind: "approval", value: 12, scope: "nation", days: 365 }, { kind: "stability", value: 10 }, { kind: "law", lawId: "conscription", level: "selective" }] },
+    ],
+  },
+  {
+    id: "trip_protest",
+    title: "Protests in {countryName}", kicker: "Abroad", headline: "CROWDS JEER U.S. ENVOY IN {countryName}",
+    text: "{who} was met by an angry crowd outside the hotel. Eggs, rocks and a burning flag. The local police took their time showing up.",
+    trigger: { kind: "bus", eventType: "diplomacy/trip_incident", match: { kind: "protest" } },
+    options: [
+      { id: "shrug", label: "Smile for the cameras and keep going.", effects: [{ kind: "opinion", country: "{country}", value: 3 }] },
+      { id: "protest", label: "File a formal protest.", effects: [{ kind: "opinion", country: "{country}", value: -6 }, { kind: "approval", group: "veterans", value: 2, scope: "nation", days: 60 }] },
+    ],
+  },
+  {
+    id: "trip_incident",
+    title: "Incident in {countryName}", kicker: "Abroad", headline: "DIPLOMATIC ROW AS U.S. ENVOY IS INSULTED IN {countryName}",
+    text: "At the state dinner, a minister of {countryName} made a toast mocking the United States, in front of the whole diplomatic corps. {who} walked out.",
+    trigger: { kind: "bus", eventType: "diplomacy/trip_incident", match: { kind: "incident" } },
+    options: [
+      { id: "demand_apology", label: "Demand an apology.", effects: [{ kind: "opinion", country: "{country}", value: -8 }, { kind: "capital", value: 3 }] },
+      { id: "laugh", label: "Laugh it off.", effects: [{ kind: "opinion", country: "{country}", value: 4 }, { kind: "capital", value: -2 }] },
+    ],
+  },
+  {
+    id: "assassination_attempt", important: true,
+    title: "Shots at the Motorcade", kicker: "Abroad", headline: "ASSASSIN FIRES ON U.S. ENVOY IN {countryName}",
+    text: "A gunman fired four shots at {who}'s car. A bodyguard took a bullet in the shoulder. The gunman is dead, and nobody knows yet who sent him.",
+    trigger: { kind: "bus", eventType: "diplomacy/trip_incident", match: { kind: "assassination" } },
+    options: [
+      { id: "investigate", label: "Demand a joint investigation.", effects: [{ kind: "opinion", country: "{country}", value: -5 }, { kind: "approval", value: 3, scope: "nation", days: 90 }] },
+      { id: "blame", label: "Blame the government that let it happen.", effects: [{ kind: "opinion", country: "{country}", value: -20 }, { kind: "tension", value: 4 }, { kind: "approval", group: "veterans", value: 4, scope: "nation", days: 120 }] },
+      { id: "calm", label: "Thank the bodyguards and stay calm.", effects: [{ kind: "stability", value: 2 }] },
+    ],
+  },
   {
     id: "budget_warning",
     title: "Morgenthau's Warning", kicker: "The Treasury", headline: "TREASURY WARNS DEFICIT IS OUT OF HAND",

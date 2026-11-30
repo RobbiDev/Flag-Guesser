@@ -9,6 +9,7 @@ import { populationApi } from "../modules/population";
 import { territoryApi } from "../modules/territory";
 import { electionsApi } from "../modules/elections";
 import { eventsApi } from "../modules/events";
+import { diplomacyApi } from "../modules/diplomacy";
 
 export interface MapMode {
   id: string;
@@ -47,7 +48,28 @@ export const mapModes: MapMode[] = [
     id: "political",
     label: "Political",
     stateColor: () => US_STATE,
-    countryColor: (_game, id) => politicalColor(id),
+    // annexed countries take their conqueror's color
+    countryColor: (game, id) => politicalColor(diplomacyApi.getController(game, id)),
+  },
+  {
+    id: "diplomacy",
+    label: "Opinion",
+    legend: "How each country feels about us: red hostile, green friendly",
+    stateColor: () => US_STATE,
+    countryColor: (game, id) => (id === "USA" ? US_STATE : diplomacyApi.getController(game, id) !== id ? 0x1e252d : scaleColor((diplomacyApi.getOpinionOfUs(game, id) + 50) / 100)),
+  },
+  {
+    id: "blocs",
+    label: "Blocs",
+    legend: "Allies blue, Axis grey, Comintern red, at war outlined by fire",
+    stateColor: () => US_STATE,
+    countryColor: (game, id) => {
+      const controller = diplomacyApi.getController(game, id);
+      const country = diplomacyApi.getCountry(game, controller);
+      const atWar = diplomacyApi.isAtWar(game, controller);
+      const base = country?.alignment === "allies" ? 0x3d5f8f : country?.alignment === "axis" ? 0x5a5a5a : country?.alignment === "comintern" ? 0x7a2f2f : 0x2a3038;
+      return atWar ? (base & 0xfefefe) + 0x301000 : base;
+    },
   },
   {
     id: "unemployment",

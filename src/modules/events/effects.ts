@@ -60,7 +60,7 @@ export function applyEffects(ctx: ModuleContext, effects: EventEffect[], stateId
         ctx.emit({ type: "congress/member_died", payload: { role: effect.role } });
         break;
       case "opinion":
-        ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: effect.country, value, label: text } });
+        ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: (effect.country ?? "").replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? name), value, label: text } });
         break;
       case "tension":
         ctx.emit({ type: "diplomacy/adjust_tension", payload: { value, label: text } });
@@ -97,7 +97,7 @@ export function describeEffect(game: GameState, effect: EventEffect, stateId?: s
     case "law": return `Changes a law`;
     case "bill": return `Sends a bill to Congress`;
     case "infrastructure": return `${effect.key ?? "roads"} ${sign}${Math.round(v * 100)}${where}`;
-    case "opinion": return `${effect.country} opinion of us ${sign}${v}`;
+    case "opinion": return `Their opinion of us ${sign}${v}`;
     case "tension": return `World tension ${sign}${v}`;
     default: return "";
   }

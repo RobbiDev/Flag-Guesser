@@ -62,6 +62,8 @@ export const triggerSchema = z.discriminatedUnion("kind", [
     kind: z.literal("bus"),
     eventType: z.string(),
     match: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
+    // skip it if any of these payload fields match
+    except: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
     chance: z.number().default(1),
   }),
   // only reached through another event's "next"
