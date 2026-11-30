@@ -73,11 +73,11 @@ export function EventFile({ instanceId, onClose }: { instanceId: string; onClose
   const resolved = !instance;
   // decided: put the folder away
   useEffect(() => { if (resolved) onClose(); }, [resolved, onClose]);
-  // frame the place in the open strip above the folder
+  // frame the place behind the card
   useEffect(() => {
     const s = instance?.stateId ? territoryApi.getState(game, territoryApi.resolve(game, instance.stateId)) : undefined;
     const map = mapHandle.map;
-    if (s && map) map.flyToWorld(project(s.centroid), Math.max(map.cam.k, 5.6), 0.3);
+    if (s && map) map.flyToWorld(project(s.centroid), Math.max(map.cam.k, 5.6), 0.5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instanceId]);
   if (!instance) return null;

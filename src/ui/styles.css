@@ -166,3 +166,11 @@
 .ackbtn small{font:700 12px "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;color:#cbbf9f;border:1px solid rgba(216,206,178,.4);padding:1px 6px}
 .ackbtn:hover{background:#3a3124}
 .ackbtn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+/* events: a card in the middle of the screen over a blurred map (the top bar stays sharp) */
+.evmodal{position:fixed;inset:60px 0 0 0;z-index:7;display:grid;place-items:center;padding:24px;background:rgba(8,10,14,.42);backdrop-filter:blur(5px) saturate(.8);-webkit-backdrop-filter:blur(5px) saturate(.8);animation:evfade .2s ease-out}
+.evcard{position:relative;width:min(760px,100%);max-height:calc(100vh - 110px);overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:evrise .22s ease-out}
+.evcard .close{top:12px;z-index:2;background:rgba(216,206,178,.85)}
+@keyframes evfade{from{opacity:0}}
+@keyframes evrise{from{transform:translateY(14px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.evmodal,.evcard{animation:none}}

@@ -99,7 +99,8 @@ export function fire(ctx: ModuleContext, state: EventsState, def: EventDef, stat
     causes: [...causes, { label: fillText(def.title, vars) }],
   };
   state.pending.push(instance);
-  state.pauseRequestedDay = ctx.game.meta.day;
+  // only important events stop the clock; the rest wait on the dispatch slips
+  if (def.important) state.pauseRequestedDay = ctx.game.meta.day;
   ctx.emit({ type: "events/fired", payload: { instanceId: instance.id, eventId: def.id, headline: fillText(def.headline, vars), stateId: stateId ?? "", important: def.important } });
 }
 

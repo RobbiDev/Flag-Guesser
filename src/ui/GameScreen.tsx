@@ -13,7 +13,7 @@ import { PanelSlots, Rail } from "./shell/Panels";
 import { Lens } from "./shell/Lens";
 import { Dispatches } from "./shell/Dispatches";
 import { FieldCard } from "./shell/FieldCard";
-import { Dossier } from "./shell/Dossier";
+import { Dossier, EventModal, useAutoOpenEvents } from "./shell/Dossier";
 import { NewsWire, NewsView } from "../modules/news/ui";
 import { CityEditor, useInCity } from "../modules/cities/ui";
 import { SiegeOverlay } from "../modules/unrest/ui";
@@ -23,6 +23,7 @@ import { panels } from "./registry";
 export function GameScreen() {
   useGameLoop();
   useHotkeys();
+  useAutoOpenEvents();
   const openPanel = useGameStore((s) => s.openPanel);
   const paused = useGameStore((s) => s.paused);
   const toast = useGameStore((s) => s.toast);
@@ -55,6 +56,7 @@ export function GameScreen() {
       <Dossier />
       <CityEditor />
       <NewsView />
+      <EventModal />
       <SiegeOverlay />
       {paused && <div className="pause-tag steel">PAUSED</div>}
       {toast && <div className="toast steel">{toast}</div>}
