@@ -104,7 +104,8 @@ export interface StatDetail {
 export interface TopStat {
   id: string;
   label: string;
-  icon: string; // an FX_ICONS key from the kit
+  icon: IconName;
+  hint: string; // what it is, in a few words (the hover card's subtitle)
   value: string;
   num: number; // for the trend arrow
   higherIsBetter: boolean;

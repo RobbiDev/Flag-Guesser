@@ -222,7 +222,7 @@ export function executiveStats(game: GameState): TopStat[] {
   if (!executiveApi.isActive(game)) return [];
   const c = executiveApi.getCapital(game);
   return [{
-    id: "capital", label: "Capital", icon: "capital", value: Math.round(c).toString(), num: c, higherIsBetter: true, panel: "cabinet", delta: (d) => signedText(d, 0),
+    id: "capital", label: "Political capital", hint: "Clout you spend on bills and orders", icon: "dome", value: Math.round(c).toString(), num: c, higherIsBetter: true, panel: "cabinet", delta: (d) => signedText(d, 0),
     detail: (g) => {
       const monthly = executiveApi.explainCapital(g);
       const recent = executiveApi.getCapitalLog(g).filter((e) => e.label !== "Monthly political capital").slice(-3).reverse();

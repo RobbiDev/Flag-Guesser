@@ -20,7 +20,7 @@ export function populationStats(game: GameState): TopStat[] {
   const a = populationApi.getApproval(game), s = populationApi.getStability(game);
   return [
     {
-      id: "approval", label: "Approval", icon: "approval", value: `${Math.round(a)}%`, num: a, higherIsBetter: true, panel: "people", delta: (d) => `${signed(d)} pts`,
+      id: "approval", label: "Approval", hint: "Voters who approve of you", icon: "thumb", value: `${Math.round(a)}%`, num: a, higherIsBetter: true, panel: "people", delta: (d) => `${signed(d)} pts`,
       detail: (g) => {
         const national = populationApi.getApproval(g);
         const groups = GROUPS.map((info) => ({ info, x: populationApi.getGroupNational(g, info.id).approval })).sort((p, q) => (q.x - national) - (p.x - national));
@@ -34,7 +34,7 @@ export function populationStats(game: GameState): TopStat[] {
       },
     },
     {
-      id: "stability", label: "Stability", icon: "stability", value: `${Math.round(s)}%`, num: s, higherIsBetter: true, panel: "people", delta: (d) => `${signed(d)} pts`,
+      id: "stability", label: "Stability", hint: "How calm the country is", icon: "shieldcheck", value: `${Math.round(s)}%`, num: s, higherIsBetter: true, panel: "people", delta: (d) => `${signed(d)} pts`,
       detail: (g) => {
         const why = populationApi.explainStability(g);
         const revolts = unrestApi.getActive(g).length;

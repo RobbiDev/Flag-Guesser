@@ -23,6 +23,14 @@ export const ICONS = {
   vote: '<path d="M4 10h16v11H4zM9 10V4h6v6M9 15l2 2 4-4"/>',
   events: '<path d="M6 3h12v18l-6-4-6 4z"/><path d="M9 8h6M9 12h4"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  // top bar numbers
+  money: '<rect x="2" y="6" width="20" height="12" rx="1.5"/><path d="M14.2 9.8c-.4-.7-1.2-1.1-2.2-1.1-1.3 0-2.2.7-2.2 1.6 0 2.1 4.6 1.2 4.6 3.4 0 1-1 1.7-2.4 1.7-1.1 0-1.9-.4-2.3-1.2M12 7.6v1.1M12 15.2v1.2"/>',
+  dome: '<path d="M4 20h16M6 20v-6M10 20v-6M14 20v-6M18 20v-6M5 14h14M7 14a5 5 0 0 1 10 0M12 9V5M10.5 5h3"/>',
+  thumb: '<path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.6 10H18a2 2 0 0 1 2 2.3l-1.1 6A2 2 0 0 1 17 20H7"/>',
+  shieldcheck: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6"/>',
+  jobless: '<path d="M4 8h16v11H4zM9 8V5.5h6V8"/><path d="M3 3l18 18"/>',
+  gauge: '<path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M5.8 11.6l1.6 1M12 8.5v1.8M18.2 11.6l-1.6 1"/><path d="M12 17l4.8-5"/><circle cx="12" cy="17" r="1.4"/><path d="M3.5 20h17"/>',
+  handshake: '<path d="M2 11l4-4 4 2 3-2 3 1 6 3"/><path d="M6 7l-4 4 6 6 2-1M22 11l-4 6-2 1"/><path d="M9 14l2 2M11 12l3 3M13 10l3.5 3.5"/>',
   // national spirits and groups
   slump: '<path d="M3 7l6 6 4-4 8 8M21 11v6h-6"/>',
   newdeal: '<path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5"/>',

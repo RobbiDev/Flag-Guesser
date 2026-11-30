@@ -27,7 +27,7 @@ export function economyStats(game: GameState): TopStat[] {
   const t = economyApi.getTreasury(game), u = economyApi.getNationalUnemployment(game);
   return [
     {
-      id: "treasury", label: "Treasury", icon: "treasury", value: money(t), num: t, higherIsBetter: true, panel: "budget", delta: moneyDelta,
+      id: "treasury", label: "Treasury", hint: "Cash on hand", icon: "money", value: money(t), num: t, higherIsBetter: true, panel: "budget", delta: moneyDelta,
       detail: (g) => {
         const b = economyApi.getBudget(g);
         const top = Math.max(b.totalRevenue, b.totalSpending, 1);
@@ -47,7 +47,7 @@ export function economyStats(game: GameState): TopStat[] {
       },
     },
     {
-      id: "unemployment", label: "Jobless", icon: "jobs", value: `${(u * 100).toFixed(1)}%`, num: u * 100, higherIsBetter: false, panel: "people", delta: (d) => `${signed(d)} pts`,
+      id: "unemployment", label: "Unemployment", hint: "Share of workers out of a job", icon: "jobless", value: `${(u * 100).toFixed(1)}%`, num: u * 100, higherIsBetter: false, panel: "people", delta: (d) => `${signed(d)} pts`,
       detail: (g) => {
         const states = territoryApi.getStates(g).filter((s) => s.kind === "state").map((s) => ({ s, u: economyApi.getStateUnemployment(g, s.id) })).sort((a, b) => b.u - a.u);
         const growth = economyApi.explainGrowth(g);

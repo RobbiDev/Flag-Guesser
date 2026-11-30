@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { clockApi } from "../../modules/clock";
 import { executiveApi } from "../../modules/executive";
 import { useGameStore } from "../store";
-import { FX_ICONS, Icon, UsFlag } from "../kit";
+import { Icon, UsFlag } from "../kit";
 import { panels, topStats } from "../registry";
 import type { TopStat } from "../contrib";
 
@@ -59,7 +59,7 @@ export function TopBar() {
         })}
       </nav>
       <div className="stats">
-        {stats.map((s) => {
+        {stats.map((s, index) => {
           const change = base[s.id] === undefined ? 0 : s.num - base[s.id];
           const shown = Math.abs(change) >= Math.max(0.05, Math.abs(base[s.id] ?? 0) * 0.002);
           const good = s.higherIsBetter ? change > 0 : change < 0;
@@ -69,7 +69,7 @@ export function TopBar() {
               onFocus={() => setHover(s.id)} onBlur={() => setHover(null)}
               onClick={() => s.panel && setOpenPanel(openPanel === s.panel ? null : s.panel)}>
               <span className="sicw">
-                <svg viewBox="0 0 16 16" aria-hidden="true" dangerouslySetInnerHTML={{ __html: FX_ICONS[s.icon] ?? FX_ICONS.law }} />
+                <Icon name={s.icon} />
                 {shown && (
                   <i className={`strend ${good ? "up" : "down"}`} aria-label={change > 0 ? "rising" : "falling"}>
                     <svg viewBox="0 0 10 10" aria-hidden="true"><path d={change > 0 ? "M5 1.5L9 7.5H1z" : "M5 8.5L9 2.5H1z"} /></svg>
@@ -79,7 +79,7 @@ export function TopBar() {
               <div className="sval">
                 <b>{s.value}</b>
               </div>
-              {hover === s.id && <StatCard stat={s} change={change} shown={shown} good={good} />}
+              {hover === s.id && <StatCard stat={s} change={change} shown={shown} good={good} alignRight={index >= stats.length / 2} />}
             </div>
           );
         })}
@@ -98,15 +98,16 @@ export function TopBar() {
 }
 
 // what a number means, how it's moving and what's pushing it
-function StatCard({ stat, change, shown, good }: { stat: TopStat; change: number; shown: boolean; good: boolean }) {
+function StatCard({ stat, change, shown, good, alignRight }: { stat: TopStat; change: number; shown: boolean; good: boolean; alignRight: boolean }) {
   const game = useGameStore((s) => s.game)!;
   const detail = stat.detail?.(game);
   return (
-    <div className="statpop steel" role="tooltip">
+    <div className={`statpop steel ${alignRight ? "right" : ""}`} role="tooltip">
       <div className="sp-head">
-        <span>{stat.label}</span>
+        <span className="sp-icon"><Icon name={stat.icon} /></span>
+        <div className="sp-name"><span>{stat.label}</span><small>{stat.hint}</small></div>
         <b>{stat.value}</b>
-        <i className={shown ? (good ? "up" : "down") : ""}>{shown ? `${change > 0 ? "▲" : "▼"} ${(stat.delta ?? ((d: number) => d.toFixed(1)))(change)} this week` : "steady this week"}</i>
+        <i className={`sp-trend ${shown ? (good ? "up" : "down") : ""}`}>{shown ? `${change > 0 ? "▲" : "▼"} ${(stat.delta ?? ((d: number) => d.toFixed(1)))(change)} this week` : "steady this week"}</i>
       </div>
       {detail && (
         <>
