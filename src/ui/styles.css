@@ -169,8 +169,26 @@
 
 /* events: a card in the middle of the screen over a blurred map (the top bar stays sharp) */
 .evmodal{position:fixed;inset:60px 0 0 0;z-index:7;display:grid;place-items:center;padding:24px;background:rgba(8,10,14,.42);backdrop-filter:blur(5px) saturate(.8);-webkit-backdrop-filter:blur(5px) saturate(.8);animation:evfade .2s ease-out}
-.evcard{position:relative;width:min(760px,100%);max-height:calc(100vh - 110px);overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:evrise .22s ease-out}
+.evcard.folder{position:relative;width:min(1040px,100%);max-height:calc(100vh - 110px);overflow:auto;padding:0;border-top:0;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:evrise .22s ease-out}
 .evcard .close{top:12px;z-index:2;background:rgba(216,206,178,.85)}
 @keyframes evfade{from{opacity:0}}
 @keyframes evrise{from{transform:translateY(14px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.evmodal,.evcard{animation:none}}
+
+/* the event card's layout: banner across the top, the story on the left, the decision on the right */
+.evcard.folder .scene{height:150px;margin:0;border-bottom:3px solid #2a231a}
+.evcard .scene .cap{left:26px;right:26px;bottom:14px}
+.evcard .close{top:14px;right:16px}
+.evbody{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 28px;padding:18px 26px 24px}
+.evleft > .stamp{margin-bottom:6px}
+.evleft .evtext{margin:4px 0 12px;font:16.5px/1.5 "Source Serif 4",Georgia,serif}
+.evleft .voice{margin:0 0 4px}
+.evleft .h:first-of-type{margin-top:12px}
+.evright{border-left:1.5px solid rgba(42,35,26,.25);padding-left:28px}
+.evright > .h:first-child{margin-top:0}
+.evright .choices{margin-top:6px}
+.evright .choice{padding:9px 12px}
+.evright .choice b{font-size:16.5px}
+.evright .ack{margin-top:0}
+.evright .ackbtn{margin-top:14px}
+@media(max-width:900px){.evbody{grid-template-columns:1fr}.evright{border-left:0;padding-left:0;margin-top:12px}}

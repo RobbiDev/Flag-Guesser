@@ -133,13 +133,18 @@ function EventCardView({ instance, onClose }: { instance: EventInstance; onClose
   return (
     <div>
       <Banner instance={instance} title={title} place={place} kind={sceneKindFor(`${def.id} ${kicker} ${title} ${text}`)} date={dateOf(game, instance.day)} />
+      <div className="evbody">
+      <div className="evleft">
       {def.important && <Stamp>Urgent</Stamp>}
-      <p>{text}</p>
+      <p className="evtext">{text}</p>
       <div className="voice">
         <Portrait name={voice.name} />
         <div><blockquote>"{voice.line}"</blockquote><cite>{voice.name}, {voice.role}</cite></div>
       </div>
       <WhyBoxes instance={instance} />
+      </div>
+      <div className="evright">
+      <div className="h">{def.options.length === 1 ? "Nothing to decide" : "Your call"}{def.options.length > 1 && <small>keys 1 to {def.options.length}</small>}</div>
       {def.options.length === 1 ? (
         // nothing to decide: what it means, and one button to acknowledge it
         <div className="ack">
@@ -165,6 +170,8 @@ function EventCardView({ instance, onClose }: { instance: EventInstance; onClose
           <div className="btns"><button className="pbtn" onClick={onClose}>Decide later</button></div>
         </>
       )}
+      </div>
+      </div>
     </div>
   );
 }
@@ -182,7 +189,9 @@ function ScenePlay({ instance, scene, onClose }: { instance: EventInstance; scen
   return (
     <div>
       <Banner instance={instance} title={title} place={place} kind={sceneKindFor("", scene.setting)} date={dateOf(game, instance.day)} />
-      <p>{fill(def.text)}</p>
+      <div className="evbody">
+      <div className="evleft">
+      <p className="evtext">{fill(def.text)}</p>
       {(instance.transcript ?? []).length > 0 && (
         <button className="pbtn" onClick={() => setShowLog(!showLog)}>{showLog ? "Hide what was said" : "What was said so far"}</button>
       )}
@@ -194,6 +203,9 @@ function ScenePlay({ instance, scene, onClose }: { instance: EventInstance; scen
         <div><blockquote>"{fill(beat.line)}"</blockquote><cite>{fill(speaker?.name ?? "")}, {fill(speaker?.role ?? "")}</cite></div>
       </div>
       <WhyBoxes instance={instance} />
+      </div>
+      <div className="evright">
+      <div className="h">Your answer<small>keys 1 to {beat.choices.length}</small></div>
       <div className="choices">
         {beat.choices.map((choice, i) => (
           <button key={i} className="choice" onClick={() => dispatch({ type: "events/scene_choice", instanceId: instance.id, choiceIndex: i })}>
@@ -205,6 +217,8 @@ function ScenePlay({ instance, scene, onClose }: { instance: EventInstance; scen
       <div className="btns">
         <button className="pbtn" title="Quicker, but the outcome is a bit worse on average" onClick={() => dispatch({ type: "events/auto_resolve", instanceId: instance.id })}>Let your staff handle it<small>auto-resolve, a bit worse on average</small></button>
         <button className="pbtn" onClick={onClose}>Decide later</button>
+      </div>
+      </div>
       </div>
     </div>
   );

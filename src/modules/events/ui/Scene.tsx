@@ -78,9 +78,9 @@ function Art({ kind, sign }: { kind: SceneKind; sign?: string }) {
     case "bank":
       return (
         <>
-          <rect x="360" y="30" width="300" height="160" fill="#d8d0bc" /><rect x="360" y="30" width="300" height="20" fill="#bdb49c" />
-          <text x="510" y="46" textAnchor="middle" fontFamily="Playfair Display" fontWeight="900" fontSize="14" fill={ink}>UNION TRUST</text>
-          {Array.from({ length: 5 }, (_, i) => <rect key={i} x={380 + i * 58} y="60" width="22" height="130" fill="#ece6d6" />)}
+          <rect x="360" y="58" width="300" height="132" fill="#d8d0bc" /><rect x="360" y="58" width="300" height="20" fill="#bdb49c" />
+          <text x="510" y="74" textAnchor="middle" fontFamily="Playfair Display" fontWeight="900" fontSize="14" fill={ink}>UNION TRUST</text>
+          {Array.from({ length: 5 }, (_, i) => <rect key={i} x={380 + i * 58} y="88" width="22" height="102" fill="#ece6d6" />)}
           <People x0={20} n={18} y={190} h={62} />
         </>
       );
