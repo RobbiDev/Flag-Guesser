@@ -215,3 +215,9 @@
 #top .stat .sicw > svg{display:block;width:17px;height:17px}
 #top .stat .sval{align-self:center;height:32px}
 #top .stat .sval > b{line-height:32px;display:block}
+
+/* the stat groups sit at even gaps across the bar (equal cells left uneven gaps between groups) */
+#top .stats{justify-content:space-evenly;border-left:1px solid rgba(230,222,200,.06);border-right:1px solid rgba(230,222,200,.06)}
+#top .stat{flex:0 0 auto;padding:0 8px;border-right:0}
+#top .stat .statpop{margin-left:-8px}
+#top .stat .statpop.right{margin-left:0;margin-right:-8px}

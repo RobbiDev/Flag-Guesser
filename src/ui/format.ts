@@ -36,3 +36,16 @@ export function toneClass(value: number, goodAbove: number, badBelow: number): s
   if (value <= badBelow) return "bad";
   return "";
 }
+
+// "MACHINE GUNS IN THE STREETS OF BOSTON" -> "Machine Guns in the Streets of Boston".
+// headline case keeps names capitalized, which sentence case would lose.
+const SMALL = new Set(["a", "an", "the", "of", "in", "on", "at", "to", "for", "and", "or", "but", "by", "as", "from", "with", "into", "over", "vs", "v."]);
+export function headlineCase(text: string): string {
+  return text.toLowerCase().split(" ").map((word, i) => {
+    if (i > 0 && SMALL.has(word)) return word;
+    // keep initials and acronyms that came in as short all-caps words (FBI, U.S., WPA)
+    const original = text.split(" ")[i] ?? word;
+    if (/^[A-Z.]{2,4}$/.test(original) && /^(U\.S\.|FBI|WPA|CCC|TVA|NRA|AAA|FDIC|NLRB|CIO|AFL|GOP|OSS|USSR|UK|US)$/.test(original)) return original;
+    return word.replace(/^([("']?)(\p{L})/u, (_, lead: string, ch: string) => lead + ch.toUpperCase()).replace(/-(\p{L})/gu, (_, ch: string) => `-${ch.toUpperCase()}`);
+  }).join(" ");
+}

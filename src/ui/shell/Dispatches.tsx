@@ -10,6 +10,7 @@ import { addDays, type GameState } from "../../core";
 import { useGameStore } from "../store";
 import { adviceFor, advisorEnabled } from "../Advisor";
 import { Stamp } from "../kit";
+import { headlineCase } from "../format";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 function dateOf(game: GameState, day: number) {
@@ -60,7 +61,7 @@ export function Dispatches() {
   }
   for (const story of newsApi.getStories(game).filter((s) => s.weight >= 3 && game.meta.day - s.day <= 3).slice(-2).reverse()) {
     const key = `story:${story.id}`;
-    list.push({ key, stamp: "Wire", tone: "black", title: sentence(story.headline), text: story.body, date: dateOf(game, story.day), open: () => { store().dismiss(key); store().setNews(true); } });
+    list.push({ key, stamp: "Wire", tone: "black", title: headlineCase(story.headline), text: story.body, date: dateOf(game, story.day), open: () => { store().dismiss(key); store().setNews(true); } });
   }
   if (game.meta.day < 45) {
     list.push({ key: "welcome", stamp: "Report", tone: "black", title: "Welcome, Mr. President", text: "Click any state, city or country on the map to act on it. News lands here.", date: dateOf(game, 0), open: () => store().dismiss("welcome") });
@@ -78,10 +79,4 @@ export function Dispatches() {
       ))}
     </aside>
   );
-}
-
-// "SPEAKER BYRNS DIES SUDDENLY" reads better as a title in mixed case
-function sentence(text: string) {
-  const lower = text.toLowerCase();
-  return lower.charAt(0).toUpperCase() + lower.slice(1);
 }

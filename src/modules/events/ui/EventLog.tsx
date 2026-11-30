@@ -10,6 +10,7 @@ import { useGame } from "../../../ui/components";
 import { useGameStore } from "../../../ui/store";
 import { Card2, Chips, Empty, Stamp, Tabs } from "../../../ui/kit";
 import { effectChips } from "./EventFile";
+import { headlineCase } from "../../../ui/format";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -52,7 +53,7 @@ export function EventLogPanel() {
         key: `s:${s.id}`, day: s.day,
         node: (
           <Card2 key={`s:${s.id}`}>
-            <div className="lawc"><div><b>{s.headline.charAt(0) + s.headline.slice(1).toLowerCase()}</b><small>{dateOf(s.day)}{s.body ? `. ${s.body}` : ""}</small></div><Stamp tone="blue">News</Stamp></div>
+            <div className="lawc"><div><b>{headlineCase(s.headline)}</b><small>{dateOf(s.day)}{s.body ? `. ${s.body}` : ""}</small></div><Stamp tone="blue">News</Stamp></div>
           </Card2>
         ),
       });

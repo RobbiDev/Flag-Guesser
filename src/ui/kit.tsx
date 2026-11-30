@@ -2,7 +2,7 @@
 // bar rows, the approval gauge with a marker, pips, chips, stamps, portraits, seat charts and icons.
 // one look everywhere: copy these, don't invent new ones.
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -61,8 +61,23 @@ export const ICONS = {
 } as const;
 export type IconName = keyof typeof ICONS;
 
+// every icon centers itself on what it actually draws, so a glyph drawn a little low or left in
+// its 24px box still sits dead center in its button or badge
 export function Icon({ name, size }: { name: IconName; size?: number }) {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" style={size ? { width: size, height: size } : undefined} dangerouslySetInnerHTML={{ __html: ICONS[name] }} />;
+  const ref = useRef<SVGSVGElement>(null);
+  useLayoutEffect(() => {
+    const svg = ref.current;
+    if (!svg || typeof svg.getBBox !== "function") return;
+    try {
+      const b = svg.getBBox();
+      if (!b.width || !b.height) return;
+      const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+      svg.setAttribute("viewBox", `${(cx - 12).toFixed(2)} ${(cy - 12).toFixed(2)} 24 24`);
+    } catch {
+      // not rendered yet (hidden), keep the plain box
+    }
+  }, [name]);
+  return <svg ref={ref} viewBox="0 0 24 24" aria-hidden="true" style={size ? { width: size, height: size } : undefined} dangerouslySetInnerHTML={{ __html: ICONS[name] }} />;
 }
 
 // small filled icons for effect chips
