@@ -3,6 +3,9 @@
 
 import { formatDate, type GameState } from "../core";
 import { clockApi } from "../modules/clock";
+import { economyApi } from "../modules/economy";
+import { populationApi } from "../modules/population";
+import { money, pct } from "./format";
 
 export interface TopStat {
   id: string;
@@ -15,7 +18,27 @@ export interface TopStat {
 type StatSource = (game: GameState) => TopStat | null;
 
 // modules plug their headline number in here as they come online
-export const topStatSources: StatSource[] = [];
+export const topStatSources: StatSource[] = [
+  (game) =>
+    economyApi.isActive(game)
+      ? { id: "money", label: "Treasury", value: money(economyApi.getTreasury(game)), tone: economyApi.getDeficit(game) > 0 ? "warn" : "good", panel: "economy" }
+      : null,
+  (game) => {
+    if (!populationApi.isActive(game)) return null;
+    const approval = populationApi.getApproval(game);
+    return { id: "approval", label: "Approval", value: `${approval.toFixed(1)}%`, tone: approval < 45 ? "bad" : approval > 55 ? "good" : "", panel: "people" };
+  },
+  (game) => {
+    if (!populationApi.isActive(game)) return null;
+    const stability = populationApi.getStability(game);
+    return { id: "stability", label: "Stability", value: stability.toFixed(0), tone: stability < 40 ? "bad" : stability > 65 ? "good" : "", panel: "people" };
+  },
+  (game) => {
+    if (!economyApi.isActive(game)) return null;
+    const u = economyApi.getNationalUnemployment(game);
+    return { id: "unemployment", label: "Unemployment", value: pct(u), tone: u > 0.15 ? "bad" : u < 0.07 ? "good" : "", panel: "economy" };
+  },
+];
 
 export function topBarStats(game: GameState): TopStat[] {
   const out: TopStat[] = [];

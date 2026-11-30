@@ -42,10 +42,10 @@ This file is the single source of truth for the game. It is a living document, u
 
 ## 1. Status
 
-- **Current layer:** 2 (the inner us)
+- **Current layer:** 3 (government)
 - **Last updated:** 2026-11-30
-- **Playable right now:** main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
-- **Last session summary:** layer 1 skeleton done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
+- **Playable right now:** budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
+- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
 
 ---
 
@@ -83,14 +83,15 @@ you start Jan 1, 1936 as FDR. unemployment is high, the New Deal is under fire f
 
 #### layer 2: the inner us
 
-- [ ] per state: population, industries, unemployment, infrastructure (roads, rail, power), crime, mood
-- [ ] 8 population groups per state: industrial workers, farmers, business owners, middle class, students & youth, veterans & military, retirees, unemployed. each has needs, approval, radicalism
-- [ ] budget: income (income tax, corporate tax, tariffs, excise) and spending (each department, military, debt). deficit and debt are tracked
-- [ ] 12 goods: food, coal, oil, steel, chemicals, machinery, consumer goods, electronics, arms, rubber, rare minerals, timber. production per state, simple supply flow between neighbouring states along rail and roads
-- [ ] about 15 laws to start: income tax rate, social security, minimum wage, union rights (wagner act), farm subsidies, tariffs, neutrality act, conscription level, press freedom, policing level, public works program, banking regulation, immigration level, rural electrification, alcohol taxes
-- [ ] every modifier carries its source (for the why button later)
+- [x] per state: population, industries, unemployment, infrastructure (roads, rail, power), crime, mood
+- [x] 8 population groups per state: industrial workers, farmers, business owners, middle class, students & youth, veterans & military, retirees, unemployed. each has needs, approval, radicalism
+- [x] budget: income (income tax, corporate tax, tariffs, excise) and spending (each department, military, debt). deficit and debt are tracked
+- [x] 12 goods: food, coal, oil, steel, chemicals, machinery, consumer goods, electronics, arms, rubber, rare minerals, timber. production per state, simple supply flow between neighbouring states along rail and roads
+- [x] about 15 laws to start: income tax rate, social security, minimum wage, union rights (wagner act), farm subsidies, tariffs, neutrality act, conscription level, press freedom, policing level, public works program, banking regulation, immigration level, rural electrification, alcohol taxes
+- [x] every modifier carries its source (for the why button later)
 
-- [ ] **done when:** changing a tax or law visibly moves state numbers and group approval over the next weeks.
+- [x] **done when:** changing a tax or law visibly moves state numbers and group approval over the next weeks.
+- [ ] population group leaders you can bribe, jail, negotiate with or bring into government (design: Population groups)
 
 #### layer 3: government
 
@@ -1044,6 +1045,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-11-30: layer 2 inner us built: territory, policy (15 laws), economy (12 goods, supply flow, budget), population (8 groups per state), with panels and map modes
 - 2026-11-30: layer 1 skeleton built: core engine, clock module template, pixi world map, top bar, save/load/export/import, determinism and module removal tests
 - 2026-11-30: repo cleared (old Flag-Guesser README and Apache LICENSE removed) and repurposed for Mandate
 - 2026-11-30: design handed off to Claude Code.
@@ -1069,6 +1071,16 @@ Calls Claude Code made on its own, each with a one line reason.
 - speeds 1 to 5 = 1, 3, 7, 15, 40 days per second
 - autosave on the 1st of every month into an autosave slot
 - react 18, pixi 8, zod 3, vite 6, vitest 3, eslint 9: current stable majors the code was written against
+- per-state data (population, seats, infrastructure, specialties) lives in a territory module from layer 2, so layer 9's map redrawing extends it instead of moving it
+- crime and mood live in population (crime depends on unemployment, and territory must not depend on economy)
+- laws are levels with data effects (target, value, group, region); economy and population ask policyApi.getEffects(target) and get labeled modifiers back
+- income tax and tariffs are laws; only the corporate tax is a slider (economy/set_tax)
+- unemployment target = structural + depression slump (decays 2.4 points a year) + deficit stimulus + laws + shortages + temp modifiers; actual moves 2% of the gap a day
+- budget numbers are yearly rates in millions, applied a 365th per day; the treasury sells B of bonds whenever cash drops under 00M
+- supply flow is weekly: each state ships surplus to needy neighbors three rounds (scaled by rail and roads), then a national market, then imports
+- approval targets are 50 + group base + state lean + unemployment + food prices + taxes + crime + laws + sources from other modules; approval moves 3% of the gap a day
+- the player is assumed to be the democratic incumbent for state lean; party switching is not modeled yet
+- other modules push on people through population/set_source (a named, optionally timed modifier), so every push has a label for the why button
 
 ### Questions for Robby
 

@@ -2,6 +2,8 @@
 // anything historical here is marked // verify until it's been fact checked.
 
 import type { Scenario } from "../../core";
+import geo from "./geo.json";
+import { STATE_SEEDS } from "./states";
 
 export const scenario1936: Scenario = {
   id: "1936",
@@ -9,5 +11,17 @@ export const scenario1936: Scenario = {
   startDate: { year: 1936, month: 1, day: 1 },
   data: {
     clock: { mode: "historical" },
+    // the 1936 federal books, in millions. // verify
+    economy: { treasury: 2200, debt: 33800, gdp: 83000, slump: 0.19, unemployment: 0.169, corporateTaxRate: 0.15, importValue: 2400 },
+    // laws on the books on jan 1, 1936. // verify
+    policy: {
+      levels: {
+        income_tax: "moderate", social_security: "enacted", minimum_wage: "none", union_rights: "wagner",
+        farm_subsidies: "aaa", tariffs: "reciprocal", neutrality: "arms_embargo", conscription: "none",
+        press_freedom: "free", policing: "standard", public_works: "wpa", banking: "strict",
+        immigration: "quotas", rural_electrification: "agency", alcohol_tax: "moderate",
+      },
+    },
+    territory: { states: STATE_SEEDS, neighbors: geo.stateNeighbors, centroids: geo.stateCentroids },
   },
 };

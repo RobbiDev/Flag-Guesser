@@ -1,0 +1,43 @@
+// policy: the laws of the land, their levels, and the custom policies from the builder
+
+import type { BusEvent, GameModule, ModuleContext } from "../../core";
+import { policyApi } from "./api";
+import { POLICY_EVENTS } from "./events";
+import { handlePolicyOrder, setLaw } from "./orders";
+import { customPolicySchema, initPolicyState, type PolicyState } from "./state";
+
+function onPolicyEvent(state: PolicyState, event: BusEvent, ctx: ModuleContext): PolicyState {
+  const payload = event.payload ?? {};
+  if (event.type === POLICY_EVENTS.enact) {
+    return setLaw(state, String(payload.lawId), String(payload.level), String(payload.how ?? event.source), ctx);
+  }
+  if (event.type === POLICY_EVENTS.enactCustom) {
+    const parsed = customPolicySchema.omit({ id: true }).safeParse(payload.policy);
+    if (!parsed.success) return state;
+    const id = `custom_${state.nextCustomId++}`;
+    state.custom.push({ ...parsed.data, id, enactedDay: ctx.game.meta.day, active: true });
+    ctx.emit({ type: POLICY_EVENTS.customEnacted, payload: { policyId: id, name: parsed.data.name, how: payload.how } });
+  }
+  if (event.type === POLICY_EVENTS.repealCustom) {
+    const policy = state.custom.find((p) => p.id === payload.policyId && p.active);
+    if (policy) {
+      policy.active = false;
+      ctx.emit({ type: POLICY_EVENTS.customRepealed, payload: { policyId: policy.id, name: policy.name } });
+    }
+  }
+  return state;
+}
+
+export const policyModule: GameModule<PolicyState> = {
+  id: "policy",
+  dependsOn: [],
+  initState: initPolicyState,
+  handleOrder: handlePolicyOrder,
+  onEvent: onPolicyEvent,
+};
+
+export { policyApi, POLICY_EVENTS };
+export { LAWS, LAWS_BY_ID } from "./data/laws";
+export { GROUP_IDS, EFFECT_TARGETS } from "./data/schema";
+export type { Law, LawLevel, Effect, GroupId, EffectTarget } from "./data/schema";
+export type { PolicyState, CustomPolicy, LawChange } from "./state";
