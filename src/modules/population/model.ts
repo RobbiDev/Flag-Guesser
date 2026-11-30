@@ -32,12 +32,12 @@ function dayCache(game: GameState): DayCache {
   return cache;
 }
 
-function lawEffects(game: GameState, target: "approval" | "radicalism" | "crime", group?: GroupId, region?: string): Modifier[] {
+function lawEffects(game: GameState, target: "approval" | "radicalism" | "crime", group?: GroupId, region?: string, stateId?: string): Modifier[] {
   const cache = dayCache(game);
-  const key = `${target}:${group ?? ""}:${region ?? ""}`;
+  const key = `${target}:${group ?? ""}:${region ?? ""}:${stateId ?? ""}`;
   let found = cache.effects.get(key);
   if (!found) {
-    found = policyApi.getEffects(game, target, { group, region });
+    found = policyApi.getEffects(game, target, { group, region, stateId });
     cache.effects.set(key, found);
   }
   return found;
@@ -82,7 +82,7 @@ export function approvalTarget(game: GameState, pop: PopulationState, stateId: s
   const shortage = economyApi.getShortage(game, stateId);
   if (shortage > 0.005) modifiers.push({ value: -shortage * 100 * info.shortage, source: "economy:shortage", label: "Shortages" });
 
-  modifiers.push(...lawEffects(game, "approval", group, usState?.region));
+  modifiers.push(...lawEffects(game, "approval", group, usState?.region, stateId));
   modifiers.push(...sourceModifiers(pop, game.meta.day, "approval", stateId, group));
 
   return { value: clamp(modifiers.reduce((sum, m) => sum + m.value, 0), 0, 100), modifiers };
@@ -95,7 +95,7 @@ export function radicalismTarget(game: GameState, pop: PopulationState, stateId:
     const unemployment = economyApi.getStateUnemployment(game, stateId);
     if (unemployment > 0.08) modifiers.push({ value: (unemployment - 0.08) * 0.8, source: "economy:unemployment", label: "No work" });
   }
-  modifiers.push(...lawEffects(game, "radicalism", group));
+  modifiers.push(...lawEffects(game, "radicalism", group, undefined, stateId));
   modifiers.push(...sourceModifiers(pop, game.meta.day, "radicalism", stateId, group));
   return { value: clamp(modifiers.reduce((sum, m) => sum + m.value, 0), 0, 1), modifiers };
 }
@@ -107,7 +107,7 @@ export function crimeTarget(game: GameState, pop: PopulationState, stateId: stri
     { value: 0.12 + (usState?.urban ?? 0.5) * 0.15, source: "base:crime", label: "Big cities, old habits" },
     { value: unemployment * 0.6, source: "economy:unemployment", label: "Unemployment" },
   ];
-  modifiers.push(...lawEffects(game, "crime"));
+  modifiers.push(...lawEffects(game, "crime", undefined, undefined, stateId));
   modifiers.push(...sourceModifiers(pop, game.meta.day, "crime", stateId));
   const policing = 1 + policyApi.sum(game, "police_strength");
   const raw = modifiers.reduce((sum, m) => sum + m.value, 0);

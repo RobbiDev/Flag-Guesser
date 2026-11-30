@@ -5,6 +5,9 @@ import { useState } from "react";
 import { isActive } from "../../../core";
 import { LAWS, policyApi } from "../index";
 import type { Law } from "../index";
+import { regimeApi } from "../../regime";
+import { PolicyBuilder } from "./PolicyBuilder";
+import { Tabs } from "../../../ui/components";
 import { useDispatch, useGame } from "../../../ui/components";
 import { useGameStore } from "../../../ui/store";
 
@@ -21,6 +24,7 @@ const CATEGORIES: Array<[Law["category"], string]> = [
 export const lawRouting = {
   // returns the order to send, or null if the change isn't allowed
   orderFor: (game: Parameters<typeof policyApi.getLevelId>[0], law: Law, level: string): { order: { type: string; [k: string]: unknown }; label: string } => {
+    if (regimeApi.canDecree(game)) return { order: { type: "regime/decree_law", lawId: law.id, level }, label: "Decree" };
     if (law.executiveOrder || !isActive(game, "congress")) {
       return { order: { type: "policy/set_law", lawId: law.id, level, how: "executive order" }, label: "Sign order" };
     }
@@ -29,6 +33,16 @@ export const lawRouting = {
 };
 
 export function LawsPanel() {
+  const [tab, setTab] = useState<"laws" | "builder">("laws");
+  return (
+    <div>
+      <Tabs tabs={[["laws", "The laws"], ["builder", "Write a new law"]]} value={tab} onChange={setTab} />
+      {tab === "laws" ? <LawList /> : <PolicyBuilder />}
+    </div>
+  );
+}
+
+function LawList() {
   const game = useGame();
   const dispatch = useDispatch();
   const setOpenPanel = useGameStore((s) => s.setOpenPanel);

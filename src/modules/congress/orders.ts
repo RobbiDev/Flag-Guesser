@@ -2,6 +2,7 @@
 
 import type { ModuleContext, Order } from "../../core";
 import { executiveApi } from "../executive";
+import { regimeApi } from "../regime";
 import { LAWS_BY_ID, policyApi } from "../policy";
 import { CONGRESS_EVENTS, enact } from "./bills";
 import { SPECIAL_BILLS_BY_ID } from "./data/specialBills";
@@ -32,6 +33,7 @@ function spend(ctx: ModuleContext, amount: number, label: string) {
 export function handleCongressOrder(congress: CongressState, order: Order, ctx: ModuleContext): CongressState {
   const o = order as CongressOrder;
   const day = ctx.game.meta.day;
+  if (regimeApi.congressSuspended(ctx.game) && o.type !== "congress/dev_pass") return congress;
   const findBill = (id: string) => congress.bills.find((b) => b.id === id);
 
   switch (o.type) {

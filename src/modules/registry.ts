@@ -21,6 +21,11 @@ import { intelModule } from "./intel";
 import { citiesModule } from "./cities";
 import { projectsModule } from "./projects";
 import { techModule } from "./tech";
+import { regimeModule } from "./regime";
+import { policeModule } from "./police";
+import { justiceModule } from "./justice";
+import { localgovModule } from "./localgov";
+import { unrestModule } from "./unrest";
 
 export const allModules: AnyModule[] = [
   clockModule,
@@ -43,6 +48,11 @@ export const allModules: AnyModule[] = [
   citiesModule,
   projectsModule,
   techModule,
+  regimeModule,
+  policeModule,
+  justiceModule,
+  localgovModule,
+  unrestModule,
 ];
 
 export const registry = createRegistry(allModules);

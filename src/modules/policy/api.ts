@@ -13,6 +13,7 @@ function slice(game: GameState) {
 export interface EffectFilter {
   group?: GroupId;
   region?: string;
+  stateId?: string;
   good?: string;
   line?: string;
 }
@@ -21,6 +22,7 @@ function matches(effect: Effect, filter: EffectFilter): boolean {
   // group effects only count for that group; group-less effects count for everyone
   if (effect.group && effect.group !== filter.group) return false;
   if (effect.region && effect.region !== filter.region) return false;
+  if (effect.stateId && effect.stateId !== filter.stateId) return false;
   if (effect.good && effect.good !== filter.good) return false;
   if (effect.line && filter.line && effect.line !== filter.line) return false;
   return true;

@@ -28,7 +28,12 @@ export const territoryApi = {
     return total;
   },
   getStateName(game: GameState, id: string): string {
-    return slice(game)?.states[id]?.name ?? id;
+    const state = slice(game);
+    return state?.states[id]?.name ?? state?.states[state.merged[id] ?? ""]?.name ?? id;
+  },
+  // the state a map shape belongs to now (a merged-away state points at its new owner)
+  resolve(game: GameState, id: string): string {
+    return slice(game)?.merged[id] ?? id;
   },
   getNeighbors(game: GameState, id: string): string[] {
     return slice(game)?.states[id]?.neighbors ?? [];

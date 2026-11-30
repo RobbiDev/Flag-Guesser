@@ -24,6 +24,31 @@ export function onPopulationEvent(pop: PopulationState, event: BusEvent, ctx: Mo
     // a new face gets a honeymoon
     pop.sources["executive:honeymoon"] = { target: "approval", value: 6, label: "New president's honeymoon", untilDay: ctx.game.meta.day + 120 };
   }
+  if (event.type === "territory/borders_changed") {
+    const kind = String(p.kind);
+    if (kind === "merge") {
+      const into = pop.states[String(p.into)];
+      const from = pop.states[String(p.from)];
+      if (into && from) {
+        const wa = Number(p.weightInto ?? 1);
+        const wb = Number(p.weightFrom ?? 1);
+        const mix = (a: number, b: number) => Math.round(((a * wa + b * wb) / Math.max(1, wa + wb)) * 10000) / 10000;
+        for (const id of GROUP_IDS) {
+          into.groups[id].approval = mix(into.groups[id].approval, from.groups[id].approval);
+          into.groups[id].radicalism = mix(into.groups[id].radicalism, from.groups[id].radicalism);
+          into.groups[id].share = mix(into.groups[id].share, from.groups[id].share);
+        }
+        into.crime = mix(into.crime, from.crime);
+        delete pop.states[String(p.from)];
+        // people whose state vanished are not happy about it
+        pop.sources[`redraw:merge:${p.from}`] = { target: "approval", stateId: String(p.into), value: -5, label: "Their state was merged away", untilDay: ctx.game.meta.day + 540 };
+      }
+    }
+    if (kind === "split") {
+      const parent = pop.states[String(p.from)];
+      if (parent) pop.states[String(p.newId)] = structuredClone(parent);
+    }
+  }
   if (event.type === POPULATION_EVENTS.setSource) {
     const key = String(p.key ?? event.source);
     const value = Number(p.value ?? 0);

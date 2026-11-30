@@ -34,6 +34,43 @@ export function handleEconomyOrder(econ: EconomyState, order: Order, ctx: Module
   return econ;
 }
 
+// a state was merged, split or lost counties: move jobs and factories with it
+function redrawEconomy(econ: EconomyState, p: Record<string, unknown>) {
+  const kind = String(p.kind);
+  if (kind === "merge") {
+    const into = econ.states[String(p.into)];
+    const from = econ.states[String(p.from)];
+    if (!into || !from) return;
+    const total = into.laborForce + from.laborForce;
+    into.unemployment = Math.round(((into.unemployment * into.laborForce + from.unemployment * from.laborForce) / Math.max(1, total)) * 100000) / 100000;
+    into.laborForce = total;
+    for (const good of GOODS) {
+      into.capacity[good] = Math.round((into.capacity[good] + from.capacity[good]) * 1000) / 1000;
+      into.production[good] = Math.round((into.production[good] + from.production[good]) * 1000) / 1000;
+    }
+    into.output += from.output;
+    delete econ.states[String(p.from)];
+  }
+  if (kind === "split" || kind === "move_counties") {
+    const parent = econ.states[String(p.from)];
+    if (!parent) return;
+    const share = Number(p.share ?? 0.3);
+    const targetId = kind === "split" ? String(p.newId) : String(p.into);
+    const target = econ.states[targetId] ?? { ...structuredClone(parent), laborForce: 0, output: 0, capacity: { ...parent.capacity }, production: { ...parent.production }, shortage: { ...parent.shortage } };
+    if (!econ.states[targetId]) for (const good of GOODS) { target.capacity[good] = 0; target.production[good] = 0; }
+    const moved = Math.round(parent.laborForce * share);
+    target.unemployment = econ.states[targetId] ? Math.round(((target.unemployment * target.laborForce + parent.unemployment * moved) / Math.max(1, target.laborForce + moved)) * 100000) / 100000 : parent.unemployment;
+    target.laborForce += moved;
+    parent.laborForce -= moved;
+    for (const good of GOODS) {
+      const cap = parent.capacity[good] * share;
+      target.capacity[good] = Math.round((target.capacity[good] + cap) * 1000) / 1000;
+      parent.capacity[good] = Math.round((parent.capacity[good] - cap) * 1000) / 1000;
+    }
+    econ.states[targetId] = target;
+  }
+}
+
 export function onEconomyEvent(econ: EconomyState, event: BusEvent, ctx: ModuleContext): EconomyState {
   const p = event.payload ?? {};
   const day = ctx.game.meta.day;
@@ -78,6 +115,9 @@ export function onEconomyEvent(econ: EconomyState, event: BusEvent, ctx: ModuleC
       if (GOODS.includes(good)) econ.extraDemand[good] = Math.max(0, Number(p.value ?? 0));
       break;
     }
+    case "territory/borders_changed":
+      redrawEconomy(econ, p);
+      break;
     case ECONOMY_EVENTS.setImportAvailability:
       econ.importAvailability = Math.max(0, Math.min(1, Number(p.value ?? 1)));
       break;

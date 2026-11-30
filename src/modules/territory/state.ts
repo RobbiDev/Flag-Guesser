@@ -26,12 +26,14 @@ export interface UsState {
   specialties: Record<string, number>;
   zone?: "military_district" | "economic_zone"; // special zones (layer 9)
   mergedFrom?: string[];
+  splitFrom?: string; // carved out of another state (no shape of its own on the map yet)
 }
 
 export interface TerritoryState {
   states: Record<string, UsState>;
   order: string[]; // stable order for loops
   pendingHouseReapportion: boolean;
+  merged: Record<string, string>; // old state id -> the state it became part of
 }
 
 export function initTerritoryState({ scenario }: InitContext): TerritoryState {
@@ -62,7 +64,7 @@ export function initTerritoryState({ scenario }: InitContext): TerritoryState {
       specialties: seed.specialties,
     };
   }
-  return { states, order: data.states.map((s) => s.id), pendingHouseReapportion: false };
+  return { states, order: data.states.map((s) => s.id), pendingHouseReapportion: false, merged: {} };
 }
 
 function round2(value: number) {

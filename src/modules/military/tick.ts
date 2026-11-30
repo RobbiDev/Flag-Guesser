@@ -129,6 +129,9 @@ export function onMilitaryEvent(military: MilitaryState, event: BusEvent, ctx: M
       });
     }
   }
+  if (event.type === "territory/borders_changed" && p.kind === "merge") {
+    for (const base of military.bases) if (base.stateId === p.from) base.stateId = String(p.into);
+  }
   if (event.type === "military/readiness_boost") military.readinessBoost = Math.min(0.3, military.readinessBoost + Number(p.value ?? 0));
   if (event.type === CLOCK_EVENTS.newMonth) {
     // base readiness follows the war department's money

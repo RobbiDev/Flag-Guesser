@@ -38,7 +38,7 @@ export function unemploymentTarget(game: GameState, econ: EconomyState, stateId:
   const corporate = (econ.corporateTaxRate - 0.15) * 0.08;
   if (corporate !== 0) modifiers.push({ value: corporate, source: "tax:corporate", label: "Corporate tax rate" });
 
-  modifiers.push(...policyApi.getEffects(game, "unemployment", { region: usState?.region }));
+  modifiers.push(...policyApi.getEffects(game, "unemployment", { region: usState?.region, stateId }));
 
   // missing goods idle factories
   const local = econ.states[stateId];

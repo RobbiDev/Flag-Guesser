@@ -5,6 +5,7 @@ import { clockApi, CLOCK_EVENTS } from "../clock";
 import { executiveApi } from "../executive";
 import { LAWS, policyApi } from "../policy";
 import { territoryApi } from "../territory";
+import { regimeApi } from "../regime";
 import { advanceBill, CONGRESS_EVENTS } from "./bills";
 import { LAW_AXIS } from "./data/stances";
 import { newMember } from "./generate";
@@ -15,6 +16,8 @@ const LIVE = ["committee", "house", "senate", "override"];
 
 export function tickCongress(congress: CongressState, ctx: ModuleContext): CongressState {
   const day = ctx.game.meta.day;
+  // a suspended congress doesn't meet
+  if (regimeApi.congressSuspended(ctx.game)) return congress;
   for (const bill of congress.bills) if (LIVE.includes(bill.status)) advanceBill(ctx, congress, bill);
 
   // keep the list from growing forever
@@ -120,6 +123,44 @@ export function onCongressEvent(congress: CongressState, event: BusEvent, ctx: M
         if (m.stateId === p.stateId) m.loyalty = Math.max(0, Math.min(1, Math.round((m.loyalty + Number(p.value ?? 0)) * 100) / 100));
       }
       break;
+    case "territory/borders_changed": {
+      const kind = String(p.kind);
+      const year = clockApi.getDate(ctx.game).year;
+      if (kind === "merge") {
+        const from = String(p.from);
+        const into = String(p.into);
+        // the merged-away state's senators lose their seats; its house members now represent the new state
+        for (const id of [...congress.order]) {
+          const m = congress.members[id];
+          if (m.stateId !== from) continue;
+          if (m.chamber === "senate") {
+            congress.order = congress.order.filter((x) => x !== id);
+            delete congress.members[id];
+            for (const c of congress.committees) if (c.chairId === id) c.chairId = congress.order.find((x) => congress.members[x].chamber === "senate") ?? c.chairId;
+          } else {
+            m.stateId = into;
+          }
+        }
+      }
+      if (kind === "split" || kind === "move_counties") {
+        const from = String(p.from);
+        const to = kind === "split" ? String(p.newId) : String(p.into);
+        const usState = territoryApi.getState(ctx.game, to);
+        const house = congress.order.filter((id) => congress.members[id].chamber === "house" && congress.members[id].stateId === from && !congress.members[id].role);
+        for (const id of house.slice(0, Number(p.seats ?? 0))) congress.members[id].stateId = to;
+        if (kind === "split" && usState?.senateSeats) {
+          for (let i = 0; i < 2; i++) {
+            const party = ctx.rng.chance(0.5 + (usState.lean ?? 0) * 0.4) ? "D" : "R";
+            const member = newMember(ctx.rng, `m${congress.nextId++}`, "senate", to, party, usState.lean, usState.region, year);
+            member.senateClass = ((i + 1) as 1 | 2);
+            congress.members[member.id] = member;
+            congress.order.push(member.id);
+          }
+        }
+      }
+      ctx.emit({ type: CONGRESS_EVENTS.compositionChanged, payload: { reason: "redraw" } });
+      break;
+    }
     case "elections/held":
       holdElections(congress, ctx, p);
       break;

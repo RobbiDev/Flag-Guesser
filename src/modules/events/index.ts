@@ -34,6 +34,9 @@ function matches(def: (typeof EVENTS)[number], event: BusEvent): boolean {
 
 function onEventsEvent(state: EventsState, event: BusEvent, ctx: ModuleContext): EventsState {
   if (event.type === CLOCK_EVENTS.newYear) state.major = 0;
+  if (event.type === "territory/borders_changed" && event.payload?.kind === "split") {
+    state.cityNames[String(event.payload.newId)] = `${String(event.payload.name).split(" ").pop()} City`;
+  }
   if (event.type === "events/force") {
     const def = EVENTS_BY_ID[String(event.payload?.eventId)];
     const stateId = String(event.payload?.stateId ?? "") || (def?.trigger.kind === "condition" && def.trigger.scope === "state" ? "PA" : undefined);

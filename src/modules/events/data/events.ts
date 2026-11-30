@@ -420,6 +420,108 @@ const RAW: unknown[] = [
     trigger: { kind: "bus", eventType: "projects/completed" },
     options: [{ id: "visit", label: "Go there and give a speech.", effects: [{ kind: "approval", value: 3, days: 180 }, { kind: "capital", value: 3 }] }, { id: "stay", label: "Send a telegram.", effects: [] }],
   },
+  // ---------------- police, power and control ----------------
+  {
+    id: "police_scandal",
+    title: "The Police Payroll", kicker: "Corruption", headline: "{state} POLICE CHIEF ON THE MOB'S PAYROLL",
+    text: "Ledgers seized in a raid show {chief} and half his captains taking money from the numbers racket in {state}. The governor says it's a federal matter now.",
+    trigger: { kind: "bus", eventType: "police/scandal" },
+    options: [
+      { id: "purge", label: "Clean house. Fire them all.", effects: [{ kind: "emit", type: "police/purge_event", payload: {} }, { kind: "crime", value: 0.02, days: 90 }, { kind: "approval", group: "middle_class", value: 2, days: 120 }] },
+      { id: "quiet", label: "Let the chief retire quietly.", effects: [{ kind: "approval", value: -2, days: 120 }] },
+    ],
+  },
+  {
+    id: "police_shooting", important: true,
+    title: "Shots on {city} Street", kicker: "Police", headline: "POLICE FIRE ON CROWD IN {city}",
+    text: "Police opened fire on a crowd outside a relief office in {city}. Four dead, including a woman with a baby carriage. The crowd is bigger tonight.",
+    trigger: { kind: "bus", eventType: "police/shooting" },
+    options: [
+      { id: "inquiry", label: "A federal inquiry. Suspend the officers.", effects: [{ kind: "radicalism", group: "unemployed", value: -0.02 }, { kind: "approval", group: "middle_class", value: -1, days: 60 }] },
+      { id: "back_police", label: "Back the police. Order must be kept.", effects: [{ kind: "radicalism", group: "unemployed", value: 0.05 }, { kind: "radicalism", group: "industrial_workers", value: 0.03 }, { kind: "approval", group: "business_owners", value: 2, days: 90 }] },
+    ],
+  },
+  {
+    id: "police_strike",
+    title: "The Police Walk Out", kicker: "Police", headline: "{state} POLICE STRIKE OVER UNPAID WAGES",
+    text: "The {state} police haven't been paid in six weeks, and today they stopped coming to work. Shops on Main Street are boarding up.",
+    trigger: { kind: "bus", eventType: "police/strike" },
+    options: [
+      { id: "pay", label: "Federal money to make payroll.", effects: [{ kind: "money", value: -8 }] },
+      { id: "guard", label: "Send in the National Guard.", effects: [{ kind: "crime", value: 0.03, days: 60 }, { kind: "approval", value: -2, days: 90 }] },
+    ],
+  },
+  {
+    id: "prison_riot",
+    title: "Riot at the Penitentiary", kicker: "Prisons", headline: "CONVICTS SEIZE CELL BLOCKS IN {state}",
+    text: "Three thousand men in a prison built for twelve hundred. This morning they took the guards hostage and set the mess hall on fire. They want better food and fewer men to a cell.",
+    trigger: { kind: "bus", eventType: "justice/prison_riot" },
+    options: [
+      { id: "talk", label: "Listen to their demands. Build more space.", effects: [{ kind: "money", value: -20 }, { kind: "approval", group: "middle_class", value: -1, days: 60 }] },
+      { id: "retake", label: "Retake it by force.", effects: [{ kind: "crime", value: -0.01 }, { kind: "approval", group: "youth", value: -2, days: 90 }] },
+    ],
+  },
+  {
+    id: "states_refuse",
+    title: "The States Say No", kicker: "Federalism", headline: "{names} REFUSE BORDER CHANGE",
+    text: "The legislatures of {names} voted down your plan to redraw the map. In a democracy, the states get a say. You'd need them happier, or a lot more power.",
+    trigger: { kind: "bus", eventType: "territory/states_refuse" },
+    options: [{ id: "ok", label: "Drop it for now.", effects: [{ kind: "capital", value: -2 }] }],
+  },
+  {
+    id: "governor_refuses",
+    title: "The Governor Says No", kicker: "Federalism", headline: "GOVERNOR {governor} REFUSES MARTIAL LAW",
+    text: "Governor {governor} says nobody is putting soldiers in charge of his state while he's alive, and he'll see you in court. He doesn't work for you. Not yet.",
+    trigger: { kind: "bus", eventType: "localgov/refused" },
+    options: [{ id: "back_off", label: "Back off.", effects: [] }, { id: "attack", label: "Call him a coward on the radio.", effects: [{ kind: "capital", value: 2 }, { kind: "approval", value: -2, days: 90 }] }],
+  },
+  {
+    id: "power_grab", important: true,
+    title: "{label}", kicker: "The Republic", headline: "PRESIDENT ORDERS: {label}",
+    text: "It's done. The order is signed. Half of Washington is cheering and the other half is drafting resignation letters. Foreign embassies are cabling home tonight.",
+    trigger: { kind: "bus", eventType: "regime/step_taken" },
+    options: [
+      { id: "radio", label: "Explain it to the country on the radio.", effects: [{ kind: "approval", value: 2, scope: "nation", days: 60 }] },
+      { id: "silence", label: "Say nothing. Let the order speak.", effects: [{ kind: "stability", value: -2 }] },
+    ],
+  },
+  {
+    id: "emergency_lapsing",
+    title: "The Emergency Runs Out", kicker: "The Republic", headline: "EMERGENCY POWERS EXPIRE AT MIDNIGHT",
+    text: "Six months of rule by decree end tonight. Your lawyers have a renewal order ready. The papers are counting the hours.",
+    trigger: { kind: "bus", eventType: "regime/emergency_lapsing" },
+    options: [
+      { id: "renew", label: "Renew it. The crisis isn't over.", effects: [{ kind: "emit", type: "regime/renew_emergency", payload: {} }, { kind: "approval", value: -4, scope: "nation", days: 180 }] },
+      { id: "lapse", label: "Let it lapse. Back to normal.", effects: [{ kind: "approval", value: 4, scope: "nation", days: 180 }, { kind: "stability", value: 3 }] },
+    ],
+  },
+  {
+    id: "defiance", important: true,
+    title: "Defiance in {state}", kicker: "The Republic", headline: "{state} DEFIES WASHINGTON",
+    text: "In {state}, people who are supposed to carry out your orders have stopped. Some say they swore an oath to the Constitution, not to you.",
+    trigger: { kind: "bus", eventType: "regime/defiance" },
+    options: [
+      { id: "concede", label: "Quietly let it go.", effects: [{ kind: "capital", value: -5 }] },
+      { id: "crack", label: "Arrest whoever refused.", effects: [{ kind: "radicalism", value: 0.04 }, { kind: "stability", value: -3 }] },
+    ],
+  },
+  {
+    id: "revolt", important: true,
+    title: "{place} Rises", kicker: "Uprising", headline: "REVOLT IN {place}",
+    text: "{leader} and thousands of armed followers have taken downtown {place}, angry about {cause}. The police are gone. Barricades are going up. What now?",
+    trigger: { kind: "bus", eventType: "unrest/revolt" },
+    options: [
+      { id: "perimeter", label: "Seal it off. Set up a perimeter.", effects: [{ kind: "emit", type: "unrest/perimeter_event", payload: { revoltId: "{revoltId}" } }] },
+      { id: "wait", label: "Wait. It may burn itself out.", effects: [] },
+    ],
+  },
+  {
+    id: "siege_over",
+    title: "The Siege Is Over", kicker: "Uprising", headline: "{headline}",
+    text: "It's over in {place}. Now come the funerals, the trials and the question everybody is asking: how did it come to this?",
+    trigger: { kind: "bus", eventType: "unrest/siege_ended" },
+    options: [{ id: "heal", label: "Go there. Talk to people.", effects: [{ kind: "approval", value: 2, days: 120 }, { kind: "capital", value: -3 }] }, { id: "move_on", label: "Move on.", effects: [] }],
+  },
   // ---------------- the shadow war ----------------
   {
     id: "mole_found", important: true,

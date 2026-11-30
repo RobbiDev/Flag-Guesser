@@ -47,6 +47,11 @@ export function scaleColor(t: number): number {
 
 const US_STATE = 0x2f5d8a;
 
+// a merged-away state's shape shows the state it joined
+function resolved(fn: (game: GameState, stateId: string) => number) {
+  return (game: GameState, stateId: string) => fn(game, territoryApi.resolve(game, stateId));
+}
+
 export const mapModes: MapMode[] = [
   {
     id: "political",
@@ -79,47 +84,47 @@ export const mapModes: MapMode[] = [
     id: "unemployment",
     label: "Jobs",
     legend: "Unemployment: green under 8%, red over 25%",
-    stateColor: (game, id) => scaleColor(1 - (economyApi.getStateUnemployment(game, id) - 0.08) / 0.17),
+    stateColor: resolved((game, id) => scaleColor(1 - (economyApi.getStateUnemployment(game, id) - 0.08) / 0.17)),
     countryColor: dimmed,
   },
   {
     id: "approval",
     label: "Approval",
     legend: "Approval of the president: red under 35%, green over 65%",
-    stateColor: (game, id) => scaleColor((populationApi.getStateMood(game, id) - 35) / 30),
+    stateColor: resolved((game, id) => scaleColor((populationApi.getStateMood(game, id) - 35) / 30)),
     countryColor: dimmed,
   },
   {
     id: "radicalism",
     label: "Unrest",
     legend: "Radicalism: green is calm, red is boiling",
-    stateColor: (game, id) => scaleColor(1 - populationApi.getStateRadicalism(game, id) / 0.45),
+    stateColor: resolved((game, id) => scaleColor(1 - populationApi.getStateRadicalism(game, id) / 0.45)),
     countryColor: dimmed,
   },
   {
     id: "crime",
     label: "Crime",
     legend: "Crime: green is safe, red is dangerous",
-    stateColor: (game, id) => scaleColor(1 - (populationApi.getCrime(game, id) - 0.15) / 0.4),
+    stateColor: resolved((game, id) => scaleColor(1 - (populationApi.getCrime(game, id) - 0.15) / 0.4)),
     countryColor: dimmed,
   },
   {
     id: "election",
     label: "Election",
     legend: "Forecast: blue is yours, red is theirs",
-    stateColor: (game, id) => {
+    stateColor: resolved((game, id) => {
       const share = electionsApi.forecast(game, id);
       const t = Math.max(0, Math.min(1, (share - 0.35) / 0.3));
       const mix = (a: number, b: number) => Math.round(a + (b - a) * t);
       return (mix(0xb8, 0x2f) << 16) | (mix(0x3a, 0x6a) << 8) | mix(0x3a, 0xb8);
-    },
+    }),
     countryColor: dimmed,
   },
   {
     id: "power",
     label: "Power",
     legend: "Share of homes with electricity",
-    stateColor: (game, id) => scaleColor(territoryApi.getState(game, id)?.infrastructure.power ?? 0),
+    stateColor: resolved((game, id) => scaleColor(territoryApi.getState(game, id)?.infrastructure.power ?? 0)),
     countryColor: dimmed,
   },
 ];

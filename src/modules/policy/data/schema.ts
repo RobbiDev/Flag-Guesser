@@ -42,8 +42,9 @@ export const effectSchema = z.object({
   group: z.enum(GROUP_IDS).optional(),
   line: z.string().optional(),
   good: z.string().optional(),
-  // optional filter: only in states of this region, or only urban states
+  // optional filter: only in states of this region, or one state
   region: z.string().optional(),
+  stateId: z.string().optional(),
 });
 
 export const lawLevelSchema = z.object({

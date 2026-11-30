@@ -16,7 +16,7 @@ function onPolicyEvent(state: PolicyState, event: BusEvent, ctx: ModuleContext):
     if (!parsed.success) return state;
     const id = `custom_${state.nextCustomId++}`;
     state.custom.push({ ...parsed.data, id, enactedDay: ctx.game.meta.day, active: true });
-    ctx.emit({ type: POLICY_EVENTS.customEnacted, payload: { policyId: id, name: parsed.data.name, how: payload.how } });
+    ctx.emit({ type: POLICY_EVENTS.customEnacted, payload: { policyId: id, name: parsed.data.name, how: payload.how, courtRisk: Number(payload.courtRisk ?? 0) } });
   }
   if (event.type === POLICY_EVENTS.repealCustom) {
     const policy = state.custom.find((p) => p.id === payload.policyId && p.active);
@@ -39,5 +39,7 @@ export const policyModule: GameModule<PolicyState> = {
 export { policyApi, POLICY_EVENTS };
 export { LAWS, LAWS_BY_ID } from "./data/laws";
 export { GROUP_IDS, EFFECT_TARGETS } from "./data/schema";
+export { buildPolicy, PRESETS, SUBJECTS } from "./data/builder";
+export type { BuilderInput, BuilderAction, Enforcement, TargetKind } from "./data/builder";
 export type { Law, LawLevel, Effect, GroupId, EffectTarget } from "./data/schema";
 export type { PolicyState, CustomPolicy, LawChange } from "./state";

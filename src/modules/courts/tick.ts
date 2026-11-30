@@ -5,6 +5,7 @@ import { charactersApi } from "../characters";
 import { clockApi, CLOCK_EVENTS } from "../clock";
 import { LAWS_BY_ID, POLICY_EVENTS, policyApi } from "../policy";
 import { territoryApi } from "../territory";
+import { regimeApi } from "../regime";
 import { COURTS_EVENTS } from "./events";
 import { strikeChance } from "./model";
 import type { Case, CourtsState } from "./state";
@@ -41,6 +42,7 @@ export function tickCourts(courts: CourtsState, ctx: ModuleContext): CourtsState
 function decide(courts: CourtsState, c: Case, ctx: ModuleContext) {
   // if the law already changed since, the case is moot
   if (c.lawId && policyApi.getLevelId(ctx.game, c.lawId) !== c.level) return;
+  if (c.customId && !policyApi.getCustomPolicies(ctx.game).some((p) => p.id === c.customId && p.active)) return;
   let strike = 0;
   for (const justice of courts.justices) if (ctx.rng.chance(strikeChance(ctx.game, courts, justice, c))) strike += 1;
   if (c.historical && c.forceOutcome && clockApi.getMode(ctx.game) === "historical") {
@@ -52,6 +54,11 @@ function decide(courts: CourtsState, c: Case, ctx: ModuleContext) {
   courts.decided.push(c);
   if (courts.decided.length > 30) courts.decided.shift();
   const law = LAWS_BY_ID[c.lawId ?? ""];
+  if (struck && regimeApi.courtsIgnored(ctx.game)) {
+    ctx.emit({ type: "courts/ruling_ignored", payload: { name: c.name, lawName: law?.name ?? c.name } });
+    return;
+  }
+  if (struck && c.customId) ctx.emit({ type: "policy/repeal_custom", payload: { policyId: c.customId, how: "court" } });
   if (struck && c.lawId && c.revertTo) {
     ctx.emit({ type: POLICY_EVENTS.enact, payload: { lawId: c.lawId, level: c.revertTo, how: "court" } });
   }
@@ -95,6 +102,12 @@ export function onCourtsEvent(courts: CourtsState, event: BusEvent, ctx: ModuleC
         decisionDay: day + ctx.rng.int(90, 240),
       });
       ctx.emit({ type: COURTS_EVENTS.caseFiled, payload: { lawId, lawName: law.name } });
+      break;
+    }
+    case "policy/custom_enacted": {
+      if (p.how === "decree" || !ctx.rng.chance(Number(p.courtRisk ?? 0))) break;
+      courts.docket.push({ id: `case_${courts.nextId++}`, name: `Citizens v. ${String(p.name)}`, customId: String(p.policyId), decisionDay: day + ctx.rng.int(60, 180) });
+      ctx.emit({ type: COURTS_EVENTS.caseFiled, payload: { lawName: String(p.name) } });
       break;
     }
     case "courts/expand": {

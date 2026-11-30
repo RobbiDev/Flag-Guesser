@@ -4,6 +4,7 @@ import { clockApi, CLOCK_EVENTS } from "../clock";
 import { congressApi } from "../congress";
 import { executiveApi, type Party } from "../executive";
 import { territoryApi } from "../territory";
+import { regimeApi } from "../regime";
 import { incumbentShare, electionDay } from "./model";
 import type { ElectionResult, ElectionsState } from "./state";
 
@@ -27,7 +28,14 @@ export function tickElections(state: ElectionsState, ctx: ModuleContext): Electi
     state.pendingInauguration = null;
   }
   const day = electionDay(state.nextYear);
-  if (today.year === day.year && today.month === day.month && today.day === day.day) hold(state, ctx);
+  if (today.year === day.year && today.month === day.month && today.day === day.day) {
+    if (regimeApi.electionsDelayed(game)) {
+      ctx.emit({ type: "elections/cancelled", payload: { year: state.nextYear } });
+      state.nextYear += 2;
+    } else {
+      hold(state, ctx);
+    }
+  }
   return state;
 }
 
@@ -48,6 +56,7 @@ function hold(state: ElectionsState, ctx: ModuleContext) {
     // campaign stops in the last two months help a little
     if (state.campaignStops[s.id] !== undefined && game.meta.day - state.campaignStops[s.id] < 70) share += 0.015;
     if (presidential && s.id === state.challenger.homeState) share -= 0.03;
+    if (regimeApi.electionsRigged(game)) share += 0.08;
     share = Math.max(0.05, Math.min(0.95, share));
     democraticShare[s.id] = Math.round((party === "D" ? share : 1 - share) * 1000) / 1000;
     const ev = territoryApi.getElectoralVotes(game, s.id);

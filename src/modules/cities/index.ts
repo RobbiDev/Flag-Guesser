@@ -34,6 +34,9 @@ function monthly(state: CitiesState, ctx: ModuleContext) {
 }
 
 function onCitiesEvent(state: CitiesState, event: BusEvent, ctx: ModuleContext): CitiesState {
+  if (event.type === "territory/borders_changed" && event.payload?.kind === "merge") {
+    for (const city of state.cities) if (city.stateId === event.payload.from) city.stateId = String(event.payload.into);
+  }
   if (event.type === CLOCK_EVENTS.newMonth) monthly(state, ctx);
   if (event.type === CLOCK_EVENTS.newYear) for (const city of state.cities) city.history = [...city.history, Math.round(city.population)].slice(-40);
   return state;

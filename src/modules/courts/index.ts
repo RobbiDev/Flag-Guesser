@@ -10,7 +10,7 @@ import { policyApi } from "../policy";
 
 export const courtsModule: GameModule<CourtsState> = {
   id: "courts",
-  dependsOn: ["policy", "population", "clock", "territory"],
+  dependsOn: ["policy", "population", "clock", "territory", "regime"],
   initState: (ctx) => {
     const courts = initCourtsState(ctx);
     const data = courtsScenarioSchema.parse(ctx.scenario.data.courts);

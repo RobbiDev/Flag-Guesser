@@ -10,7 +10,7 @@ import { onCongressEvent, tickCongress } from "./tick";
 
 export const congressModule: GameModule<CongressState> = {
   id: "congress",
-  dependsOn: ["territory", "executive", "policy", "population", "clock"],
+  dependsOn: ["territory", "executive", "policy", "population", "clock", "regime"],
   initState: initCongressState,
   handleOrder: handleCongressOrder,
   tick: tickCongress,

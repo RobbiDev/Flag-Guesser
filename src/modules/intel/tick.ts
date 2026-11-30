@@ -121,6 +121,7 @@ export function onIntelEvent(intel: IntelState, event: BusEvent, ctx: ModuleCont
     if (network) network.strength = Math.min(1, network.strength + 0.1);
   }
   if (event.type === "intel/found_oss") foundOss(intel, ctx);
+  if (event.type === "intel/set_surveillance_event") intel.surveillance = !!p.on;
   if (event.type === "intel/mole_turned") {
     const mole = intel.moles.find((m) => m.id === p.moleId);
     if (mole) {

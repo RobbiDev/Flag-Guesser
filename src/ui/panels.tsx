@@ -6,7 +6,10 @@ import { GamePanel } from "./GamePanel";
 import { EconomyPanel, StateEconomySection } from "../modules/economy/ui";
 import { LawsPanel } from "../modules/policy/ui";
 import { PeoplePanel, StatePeopleSection } from "../modules/population/ui";
-import { StateOverviewSection } from "../modules/territory/ui";
+import { RedrawSection, StateOverviewSection } from "../modules/territory/ui";
+import { ControlPanel } from "./ControlPanel";
+import { StatePoliceSection } from "../modules/police/ui";
+import { GovernorSection } from "../modules/localgov/ui";
 import { CabinetPanel } from "../modules/executive/ui";
 import { CongressPanel, StateDelegationSection } from "../modules/congress/ui";
 import { CourtPanel } from "../modules/courts/ui";
@@ -46,6 +49,7 @@ export const panels: PanelDef[] = [
   { id: "intel", label: "Intel", title: "Intelligence", component: IntelPanel },
   { id: "projects", label: "Works", title: "Big projects", component: ProjectsPanel },
   { id: "tech", label: "Research", title: "Research", component: TechPanel },
+  { id: "control", label: "Control", title: "Police, power and control", component: ControlPanel },
   { id: "economy", label: "Budget", title: "Economy and budget", component: EconomyPanel },
   { id: "laws", label: "Laws", title: "Laws", component: LawsPanel },
   { id: "people", label: "People", title: "The people", component: PeoplePanel },
@@ -59,8 +63,11 @@ export const stateSections: SelectionSection[] = [
   { id: "people", title: "People", component: StatePeopleSection },
   { id: "delegation", title: "In Congress", component: StateDelegationSection },
   { id: "election", title: "Next election", component: StateElectionSection },
+  { id: "governor", title: "Governor", component: GovernorSection },
+  { id: "police", title: "State police", component: StatePoliceSection },
   { id: "cities", title: "Cities", component: StateCitiesSection },
   { id: "found", title: "Found a town", component: FoundCityForm },
+  { id: "redraw", title: "Redraw the map", component: RedrawSection },
 ];
 
 // sections shown when a foreign country is selected

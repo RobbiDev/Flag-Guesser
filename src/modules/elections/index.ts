@@ -8,7 +8,7 @@ import { ELECTIONS_EVENTS, onElectionsEvent, tickElections } from "./tick";
 
 export const electionsModule: GameModule<ElectionsState> = {
   id: "elections",
-  dependsOn: ["population", "territory", "executive", "congress", "clock"],
+  dependsOn: ["population", "territory", "executive", "congress", "clock", "regime"],
   initState: initElectionsState,
   handleOrder: handleElectionsOrder,
   tick: tickElections,

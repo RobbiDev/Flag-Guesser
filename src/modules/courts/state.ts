@@ -14,6 +14,7 @@ export interface Case {
   id: string;
   name: string; // "United States v. Butler"
   lawId?: string;
+  customId?: string; // a custom policy from the builder
   level?: string; // the level being challenged
   revertTo?: string; // the level if struck down
   decisionDay: number;
