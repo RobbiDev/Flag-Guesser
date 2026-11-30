@@ -9,7 +9,7 @@ import { onExecutiveEvent, tickExecutive } from "./tick";
 
 export const executiveModule: GameModule<ExecutiveState> = {
   id: "executive",
-  dependsOn: ["clock", "population", "policy", "territory"],
+  dependsOn: ["clock", "population", "policy", "territory", "tech"],
   initState: initExecutiveState,
   handleOrder: handleExecutiveOrder,
   tick: tickExecutive,

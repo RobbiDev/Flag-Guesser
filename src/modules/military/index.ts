@@ -18,7 +18,7 @@ extraMetrics.casualties = (game) => {
 
 export const militaryModule: GameModule<MilitaryState> = {
   id: "military",
-  dependsOn: ["diplomacy", "economy", "territory", "policy", "departments", "clock"],
+  dependsOn: ["diplomacy", "economy", "territory", "policy", "departments", "clock", "tech"],
   initState: initMilitaryState,
   handleOrder: handleMilitaryOrder,
   tick: tickMilitary,

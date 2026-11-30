@@ -4,5 +4,7 @@
 import type { ComponentType } from "react";
 import { EventOverlay } from "../modules/events/ui";
 import { NewsTicker, NewspaperOverlay } from "../modules/news/ui";
+import { CityViewOverlay } from "../modules/cities/ui";
+import { Advisor } from "./Advisor";
 
-export const overlays: ComponentType[] = [NewsTicker, NewspaperOverlay, EventOverlay];
+export const overlays: ComponentType[] = [NewsTicker, Advisor, CityViewOverlay, NewspaperOverlay, EventOverlay];

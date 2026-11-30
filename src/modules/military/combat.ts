@@ -2,6 +2,7 @@
 
 import type { ModuleContext } from "../../core";
 import { diplomacyApi } from "../diplomacy";
+import { techApi } from "../tech";
 import { STANCES, UNITS } from "./data/units";
 import { airStrength, armyUnits, enemyGarrison, frontSupply, generalBonus, generalOf, isOverseas, landStrength, navalSuperiority, terrainOf } from "./model";
 import type { Front, MilitaryState } from "./state";
@@ -18,10 +19,12 @@ export function fightFront(military: MilitaryState, front: Front, ctx: ModuleCon
   const supply = frontSupply(game, military, front);
   const garrison = enemyGarrison(game, military, front);
   const enemyAir = (diplomacyApi.getCountry(game, front.enemy)?.gdp ?? 1) * 0.15;
-  const ourAir = airStrength(units);
+  const ourAir = airStrength(units) * (1 + techApi.getBonus(game, "air_attack"));
   const airCover = ourAir + enemyAir > 0 ? ourAir / (ourAir + enemyAir) : 0.5;
 
-  const attack = landStrength(units, "attack") * stance.attack * supply * (0.8 + airCover * 0.4) * (1 + generalBonus(military, army, "attack"));
+  const armorShare = units.filter((u) => u.type === "armor").length / Math.max(1, units.length);
+  const tech = 1 + techApi.getBonus(game, "land_attack") + armorShare * techApi.getBonus(game, "armor_attack") + techApi.getBonus(game, "landing") * (isOverseas(game, front.enemy) ? 1 : 0);
+  const attack = landStrength(units, "attack") * tech * stance.attack * supply * (0.8 + airCover * 0.4) * (1 + generalBonus(military, army, "attack"));
   const defense = garrison * terrain.defense * (1 + front.entrenchment) * 0.9;
   const hold = landStrength(units, "defense") * supply * (1 + generalBonus(military, army, "defense"));
 

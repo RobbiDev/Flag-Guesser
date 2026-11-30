@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useGameStore } from "./store";
 import { SLOTS, exportSave, importSaveFile, listSaves, loadFromSlot, saveToSlot } from "./saves";
+import { advisorEnabled, setAdvisorEnabled } from "./Advisor";
 
 export function GamePanel() {
   const game = useGameStore((s) => s.game)!;
@@ -77,6 +78,12 @@ export function GamePanel() {
           }}
         />
       </div>
+
+      <h3>Settings</h3>
+      <label className="row small" style={{ cursor: "pointer" }}>
+        <input type="checkbox" defaultChecked={advisorEnabled()} onChange={(e) => { setAdvisorEnabled(e.target.checked); setVersion((v) => v + 1); }} />
+        Chief of staff tips
+      </label>
 
       <h3>Session</h3>
       <div className="small muted" style={{ marginBottom: 8 }}>

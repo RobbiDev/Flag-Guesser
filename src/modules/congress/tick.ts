@@ -102,6 +102,18 @@ export function onCongressEvent(congress: CongressState, event: BusEvent, ctx: M
       congress.bills.push(bill);
       break;
     }
+    case "congress/request_appropriation": {
+      const bill = newBill(congress, day, { kind: "special", specialId: "appropriation", title: String(p.title ?? "Appropriation"), sponsor: "president" });
+      bill.appropriation = {
+        amount: Number(p.amount ?? 0),
+        ...(p.stateId ? { stateId: String(p.stateId) } : {}),
+        axis: Number(p.axis ?? 0.5),
+        controversy: Number(p.controversy ?? 0.4),
+        onEnact: (p.onEnact as Array<{ type: string; payload: Record<string, unknown> }>) ?? [],
+      };
+      congress.bills.push(bill);
+      break;
+    }
     case "congress/adjust_loyalty":
       for (const id of congress.order) {
         const m = congress.members[id];

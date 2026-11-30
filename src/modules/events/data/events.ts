@@ -392,6 +392,34 @@ const RAW: unknown[] = [
       { id: "marines", label: "Send the Marines.", effects: [{ kind: "emit", type: "diplomacy/declare_war", payload: { attacker: "USA", defender: "MEX", goal: "puppet", label: "The Oil War" } }, { kind: "approval", group: "youth", value: -6, scope: "nation", days: 240 }, { kind: "opinion", country: "BRA", value: -15 }, { kind: "opinion", country: "ARG", value: -15 }] },
     ],
   },
+  // ---------------- projects ----------------
+  {
+    id: "project_overrun",
+    title: "{name} Over Budget", kicker: "Public Works", headline: "{name} RUNNING OVER BUDGET",
+    text: "The engineers found bad rock, the concrete costs more than anybody said, and the contractor wants another twenty percent. The papers have the numbers.",
+    trigger: { kind: "bus", eventType: "projects/overrun" },
+    options: [
+      { id: "pay", label: "Pay it. Finish the job right.", effects: [{ kind: "emit", type: "projects/accept_overrun", payload: { projectId: "{projectId}" } }, { kind: "approval", group: "business_owners", value: -1, scope: "nation", days: 90 }] },
+      { id: "cut", label: "Cut the scope and stretch the schedule.", effects: [{ kind: "emit", type: "projects/cut_scope", payload: { projectId: "{projectId}" } }, { kind: "approval", value: -2, days: 120 }] },
+    ],
+  },
+  {
+    id: "project_scandal",
+    title: "Graft at {name}", kicker: "Scandal", headline: "KICKBACKS ALLEGED ON {name}",
+    text: "A foreman says contractors on the {name} have been padding the payroll with ghosts and kicking back to a county boss. A grand jury wants the books.",
+    trigger: { kind: "bus", eventType: "projects/scandal" },
+    options: [
+      { id: "prosecute", label: "Let the grand jury have everything.", effects: [{ kind: "approval", group: "middle_class", value: 2, scope: "nation", days: 90 }, { kind: "capital", value: -3 }] },
+      { id: "protect", label: "Protect the project. Bury the story.", effects: [{ kind: "approval", value: -3, scope: "nation", days: 150 }] },
+    ],
+  },
+  {
+    id: "project_done",
+    title: "{name} Is Finished", kicker: "Public Works", headline: "{name} OPENS",
+    text: "The ribbon is cut. Thousands came out to see it, a brass band played, and the governor made a speech that went on far too long.",
+    trigger: { kind: "bus", eventType: "projects/completed" },
+    options: [{ id: "visit", label: "Go there and give a speech.", effects: [{ kind: "approval", value: 3, days: 180 }, { kind: "capital", value: 3 }] }, { id: "stay", label: "Send a telegram.", effects: [] }],
+  },
   // ---------------- the shadow war ----------------
   {
     id: "mole_found", important: true,

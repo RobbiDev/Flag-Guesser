@@ -5,6 +5,8 @@ import type { BusEvent, ModuleContext } from "../../core";
 import { CLOCK_EVENTS } from "../clock";
 import { diplomacyApi } from "../diplomacy";
 import { economyApi } from "../economy";
+import { territoryApi } from "../territory";
+import { charactersApi } from "../characters";
 import { fightFront } from "./combat";
 import { UNITS } from "./data/units";
 import { BASELINE_UPKEEP, isOverseas, menUnderArms, navalSuperiority, productionPerDay, upkeep } from "./model";
@@ -116,6 +118,17 @@ function weekly(military: MilitaryState, ctx: ModuleContext) {
 
 export function onMilitaryEvent(military: MilitaryState, event: BusEvent, ctx: ModuleContext): MilitaryState {
   const p = event.payload ?? {};
+  if (event.type === "military/new_airfield") {
+    const stateId = String(p.stateId ?? "");
+    const usState = territoryApi.getState(ctx.game, stateId);
+    if (usState) {
+      military.bases.push({
+        id: `base_${military.nextId++}`, name: `${usState.capital} Army Air Field`, kind: "air", stateId,
+        lon: usState.centroid[0] + 0.5, lat: usState.centroid[1] - 0.3, capacity: 3, readiness: 0.4, morale: 0.6, security: 0.5,
+        commander: charactersApi.generate(ctx.rng, `cmdr_${military.nextId++}`, { ageMin: 45, ageMax: 58 }), open: true, upgrades: ["runway"],
+      });
+    }
+  }
   if (event.type === "military/readiness_boost") military.readinessBoost = Math.min(0.3, military.readinessBoost + Number(p.value ?? 0));
   if (event.type === CLOCK_EVENTS.newMonth) {
     // base readiness follows the war department's money

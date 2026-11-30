@@ -4,6 +4,7 @@ import type { ModuleContext, Order } from "../../core";
 import { charactersApi } from "../characters";
 import { diplomacyApi } from "../diplomacy";
 import { territoryApi } from "../territory";
+import { techApi } from "../tech";
 import { STANCES, UNITS, type Stance, type UnitType } from "./data/units";
 import { manpowerCap, menUnderArms, readiness } from "./model";
 import { pickTraits, unitName, type MilitaryState } from "./state";
@@ -56,6 +57,7 @@ export function handleMilitaryOrder(military: MilitaryState, order: Order, ctx: 
     case "military/queue_unit": {
       const info = UNITS[o.unitType];
       if (!info) break;
+      if (info.requiresTech && !techApi.isUnlocked(game, o.unitType)) break;
       const queuedMen = military.queue.reduce((s, q) => s + UNITS[q.type].men, 0);
       if (menUnderArms(military) + queuedMen + info.men > manpowerCap(game)) {
         ctx.emit({ type: "military/order_refused", payload: { reason: "Not enough men. The draft law caps the size of the armed forces." } });

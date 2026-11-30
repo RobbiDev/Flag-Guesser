@@ -6,6 +6,7 @@ import { diplomacyApi } from "../diplomacy";
 import { economyApi } from "../economy";
 import { policyApi } from "../policy";
 import { territoryApi } from "../territory";
+import { techApi } from "../tech";
 import { GENERAL_TRAITS, TERRAIN, UNITS } from "./data/units";
 import type { Army, Front, MilitaryState, Unit } from "./state";
 
@@ -71,7 +72,7 @@ export function navalStrength(military: MilitaryState): number {
 
 // share of the sea we control against this enemy, 0 to 1
 export function navalSuperiority(game: GameState, military: MilitaryState, enemy: string): number {
-  const ours = navalStrength(military);
+  const ours = navalStrength(military) * (1 + techApi.getBonus(game, "naval"));
   const theirs = (diplomacyApi.getCountry(game, enemy)?.navy ?? 0) * 0.9;
   return ours + theirs > 0 ? ours / (ours + theirs) : 1;
 }

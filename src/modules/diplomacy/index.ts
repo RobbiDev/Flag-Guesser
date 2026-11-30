@@ -27,7 +27,7 @@ extraMetrics.independent = (game, country) => ({
 
 export const diplomacyModule: GameModule<DiplomacyState> = {
   id: "diplomacy",
-  dependsOn: ["clock", "departments", "executive", "policy"],
+  dependsOn: ["clock", "departments", "executive", "policy", "tech"],
   initState: initDiplomacyState,
   handleOrder: handleDiplomacyOrder,
   tick: tickDiplomacy,

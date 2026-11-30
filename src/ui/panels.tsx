@@ -15,6 +15,10 @@ import { EventLogPanel } from "../modules/events/ui";
 import { CountrySection, WorldPanel } from "../modules/diplomacy/ui";
 import { MilitaryPanel } from "../modules/military/ui";
 import { CountryIntelSection, IntelPanel } from "../modules/intel/ui";
+import { CitySection, FoundCityForm } from "../modules/cities/ui";
+import { ProjectsPanel } from "../modules/projects/ui";
+import { TechPanel } from "../modules/tech/ui";
+import { StateCitiesSection } from "./StateCities";
 
 export interface PanelDef {
   id: string;
@@ -40,6 +44,8 @@ export const panels: PanelDef[] = [
   { id: "world", label: "World", title: "The world", component: WorldPanel },
   { id: "military", label: "Military", title: "The War Department", component: MilitaryPanel, wide: true },
   { id: "intel", label: "Intel", title: "Intelligence", component: IntelPanel },
+  { id: "projects", label: "Works", title: "Big projects", component: ProjectsPanel },
+  { id: "tech", label: "Research", title: "Research", component: TechPanel },
   { id: "economy", label: "Budget", title: "Economy and budget", component: EconomyPanel },
   { id: "laws", label: "Laws", title: "Laws", component: LawsPanel },
   { id: "people", label: "People", title: "The people", component: PeoplePanel },
@@ -53,6 +59,8 @@ export const stateSections: SelectionSection[] = [
   { id: "people", title: "People", component: StatePeopleSection },
   { id: "delegation", title: "In Congress", component: StateDelegationSection },
   { id: "election", title: "Next election", component: StateElectionSection },
+  { id: "cities", title: "Cities", component: StateCitiesSection },
+  { id: "found", title: "Found a town", component: FoundCityForm },
 ];
 
 // sections shown when a foreign country is selected
@@ -62,4 +70,4 @@ export const countrySections: SelectionSection[] = [
 ];
 
 // sections shown when a city is selected
-export const citySections: SelectionSection[] = [];
+export const citySections: SelectionSection[] = [{ id: "city", title: "City", component: CitySection }];

@@ -20,6 +20,7 @@ export const CONGRESS_EVENTS = {
 } as const;
 
 export function billCategory(bill: Bill): string {
+  if (bill.appropriation) return "economy";
   if (bill.kind === "special") return "special";
   return LAWS_BY_ID[bill.lawId ?? ""]?.category ?? "economy";
 }
@@ -77,7 +78,9 @@ function fail(ctx: ModuleContext, bill: Bill, reason: string) {
 export function enact(ctx: ModuleContext, bill: Bill, how: string) {
   bill.status = "signed";
   log(bill, ctx.game.meta.day, how);
-  if (bill.kind === "law") {
+  if (bill.appropriation) {
+    for (const effect of bill.appropriation.onEnact) ctx.emit({ type: effect.type, payload: effect.payload });
+  } else if (bill.kind === "law") {
     ctx.emit({ type: POLICY_EVENTS.enact, payload: { lawId: bill.lawId, level: bill.level, how: "congress" } });
   } else {
     for (const effect of SPECIAL_BILLS_BY_ID[bill.specialId ?? ""]?.onEnact ?? []) ctx.emit({ type: effect.type, payload: effect.payload });
@@ -168,6 +171,7 @@ export function advanceBill(ctx: ModuleContext, congress: CongressState, bill: B
 }
 
 function billControversyOf(bill: Bill) {
+  if (bill.appropriation) return bill.appropriation.controversy;
   if (bill.kind === "special") return SPECIAL_BILLS_BY_ID[bill.specialId ?? ""]?.controversy ?? 0.5;
   return LAWS_BY_ID[bill.lawId ?? ""]?.controversy ?? 0.5;
 }

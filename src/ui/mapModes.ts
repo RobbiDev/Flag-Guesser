@@ -11,6 +11,9 @@ import { electionsApi } from "../modules/elections";
 import { eventsApi } from "../modules/events";
 import { diplomacyApi } from "../modules/diplomacy";
 import { militaryApi } from "../modules/military";
+import { citiesApi } from "../modules/cities";
+import { projectsApi } from "../modules/projects";
+import { mapNames } from "./mapNames";
 
 export interface MapMode {
   id: string;
@@ -129,6 +132,15 @@ function dimmed(): number {
 const BASE_COLORS = { army: 0x6b8f4a, air: 0x5b8fd6, naval: 0x2f5d8a, training: 0xb8a04a };
 
 export const markerSources: Array<(game: GameState) => MapMarker[]> = [
+  // cities: circles that grow with population
+  (game) =>
+    citiesApi.getCities(game).map((c) => {
+      mapNames.cities[c.id] = c.name;
+      return { id: c.id, kind: "city" as const, lon: c.lon, lat: c.lat, size: 5 + Math.sqrt(c.population) / 4, color: 0xd9dee5, label: c.name };
+    }),
+  // projects: diamonds while they're being built
+  (game) =>
+    projectsApi.getProjects(game).filter((p) => p.status === "building" || p.status === "done").map((p) => ({ id: `project:${p.id}`, kind: "project" as const, lon: p.lon, lat: p.lat, size: 9, color: p.status === "done" ? 0x6fbf73 : 0xe8b04a, label: p.name })),
   // bases: small squares
   (game) =>
     militaryApi.getBases(game).filter((b) => b.open).map((b) => ({ id: `base:${b.id}`, kind: "base" as const, lon: b.lon, lat: b.lat, size: 7, color: BASE_COLORS[b.kind], label: b.name })),

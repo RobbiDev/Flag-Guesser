@@ -42,10 +42,10 @@ This file is the single source of truth for the game. It is a living document, u
 
 ## 1. Status
 
-- **Current layer:** 8 (cities, projects and tech)
+- **Current layer:** 9 (police, policy and control)
 - **Last updated:** 2026-11-30
-- **Playable right now:** intelligence: the FBI under Hoover (budget, oversight, his files), the OSS once at war, spy networks that grow and get exposed, 4 covert actions, moles and mole hunts, domestic surveillance with leak risk, a generated officers' plot chain (grumbling, a leak, a coup scare, the night of the colonels), plus the War Department: 8 unit types and the real 1936 forces at 19 real bases, a production queue fed by the arms industry and capped by the draft law, armies with generals (traits, experience), fronts with 4 stances, province by province combat with terrain, supply and air cover, naval superiority and blockades, war score and peace terms, war weariness, base upgrades, closing and building (senators react), declaring war (unprovoked wars cost you), plus the world: 72 countries with real 1936 leaders, opinion with fading memory, trust and leverage, 17 diplomatic actions, influence and diplomats, trips abroad with incidents, world tension, crises you can mediate, the League of Nations, AI powers chasing their goals (Anschluss, Sudetenland, China, Poland, the Winter War) on schedule in historical mode or on their own in dynamic mode, abstract wars between AI countries, plus: 40 events (historical ones on their real dates, generated ones from the sim's numbers) with a why chain on each, 5 playable scenes (sit-down strike, election night, cabinet crisis, the Buenos Aires summit, a dust bowl farm), news ticker and a daily front page, an event log, plus: cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
-- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population, characters, executive, departments, congress, courts, elections, events, news, diplomacy, ai, military, intel. layers 1 to 7 done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
+- **Playable right now:** 20 big cities on the map with a 2.5D city view (zone districts, services, expand, found new towns), 5 big projects that Congress has to fund (dam, turnpike, airfield, rural power, rail), a 30-tech interwar tree with a research budget, the chief of staff advisor, plus intelligence: the FBI under Hoover (budget, oversight, his files), the OSS once at war, spy networks that grow and get exposed, 4 covert actions, moles and mole hunts, domestic surveillance with leak risk, a generated officers' plot chain (grumbling, a leak, a coup scare, the night of the colonels), plus the War Department: 8 unit types and the real 1936 forces at 19 real bases, a production queue fed by the arms industry and capped by the draft law, armies with generals (traits, experience), fronts with 4 stances, province by province combat with terrain, supply and air cover, naval superiority and blockades, war score and peace terms, war weariness, base upgrades, closing and building (senators react), declaring war (unprovoked wars cost you), plus the world: 72 countries with real 1936 leaders, opinion with fading memory, trust and leverage, 17 diplomatic actions, influence and diplomats, trips abroad with incidents, world tension, crises you can mediate, the League of Nations, AI powers chasing their goals (Anschluss, Sudetenland, China, Poland, the Winter War) on schedule in historical mode or on their own in dynamic mode, abstract wars between AI countries, plus: 40 events (historical ones on their real dates, generated ones from the sim's numbers) with a why chain on each, 5 playable scenes (sit-down strike, election night, cabinet crisis, the Buenos Aires summit, a dust bowl farm), news ticker and a daily front page, an event log, plus: cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
+- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population, characters, executive, departments, congress, courts, elections, events, news, diplomacy, ai, military, intel, cities, projects, tech. layers 1 to 8 done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
 
 ---
 
@@ -176,15 +176,19 @@ you start Jan 1, 1936 as FDR. unemployment is high, the New Deal is under fire f
 
 #### layer 8: cities, projects and tech
 
-- [ ] the 20 biggest us cities on the map, footprint grows with population
-- [ ] zoom into a city: 2d / 2.5d district grid (residential, industrial, commercial, port, government, university, military). zone districts, add services (hospitals, schools, police, transit), watch growth from jobs, housing, services, crime, pollution
-- [ ] found new cities (planned towns, military towns)
-- [ ] big projects: a tva-style dam, the first highways, airfields, a rural electrification program. multi-year, need congress funding, create jobs, can run over budget
-- [ ] interwar tech tree, ~30 techs across industry, military, society, information
-- [ ] optional chief of staff advisor with tips (can be turned off)
-- [ ] main menu with the 1936 start (other starts greyed out "coming soon"), basic custom game (leader name + difficulty)
+- [x] the 20 biggest us cities on the map, footprint grows with population
+- [x] zoom into a city: 2d / 2.5d district grid (residential, industrial, commercial, port, government, university, military). zone districts, add services (hospitals, schools, police, transit), watch growth from jobs, housing, services, crime, pollution
+- [x] found new cities (planned towns, military towns)
+- [x] big projects: a tva-style dam, the first highways, airfields, a rural electrification program. multi-year, need congress funding, create jobs, can run over budget
+- [x] interwar tech tree, ~30 techs across industry, military, society, information
+- [x] optional chief of staff advisor with tips (can be turned off)
+- [x] main menu with the 1936 start (other starts greyed out "coming soon"), basic custom game (leader name + difficulty)
 
-- [ ] **done when:** you can grow a city district by district and finish a dam that changes a region's power and jobs.
+- [x] **done when:** you can grow a city district by district and finish a dam that changes a region's power and jobs.
+- [ ] landmarks in cities (stadiums, airports, labs, monuments) and events at real places in a city
+- [ ] smooth zoom from the world map into a city (today the city view opens as its own screen)
+- [ ] city footprints on the world map that spread with population (today a dot that grows)
+- [ ] research pacts and culture score (design: Tech, eras, culture and victory)
 
 #### layer 9: police, policy and control
 
@@ -1061,6 +1065,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-11-30: layer 8 built: cities (20 cities, 2.5D city view, zoning, services, new towns), projects (5 types, congress funding, overruns, scandals), tech (30 techs), advisor, 3 project events
 - 2026-11-30: layer 7 intelligence built: fbi, oss, networks, covert actions, moles, surveillance, plot chain, 9 new events, intel panel and country section
 - 2026-11-30: layer 6 military built: units, production, bases, armies, generals, fronts, combat, naval war, peace deals, war weariness; military panel and map markers; mexican oil event
 - 2026-11-30: layer 5 world built: diplomacy (72 countries, relations, actions, treaties, crises, trips, league, abstract wars) and ai (historical and dynamic goals), world panel, country section, opinion and bloc map modes, 7 new world events
@@ -1160,6 +1165,15 @@ Calls Claude Code made on its own, each with a one line reason.
 - hostile majors (germany, japan, the soviets, italy) try to plant a mole each month at 3.5% x (1 - counterintel); monthly catch chance is counterintel x 22%, a mole hunt sweep is 40% + fbi capability x 40% per mole
 - the military plot starts from veteran anger, war budget cuts or war weariness, and advances a stage every 40 to 80 days unless investigated, bought off, or the anger fades
 - covert results go through diplomacy and tech requests (country_change, adjust_opinion, tech/stolen)
+- a city's blocks scale by a per-city density set at the start so the 1936 layout is in balance; zoning adds capacity in proportion
+- service coverage = level / recommended level for the city's size (population / 800 + 0.6, max 5); big cities start one level short
+- city growth beyond normal state growth is sent to territory as a population shift; police, schools and hospitals feed the state's crime and group approval
+- projects need congress: a new appropriation bill kind on congress carries the project's on-enact events, and members from the project's state get +25 support
+- tech effects are sent once when researched (long economy modifiers, population sources); bonuses (land_attack, naval, capital, influence...) are read through techApi.getBonus
+- researching ahead of a tech's real year costs 25% more per year early
+- the us starts with carrier aviation, network radio and big hydroelectric researched
+- the city view uses one pixi application that is never destroyed, because destroying a second pixi app breaks renderer pools the world map still uses
+- the chief of staff advisor is ui only and can be switched off from the game menu (stored in localStorage)
 
 ### Questions for Robby
 

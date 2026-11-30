@@ -40,6 +40,8 @@ export interface Bill {
   senateVote?: { yes: number; no: number; cloture?: { yes: number; needed: number } };
   overrideVote?: { house: number; senate: number };
   dischargeUsed?: boolean;
+  // a spending bill for something specific (a dam, a highway): what to do when it passes
+  appropriation?: { amount: number; stateId?: string; axis: number; controversy: number; onEnact: Array<{ type: string; payload: Record<string, unknown> }> };
 }
 
 export interface Committee {

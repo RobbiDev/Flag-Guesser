@@ -20,6 +20,7 @@ export type Position = "yes" | "no" | "undecided";
 
 // how much a bill's direction moves: + is the liberal direction
 export function billDirection(bill: Bill): number {
+  if (bill.appropriation) return bill.appropriation.axis;
   if (bill.kind === "special") return SPECIAL_BILLS_BY_ID[bill.specialId ?? ""]?.axis ?? 0;
   const law = LAWS_BY_ID[bill.lawId ?? ""];
   if (!law) return 0;
@@ -29,6 +30,7 @@ export function billDirection(bill: Bill): number {
 }
 
 export function billControversy(bill: Bill): number {
+  if (bill.appropriation) return bill.appropriation.controversy;
   if (bill.kind === "special") return SPECIAL_BILLS_BY_ID[bill.specialId ?? ""]?.controversy ?? 0.5;
   return LAWS_BY_ID[bill.lawId ?? ""]?.controversy ?? 0.5;
 }
@@ -85,6 +87,7 @@ export function memberSupport(game: GameState, _congress: CongressState, member:
   if (Math.abs(home) > 0.05) parts.push({ label: "Back home", value: Math.max(-0.2, Math.min(0.2, home / 18)) });
 
   if (bill.riders.some((r) => r.stateId === member.stateId)) parts.push({ label: "Spending for their state", value: 0.18 });
+  if (bill.appropriation?.stateId === member.stateId) parts.push({ label: "The project is in their state", value: 0.25 });
 
   for (const trade of bill.trades[member.id] ?? []) parts.push({ label: TRADE_INFO[trade].label, value: TRADE_INFO[trade].support });
 
