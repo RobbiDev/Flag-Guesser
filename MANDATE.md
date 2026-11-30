@@ -233,7 +233,7 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 
 ### Backlog (after the First Run, still V1)
 
-- [ ] performance pass: a sim day costs about 6ms (structuredClone of a 300KB state is a third of it). options: cheaper cloning, ticking slow modules less often
+- [ ] performance pass: a sim day costs about 7.5ms late game (structuredClone of a 380KB state is 3ms of it). options: cheaper cloning, ticking slow modules less often, a web worker for the sim
 
 - [ ] 1950, 2001 and 2026 start dates with full data
 - [ ] full Custom Game mode (base country, size, government, economy, people, military, diplomacy, world settings, shareable presets)
@@ -1069,6 +1069,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-11-30: fixed a circular import (event metrics), sped up population 3x, added a six-year smoke test
 - 2026-11-30: developer menu on the backtick key, with dev orders for ai goals, annexations, crises and tension
 - 2026-11-30: layer 9 built: police, policy builder, territory redraws, regime, justice, localgov, unrest, 11 new events, control panel, governor, police and redraw sections, siege scene. the first run is complete
 - 2026-11-30: layer 8 built: cities (20 cities, 2.5D city view, zoning, services, new towns), projects (5 types, congress funding, overruns, scandals), tech (30 techs), advisor, 3 project events
@@ -1195,6 +1196,8 @@ Calls Claude Code made on its own, each with a one line reason.
 - territory reads population for state consent without declaring a dependency (that would loop); dependsOn lists tick order dependencies, order handlers may read any api
 - the dev menu only sends orders (dev_* orders on each module), so a cheated game still replays deterministically; it is available in every build on the backtick key
 - headless screenshots show a mirrored copy of the advisor card at the top right; it's a software-gpu compositing quirk, not in the game
+- metrics that read diplomacy, military and intel live in the events module itself; registering them from those modules at import time made a circular import
+- population indexes its standing sources once per day by target, state and group (a pure cache), cutting a late-game day from about 23ms to about 7.5ms
 
 ### Questions for Robby
 

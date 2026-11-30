@@ -5,6 +5,9 @@ import { readSlice, type GameState, type Modifier } from "../../core";
 import { clockApi } from "../clock";
 import { congressApi } from "../congress";
 import { departmentsApi } from "../departments";
+import { diplomacyApi } from "../diplomacy";
+import { intelApi } from "../intel";
+import { militaryApi } from "../military";
 import { economyApi, type Good } from "../economy";
 import { executiveApi } from "../executive";
 import { policyApi, type GroupId } from "../policy";
@@ -124,6 +127,30 @@ const PROVIDERS: Record<string, Provider> = {
     return { value, label: `A senator from ${territoryApi.getStateName(game, stateId ?? "")} is wavering` };
   },
   bonus: (game, key) => ({ value: departmentsApi.getBonus(game, key), label: `Department priority: ${key.replace("_", " ")}` }),
+  tension: (game) => {
+    const value = diplomacyApi.getTension(game);
+    return { value, label: `World tension is at ${value.toFixed(0)}` };
+  },
+  opinion: (game, country) => {
+    const value = diplomacyApi.getOpinionOfUs(game, country);
+    return { value, label: `${diplomacyApi.getCountryName(game, country)} feels ${value > 20 ? "warm" : value < -20 ? "hostile" : "cool"} toward us (${value.toFixed(0)})` };
+  },
+  at_war: (game, country) => {
+    const value = diplomacyApi.isAtWar(game, country || "USA") ? 1 : 0;
+    return { value, label: `${diplomacyApi.getCountryName(game, country || "USA")} is ${value ? "at war" : "at peace"}` };
+  },
+  independent: (game, country) => ({
+    value: diplomacyApi.getController(game, country) === country ? 1 : 0,
+    label: `${diplomacyApi.getCountryName(game, country)} is independent`,
+  }),
+  war_weariness: (game) => {
+    const value = militaryApi.getWarWeariness(game);
+    return { value, label: `War weariness is at ${(value * 100).toFixed(0)}%` };
+  },
+  intel: (game, country) => {
+    const value = intelApi.getKnowledge(game, country);
+    return { value, label: `Our spy network in ${country} is at ${(value * 100).toFixed(0)}%` };
+  },
   mode_dynamic: (game) => ({ value: clockApi.getMode(game) === "dynamic" ? 1 : 0, label: "Dynamic history" }),
   active: (game, moduleId) => ({ value: readSlice(game, moduleId) ? 1 : 0, label: `${moduleId} is running` }),
 };

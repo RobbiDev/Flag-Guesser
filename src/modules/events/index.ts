@@ -68,7 +68,7 @@ function describeBus(event: BusEvent): string {
 
 export const eventsModule: GameModule<EventsState> = {
   id: "events",
-  dependsOn: ["clock", "territory", "economy", "population", "policy", "executive", "congress", "departments"],
+  dependsOn: ["clock", "territory", "economy", "population", "policy", "executive", "congress", "departments", "diplomacy", "military", "intel"],
   initState: ({ scenario }) => initEventsState(z.object({ mainCity: z.record(z.string()) }).parse(scenario.data.events ?? { mainCity: {} }).mainCity),
   handleOrder: handleEventsOrder,
   tick: tickEvents,
