@@ -64,20 +64,19 @@ export function TopBar() {
           const shown = Math.abs(change) >= Math.max(0.05, Math.abs(base[s.id] ?? 0) * 0.002);
           const good = s.higherIsBetter ? change > 0 : change < 0;
           return (
-            <div key={s.id} className="stat" role="button" tabIndex={0}
+            <div key={s.id} className="stat" role="button" tabIndex={0} aria-label={`${s.label}: ${s.value}`}
               onMouseEnter={() => setHover(s.id)} onMouseLeave={() => setHover((h) => (h === s.id ? null : h))}
               onFocus={() => setHover(s.id)} onBlur={() => setHover(null)}
               onClick={() => s.panel && setOpenPanel(openPanel === s.panel ? null : s.panel)}>
-              <span className="sicw"><svg viewBox="0 0 16 16" aria-hidden="true" dangerouslySetInnerHTML={{ __html: FX_ICONS[s.icon] ?? FX_ICONS.law }} /></span>
+              <span className="sicw">
+                <svg viewBox="0 0 16 16" aria-hidden="true" dangerouslySetInnerHTML={{ __html: FX_ICONS[s.icon] ?? FX_ICONS.law }} />
+                {shown && (
+                  <i className={`strend ${good ? "up" : "down"}`} aria-label={change > 0 ? "rising" : "falling"}>
+                    <svg viewBox="0 0 10 10" aria-hidden="true"><path d={change > 0 ? "M5 1.5L9 7.5H1z" : "M5 8.5L9 2.5H1z"} /></svg>
+                  </i>
+                )}
+              </span>
               <div className="sval">
-                <span>
-                  {s.label}
-                  {shown && (
-                    <i className={`strend ${good ? "up" : "down"}`} aria-label={change > 0 ? "rising" : "falling"}>
-                      <svg viewBox="0 0 10 10" aria-hidden="true"><path d={change > 0 ? "M5 1.5L9 7.5H1z" : "M5 8.5L9 2.5H1z"} /></svg>
-                    </i>
-                  )}
-                </span>
                 <b>{s.value}</b>
               </div>
               {hover === s.id && <StatCard stat={s} change={change} shown={shown} good={good} />}
