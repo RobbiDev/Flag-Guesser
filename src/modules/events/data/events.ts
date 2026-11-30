@@ -1,0 +1,397 @@
+// every event in the first run. conditions read metrics (see metrics.ts),
+// effects are requests to other modules (see effects.ts).
+// historical events fire on their real date in historical mode. // verify dates
+
+import { eventSchema, type EventDef } from "./schema";
+
+const RAW: unknown[] = [
+  // ---------------- historical ----------------
+  {
+    id: "veterans_bonus", historical: true, important: true,
+    title: "The Bonus Comes Due", kicker: "Capitol Hill", headline: "CONGRESS MOVES TO PAY VETERANS THEIR BONUS NOW",
+    text: "Both houses want to pay the World War bonus nine years early. It's $1.7 billion the Treasury doesn't have, and the Legion is packing the galleries. Morgenthau is pale. The bill will land on your desk either way.",
+    trigger: { kind: "date", date: { year: 1936, month: 1, day: 20 }, dynamicChance: 0.7 },
+    options: [
+      { id: "let_it_come", label: "Let it come to my desk. I'll decide then.", effects: [{ kind: "bill", specialId: "veterans_bonus", days: 6, label: "Adjusted Compensation Payment Act" }] },
+      { id: "back_it", label: "Get in front of it. The boys earned it.", effects: [
+        { kind: "bill", specialId: "veterans_bonus", days: 6, label: "Adjusted Compensation Payment Act" },
+        { kind: "approval", group: "veterans", value: 4, scope: "nation", days: 120 },
+        { kind: "approval", group: "business_owners", value: -2, scope: "nation", days: 120 },
+      ] },
+    ],
+  },
+  {
+    id: "pittsburgh_flood", historical: true,
+    title: "St. Patrick's Day Flood", kicker: "Pittsburgh", headline: "RIVERS SWALLOW PITTSBURGH, THOUSANDS HOMELESS",
+    text: "The Allegheny and the Monongahela jumped their banks overnight. Downtown {city} is under twenty feet of water, the mills are dark and the power is out. The governor wants federal help, and he wants it yesterday.",
+    trigger: { kind: "date", date: { year: 1936, month: 3, day: 18 }, stateId: "PA", dynamicChance: 0.3 },
+    options: [
+      { id: "full_aid", label: "Send the Army engineers and the WPA. Whatever it takes.", effects: [
+        { kind: "money", value: -60 }, { kind: "approval", value: 6, days: 180 }, { kind: "capacity", good: "steel", value: -0.15, days: 30 },
+        { kind: "unemployment", value: -0.005, days: 120, label: "Flood rebuilding jobs" },
+      ] },
+      { id: "red_cross", label: "The Red Cross can handle it. Keep the budget tight.", effects: [
+        { kind: "approval", value: -6, days: 180 }, { kind: "capacity", good: "steel", value: -0.3, days: 60 }, { kind: "unemployment", value: 0.01, days: 60 },
+      ] },
+    ],
+  },
+  {
+    id: "rhineland", historical: true, important: true,
+    title: "Germany Marches Into the Rhineland", kicker: "Europe", headline: "HITLER'S TROOPS CROSS INTO THE RHINELAND",
+    text: "German soldiers marched into the demilitarized Rhineland this morning, tearing up Versailles and Locarno in one go. Paris is in uproar, London shrugs. Reporters want to know what Washington thinks.",
+    trigger: { kind: "date", date: { year: 1936, month: 3, day: 7 }, dynamicChance: 0.6 },
+    options: [
+      { id: "silence", label: "It's Europe's quarrel. No comment.", effects: [
+        { kind: "approval", group: "veterans", value: 1, scope: "nation", days: 90 }, { kind: "tension", value: 6 }, { kind: "opinion", country: "FRA", value: -5 },
+      ] },
+      { id: "condemn", label: "Condemn it. Treaties mean something.", effects: [
+        { kind: "opinion", country: "GER", value: -12 }, { kind: "opinion", country: "FRA", value: 8 }, { kind: "tension", value: 3 },
+        { kind: "approval", group: "youth", value: -1, scope: "nation", days: 60 },
+      ] },
+      { id: "ask_london", label: "Quietly ask London what it plans to do.", effects: [{ kind: "opinion", country: "GBR", value: 6 }, { kind: "tension", value: 5 }] },
+    ],
+  },
+  {
+    id: "byrns_dies", historical: true,
+    title: "Speaker Byrns Is Dead", kicker: "Capitol Hill", headline: "SPEAKER BYRNS DIES SUDDENLY",
+    text: "Joseph Byrns of Tennessee died of a heart attack in the middle of the session. Majority Leader Bankhead takes the gavel. The House is in mourning and your bills are on hold for a few days.",
+    trigger: { kind: "date", date: { year: 1936, month: 6, day: 4 }, dynamicChance: 0.2 },
+    options: [{ id: "condolences", label: "Send condolences and attend the service.", effects: [{ kind: "member_died", role: "Speaker of the House" }, { kind: "capital", value: 2 }] }],
+  },
+  {
+    id: "ethiopia_falls", historical: true, important: true,
+    title: "Italy Takes Ethiopia", kicker: "Africa", headline: "ADDIS ABABA FALLS, MUSSOLINI CLAIMS AN EMPIRE",
+    text: "Italian columns rolled into Addis Ababa. The Emperor has fled and Mussolini announced a new Roman Empire from his balcony. The League's sanctions never touched oil. Do we recognize the conquest?",
+    trigger: { kind: "date", date: { year: 1936, month: 5, day: 9 }, dynamicChance: 0.6 },
+    options: [
+      { id: "refuse", label: "We don't recognize conquests. Period.", effects: [{ kind: "opinion", country: "ITA", value: -12 }, { kind: "opinion", country: "GBR", value: 4 }, { kind: "emit", type: "diplomacy/annex", payload: { annexer: "ITA", target: "ETH" } }] },
+      { id: "business", label: "Keep trading. It's not our fight.", effects: [{ kind: "opinion", country: "ITA", value: 6 }, { kind: "tension", value: 3 }, { kind: "money", value: 20 }, { kind: "emit", type: "diplomacy/annex", payload: { annexer: "ITA", target: "ETH" } }] },
+    ],
+  },
+  {
+    id: "heat_wave", historical: true,
+    title: "The Great Heat Wave", kicker: "Weather", headline: "HEAT WAVE KILLS THOUSANDS, CROPS WITHER",
+    text: "Temperatures topped 110 across the Plains and the Midwest. People are sleeping in parks. Corn is cooking in the fields and the drought is getting worse.",
+    trigger: { kind: "date", date: { year: 1936, month: 7, day: 10 }, dynamicChance: 0.4 },
+    options: [
+      { id: "relief", label: "Ask Congress for drought relief.", effects: [{ kind: "bill", specialId: "dust_bowl_relief", days: 8, label: "Drought Relief Act" }, { kind: "capacity", good: "food", value: -0.12, scope: "nation", days: 90 }] },
+      { id: "wait", label: "It'll break. Ride it out.", effects: [{ kind: "capacity", good: "food", value: -0.18, scope: "nation", days: 120 }, { kind: "approval", group: "farmers", value: -5, scope: "nation", days: 150 }] },
+    ],
+  },
+  {
+    id: "spanish_civil_war", historical: true, important: true,
+    title: "Spain Explodes", kicker: "Europe", headline: "ARMY REVOLT PLUNGES SPAIN INTO CIVIL WAR",
+    text: "Generals rose against the Republic in Morocco and the revolt spread to the mainland. Madrid is arming the unions. Germany and Italy are already flying in help for the rebels. The Neutrality Act doesn't cover civil wars.",
+    trigger: { kind: "date", date: { year: 1936, month: 7, day: 18 }, dynamicChance: 0.5 },
+    options: [
+      { id: "moral_embargo", label: "A moral embargo: nobody ships arms to either side.", effects: [{ kind: "opinion", country: "GBR", value: 4 }, { kind: "tension", value: 6 }, { kind: "emit", type: "diplomacy/civil_war", payload: { country: "ESP" } }] },
+      { id: "sell_republic", label: "Sell to the elected government in Madrid.", effects: [
+        { kind: "opinion", country: "GER", value: -8 }, { kind: "opinion", country: "ITA", value: -8 }, { kind: "money", value: 30 },
+        { kind: "approval", group: "youth", value: 2, scope: "nation", days: 90 }, { kind: "approval", group: "middle_class", value: -2, scope: "nation", days: 90 },
+        { kind: "tension", value: 8 }, { kind: "emit", type: "diplomacy/civil_war", payload: { country: "ESP" } },
+      ] },
+      { id: "stay_out", label: "Say nothing and do nothing.", effects: [{ kind: "tension", value: 7 }, { kind: "emit", type: "diplomacy/civil_war", payload: { country: "ESP" } }] },
+    ],
+  },
+  {
+    id: "dern_dies", historical: true,
+    title: "Secretary Dern Is Dead", kicker: "The Cabinet", headline: "WAR SECRETARY DERN DIES IN OFFICE",
+    text: "George Dern died after a long illness. The War Department needs a new secretary, and the Senate will want a say in who it is.",
+    trigger: { kind: "date", date: { year: 1936, month: 8, day: 27 }, dynamicChance: 0.3 },
+    options: [{ id: "mourn", label: "Lower the flags. Find a replacement.", effects: [{ kind: "secretary_died", deptId: "war" }] }],
+  },
+  {
+    id: "buenos_aires", historical: true, important: true, scene: "summit",
+    title: "The Buenos Aires Conference", kicker: "Abroad", headline: "PRESIDENT SAILS FOR PEACE CONFERENCE IN BUENOS AIRES",
+    text: "The Inter-American Conference for the Maintenance of Peace opens in Buenos Aires. The Good Neighbor policy is on trial in front of every government in the hemisphere.",
+    trigger: { kind: "date", date: { year: 1936, month: 12, day: 1 }, dynamicChance: 0.6 },
+    options: [{ id: "auto", label: "Let Hull handle it.", effects: [{ kind: "opinion", country: "ARG", value: 4 }] }],
+  },
+
+  // ---------------- reacting to the sim ----------------
+  {
+    id: "election_won", important: true, scene: "election_night",
+    title: "Election Night", kicker: "Hyde Park", headline: "{leader} WINS. LANDSLIDE IN THE STATES",
+    text: "The returns are coming in by telegraph.",
+    trigger: { kind: "bus", eventType: "elections/held", match: { presidential: true, incumbentWon: true } },
+    options: [{ id: "auto", label: "Go to bed early.", effects: [{ kind: "capital", value: 10 }] }],
+  },
+  {
+    id: "election_lost", important: true,
+    title: "Defeat", kicker: "Election Night", headline: "VOTERS THROW OUT THE ADMINISTRATION",
+    text: "It's over. The states fell one after another, and the radio men are already calling the next president by name. You have until January 20. How do you want to go?",
+    trigger: { kind: "bus", eventType: "elections/held", match: { presidential: true, incumbentWon: false } },
+    options: [
+      { id: "concede", label: "Concede tonight, and mean it.", effects: [{ kind: "stability", value: 6 }, { kind: "approval", value: 4, scope: "nation", days: 90 }] },
+      { id: "contest", label: "Demand recounts in every close state.", effects: [{ kind: "stability", value: -10 }, { kind: "radicalism", value: 0.04, scope: "nation" }, { kind: "capital", value: -20 }] },
+    ],
+  },
+  {
+    id: "midterms",
+    title: "The Midterms", kicker: "Election Night", headline: "MIDTERM RESULTS RESHAPE CONGRESS",
+    text: "The voters have spoken on your first two years. The new Congress will be seated in January.",
+    trigger: { kind: "bus", eventType: "elections/held", match: { presidential: false } },
+    options: [{ id: "ok", label: "Count the seats.", effects: [] }],
+  },
+  {
+    id: "law_struck",
+    title: "Struck Down", kicker: "The Supreme Court", headline: "SUPREME COURT STRIKES DOWN {lawName}",
+    text: "In {name}, the Court struck down your {lawName} law, {votes} to {against}. The opinion says Washington has no business doing what the law does. Every reporter in town wants to know what you'll do about the Court.",
+    trigger: { kind: "bus", eventType: "courts/law_struck" },
+    options: [
+      { id: "accept", label: "We respect the Court. We'll write a better law.", effects: [{ kind: "stability", value: 2 }] },
+      { id: "fireside", label: "Take it to the people in a fireside chat.", effects: [
+        { kind: "capital", value: 8 }, { kind: "approval", group: "industrial_workers", value: 3, scope: "nation", days: 120 },
+        { kind: "approval", group: "business_owners", value: -3, scope: "nation", days: 120 },
+      ] },
+      { id: "horse_and_buggy", label: "Call it a horse-and-buggy ruling. Start planning.", effects: [{ kind: "capital", value: 12 }, { kind: "approval", group: "middle_class", value: -3, scope: "nation", days: 120 }] },
+    ],
+  },
+  {
+    id: "law_upheld",
+    title: "Upheld", kicker: "The Supreme Court", headline: "COURT UPHOLDS {lawName}",
+    text: "The Court ruled for the government in {name}, {votes} to {against}. Your lawyers are celebrating in the hallways.",
+    trigger: { kind: "bus", eventType: "courts/law_upheld" },
+    options: [{ id: "ok", label: "A good day.", effects: [{ kind: "capital", value: 5 }] }],
+  },
+  {
+    id: "resign_threat", scene: "cabinet_crisis",
+    title: "A Letter of Resignation", kicker: "The Cabinet", headline: "CABINET RIFT: {name} SAID TO BE ON THE WAY OUT",
+    text: "{name} wants a word. Alone.",
+    trigger: { kind: "bus", eventType: "departments/resign_threat" },
+    options: [{ id: "auto", label: "Have the chief of staff smooth it over.", effects: [] }],
+  },
+
+  // ---------------- generated by the sim ----------------
+  {
+    id: "sit_down_strike", scene: "sit_down_strike", important: true,
+    title: "Sit-Down at {company}", kicker: "Labor", headline: "WORKERS SEIZE {company} PLANT IN {city}",
+    text: "Workers at the {company} plant in {city} sat down at their machines and refused to leave.",
+    trigger: { kind: "condition", scope: "state", weekly: 0.04, cooldown: 600, conditions: [
+      { metric: "specialty:consumer_goods", op: ">=", value: 2 },
+      { metric: "radicalism:industrial_workers", op: ">", value: 0.11 },
+      { metric: "law:union_rights", op: ">=", value: 1 },
+    ] },
+    options: [{ id: "auto", label: "Let the governor handle it.", effects: [] }],
+  },
+  {
+    id: "steel_strike",
+    title: "Strike at {company}", kicker: "Labor", headline: "STEEL MEN WALK OUT IN {city}",
+    text: "{union} pulled forty thousand men off the line at {company}. The company has hired guards with shotguns and is talking about bringing in replacements by train. {senator} says it's your mess.",
+    trigger: { kind: "condition", scope: "state", weekly: 0.05, cooldown: 300, conditions: [
+      { metric: "specialty:steel", op: ">=", value: 1.5 },
+      { metric: "radicalism:industrial_workers", op: ">", value: 0.12 },
+      { metric: "unemployment", op: ">", value: 0.1 },
+    ] },
+    options: [
+      { id: "mediate", label: "Send Perkins's best mediator.", effects: [
+        { kind: "approval", group: "industrial_workers", value: 4, days: 120 }, { kind: "capacity", good: "steel", value: -0.1, days: 21 }, { kind: "radicalism", group: "industrial_workers", value: -0.03 },
+      ] },
+      { id: "guard", label: "Have the governor send in the National Guard.", effects: [
+        { kind: "approval", group: "industrial_workers", value: -8, days: 180 }, { kind: "approval", group: "business_owners", value: 4, days: 120 },
+        { kind: "radicalism", group: "industrial_workers", value: 0.06 },
+      ], next: { eventId: "march_on_capitol", days: 12 } },
+      { id: "stay_out", label: "Stay out of it. Let them settle.", effects: [{ kind: "capacity", good: "steel", value: -0.25, days: 45 }, { kind: "unemployment", value: 0.01, days: 45 }] },
+    ],
+  },
+  {
+    id: "march_on_capitol",
+    title: "March on {capital}", kicker: "Labor", headline: "STRIKERS MARCH ON {capital} AFTER GUARD CRACKDOWN",
+    text: "After the Guard broke the picket lines, ten thousand strikers and their families marched on {capital}. They want the troops gone and the company at the table. The governor is calling you every hour.",
+    trigger: { kind: "chain" },
+    options: [
+      { id: "deal", label: "Broker a deal: troops out, talks in.", effects: [{ kind: "approval", group: "industrial_workers", value: 6, days: 180 }, { kind: "approval", group: "business_owners", value: -3, days: 120 }, { kind: "capital", value: -5 }] },
+      { id: "crackdown", label: "Order the march broken up.", effects: [{ kind: "radicalism", group: "industrial_workers", value: 0.08 }, { kind: "approval", value: -6, days: 240 }, { kind: "crime", value: 0.03 }] },
+      { id: "labor_law", label: "Promise a federal labor law. A real one.", effects: [{ kind: "approval", group: "industrial_workers", value: 4, scope: "nation", days: 180 }, { kind: "bill", specialId: "relief_appropriation", days: 10, label: "Emergency Relief Appropriation" }] },
+    ],
+  },
+  {
+    id: "mine_strike",
+    title: "The Mines Go Quiet", kicker: "Labor", headline: "COAL MINERS STRIKE ACROSS {state}",
+    text: "{union} called out every pit in {state}. The operators say they'll starve them out. Steel mills and railroads have about three weeks of coal.",
+    trigger: { kind: "condition", scope: "state", weekly: 0.04, cooldown: 300, conditions: [
+      { metric: "specialty:coal", op: ">=", value: 2 },
+      { metric: "group_approval:industrial_workers", op: "<", value: 56 },
+    ] },
+    options: [
+      { id: "mediate", label: "Lean on both sides until they settle.", effects: [{ kind: "capital", value: -4 }, { kind: "capacity", good: "coal", value: -0.1, days: 21 }] },
+      { id: "side_miners", label: "Back the miners publicly.", effects: [{ kind: "approval", group: "industrial_workers", value: 5, days: 150 }, { kind: "approval", group: "business_owners", value: -5, days: 150 }, { kind: "capacity", good: "coal", value: -0.2, days: 30 }] },
+      { id: "wait", label: "Wait them out.", effects: [{ kind: "capacity", good: "coal", value: -0.4, days: 50 }, { kind: "radicalism", group: "industrial_workers", value: 0.04 }] },
+    ],
+  },
+  {
+    id: "bank_run",
+    title: "Run on the Banks", kicker: "Finance", headline: "DEPOSITORS MOB BANKS AS PANIC SPREADS",
+    text: "Lines are around the block at banks in three cities. Somebody said the FDIC can't cover it, and now everybody believes it.",
+    trigger: { kind: "condition", scope: "nation", weekly: 0.05, cooldown: 365, conditions: [
+      { metric: "law:banking", op: "==", value: 0 },
+      { metric: "slump", op: ">", value: 0.05 },
+    ] },
+    options: [
+      { id: "holiday", label: "Declare a bank holiday and go on the radio.", effects: [{ kind: "slump", value: 0.01 }, { kind: "capital", value: -6 }, { kind: "stability", value: 4 }] },
+      { id: "regulate", label: "Bring back Glass-Steagall. Tonight.", effects: [{ kind: "law", lawId: "banking", level: "strict" }, { kind: "approval", group: "business_owners", value: -3, scope: "nation", days: 90 }] },
+      { id: "let_fail", label: "Let the weak banks fail.", effects: [{ kind: "slump", value: 0.04 }, { kind: "approval", value: -5, scope: "nation", days: 180 }] },
+    ],
+  },
+  {
+    id: "flood",
+    title: "Floodwaters in {state}", kicker: "Disaster", headline: "FLOOD DROWNS TOWNS ALONG THE RIVER IN {state}",
+    text: "Days of rain sent the river over the levees. Farms and half of {city} are under water. People are on rooftops waving sheets at the airplanes.",
+    trigger: { kind: "condition", scope: "state", weekly: 0.004, cooldown: 365, months: [3, 4, 5, 6], conditions: [
+      { metric: "in:OH,KY,IN,IL,MO,AR,TN,MS,LA,PA,WV", op: "==", value: 1 },
+    ] },
+    options: [
+      { id: "aid", label: "Federal aid, engineers and the CCC.", effects: [{ kind: "money", value: -40 }, { kind: "approval", value: 5, days: 180 }, { kind: "infrastructure", key: "roads", value: 0.01 }] },
+      { id: "loans", label: "Disaster loans, nothing more.", effects: [{ kind: "money", value: -10 }, { kind: "approval", value: -3, days: 120 }] },
+    ],
+  },
+  {
+    id: "hurricane",
+    title: "Hurricane Hits {state}", kicker: "Disaster", headline: "HURRICANE TEARS INTO {state} COAST",
+    text: "The storm came ashore near {city} with winds over a hundred miles an hour. The rail line is gone, the docks are gone, and the death toll keeps climbing.",
+    trigger: { kind: "condition", scope: "state", weekly: 0.008, cooldown: 365, months: [8, 9, 10], conditions: [
+      { metric: "in:FL,LA,TX,NC,SC,GA,AL,MS,VA,NY,MA,RI,CT", op: "==", value: 1 },
+    ] },
+    options: [
+      { id: "rebuild", label: "Rebuild it better, with federal money.", effects: [{ kind: "money", value: -50 }, { kind: "approval", value: 6, days: 180 }, { kind: "unemployment", value: -0.004, days: 150 }] },
+      { id: "basic", label: "Food, tents and medicine. That's all we can spare.", effects: [{ kind: "money", value: -10 }, { kind: "approval", value: -2, days: 120 }, { kind: "capacity", good: "food", value: -0.1, days: 60 }] },
+    ],
+  },
+  {
+    id: "dust_storm", scene: "dust_bowl",
+    title: "Black Blizzard", kicker: "The Plains", headline: "DUST STORM BURIES {state} FARMS",
+    text: "The sky went black at noon.",
+    trigger: { kind: "condition", scope: "state", weekly: 0.025, cooldown: 300, months: [3, 4, 5, 6], conditions: [
+      { metric: "in:KS,OK,TX,CO,NE,NM", op: "==", value: 1 },
+      { metric: "bonus:dust_resilience", op: "<", value: 0.6 },
+    ] },
+    options: [{ id: "auto", label: "Let the Agriculture Department handle it.", effects: [{ kind: "approval", group: "farmers", value: -3, days: 120 }] }],
+  },
+  {
+    id: "scandal",
+    title: "Scandal at the Department", kicker: "The Press", headline: "GRAFT INQUIRY HITS THE ADMINISTRATION",
+    text: "A reporter has the books. Contracts went to friends, a few jobs went to cousins, and somebody bought a very nice car. It's going on the front page tomorrow unless you get ahead of it.",
+    trigger: { kind: "condition", scope: "nation", weekly: 0.04, cooldown: 200, conditions: [
+      { metric: "max_dept_corruption", op: ">", value: 0.2 },
+    ] },
+    options: [
+      { id: "clean", label: "Fire everyone involved. Call in the FBI.", effects: [{ kind: "capital", value: -6 }, { kind: "approval", group: "middle_class", value: 2, scope: "nation", days: 90 }, { kind: "emit", type: "departments/adjust", payload: { deptId: "post_office", corruption: -0.15, morale: -0.1 } }] },
+      { id: "bury", label: "Call the publisher. Make it go away.", effects: [{ kind: "capital", value: -3 }, { kind: "approval", value: -2, scope: "nation", days: 60 }] },
+      { id: "shrug", label: "Every administration has a few bad apples.", effects: [{ kind: "approval", value: -5, scope: "nation", days: 150 }] },
+    ],
+  },
+  {
+    id: "mob_violence",
+    title: "Gang War in {city}", kicker: "Crime", headline: "MACHINE GUNS IN THE STREETS OF {city}",
+    text: "Two outfits are fighting over the numbers racket in {city}. Six dead this week, including a newsboy. The local police are on the take and everybody knows it.",
+    trigger: { kind: "condition", scope: "state", weekly: 0.03, cooldown: 240, conditions: [
+      { metric: "crime", op: ">", value: 0.33 },
+      { metric: "urban", op: ">", value: 0.55 },
+    ] },
+    options: [
+      { id: "gmen", label: "Send in the G-men.", effects: [{ kind: "money", value: -5 }, { kind: "crime", value: -0.05 }, { kind: "approval", group: "middle_class", value: 3, days: 120 }] },
+      { id: "local", label: "It's a local police matter.", effects: [{ kind: "crime", value: 0.03 }, { kind: "approval", value: -2, days: 90 }] },
+    ],
+  },
+  {
+    id: "senator_flips",
+    title: "{senator} Breaks Ranks", kicker: "Capitol Hill", headline: "{senator} TURNS ON THE WHITE HOUSE",
+    text: "{senator} gave a speech on the floor calling the New Deal a road to ruin. The cloakroom says it's about a federal judgeship that went to someone else.",
+    trigger: { kind: "condition", scope: "state", weekly: 0.004, cooldown: 500, conditions: [
+      { metric: "senate_loyalty", op: "<", value: 0.25 },
+    ] },
+    options: [
+      { id: "court", label: "Invite them to dinner. Mend fences.", effects: [{ kind: "capital", value: -5 }] },
+      { id: "purge", label: "Back a primary challenger.", effects: [{ kind: "capital", value: 3 }, { kind: "approval", value: -2, days: 120 }] },
+    ],
+  },
+  {
+    id: "spy_caught",
+    title: "A Spy at the Navy Yard", kicker: "Counterintelligence", headline: "FBI NABS SPY WITH NAVY BLUEPRINTS",
+    text: "Agents arrested a draftsman at the navy yard carrying photographs of new destroyer plans. He says a man from the German consulate paid him in cash.",
+    trigger: { kind: "condition", scope: "nation", weekly: 0.012, cooldown: 240, conditions: [{ metric: "year", op: ">=", value: 1936 }] },
+    options: [
+      { id: "public", label: "Make it public. Expel the consul.", effects: [{ kind: "opinion", country: "GER", value: -10 }, { kind: "approval", group: "veterans", value: 3, scope: "nation", days: 90 }, { kind: "tension", value: 2 }] },
+      { id: "quiet", label: "Keep it quiet and feed them false plans.", effects: [{ kind: "emit", type: "intel/feed_disinformation", payload: { country: "GER" } }] },
+    ],
+  },
+  {
+    id: "factory_closing",
+    title: "{company} Closes Its Doors", kicker: "Business", headline: "{company} SHUTS {city} PLANT, 3,000 OUT",
+    text: "{company} put a notice on the gate: closed until further notice. Three thousand people in {city} found out on their way to work.",
+    trigger: { kind: "condition", scope: "state", weekly: 0.02, cooldown: 300, conditions: [
+      { metric: "unemployment", op: ">", value: 0.19 },
+      { metric: "urban", op: ">", value: 0.45 },
+    ] },
+    options: [
+      { id: "rfc_loan", label: "An RFC loan to keep it open.", effects: [{ kind: "money", value: -15 }, { kind: "approval", group: "industrial_workers", value: 3, days: 120 }] },
+      { id: "wpa", label: "Put the workers on WPA projects.", effects: [{ kind: "money", value: -8 }, { kind: "unemployment", value: 0.002, days: 120 }] },
+      { id: "nothing", label: "Businesses fail. That's the market.", effects: [{ kind: "unemployment", value: 0.008, days: 180 }, { kind: "approval", group: "industrial_workers", value: -4, days: 150 }] },
+    ],
+  },
+  {
+    id: "city_riot",
+    title: "Riot in {city}", kicker: "Unrest", headline: "RELIEF RIOT IN {city}: STORES LOOTED",
+    text: "A relief office in {city} ran out of money at noon. By three the windows were smashed and by dark the police were firing tear gas down Main Street.",
+    trigger: { kind: "condition", scope: "state", weekly: 0.03, cooldown: 240, conditions: [
+      { metric: "radicalism:unemployed", op: ">", value: 0.2 },
+      { metric: "urban", op: ">", value: 0.55 },
+    ] },
+    options: [
+      { id: "relief", label: "Rush relief money in tonight.", effects: [{ kind: "money", value: -20 }, { kind: "radicalism", group: "unemployed", value: -0.04 }] },
+      { id: "order", label: "Restore order first. Questions later.", effects: [{ kind: "crime", value: -0.02 }, { kind: "radicalism", group: "unemployed", value: 0.05 }, { kind: "approval", group: "middle_class", value: 2, days: 90 }] },
+    ],
+  },
+  {
+    id: "pension_clubs",
+    title: "The Pension Clubs", kicker: "Politics", headline: "OLD-AGE CLUBS DEMAND $200 A MONTH FOR EVERYONE OVER 60",
+    text: "Pension clubs have signed up millions of old folks behind a plan to pay everyone over sixty two hundred dollars a month. It can't be paid for. They don't care, and they vote.",
+    trigger: { kind: "condition", scope: "nation", weekly: 0.03, cooldown: 365, conditions: [
+      { metric: "group_approval:retirees", op: "<", value: 56 },
+    ] },
+    options: [
+      { id: "expand_ss", label: "Promise to expand Social Security.", effects: [{ kind: "approval", group: "retirees", value: 5, scope: "nation", days: 240 }, { kind: "capital", value: -4 }] },
+      { id: "mock", label: "Call it the crackpot scheme it is.", effects: [{ kind: "approval", group: "retirees", value: -5, scope: "nation", days: 240 }, { kind: "approval", group: "business_owners", value: 2, scope: "nation", days: 120 }] },
+    ],
+  },
+  {
+    id: "farm_foreclosure",
+    title: "Penny Auction in {state}", kicker: "The Farm Belt", headline: "FARMERS BLOCK FORECLOSURE SALE WITH PITCHFORKS",
+    text: "A bank tried to auction a farm outside {city}. Two hundred neighbors showed up, bid a penny for everything, and handed it back to the family. The sheriff got a rope shown to him and left.",
+    trigger: { kind: "condition", scope: "state", weekly: 0.02, cooldown: 300, conditions: [
+      { metric: "group_approval:farmers", op: "<", value: 48 },
+      { metric: "urban", op: "<", value: 0.45 },
+    ] },
+    options: [
+      { id: "moratorium", label: "Push a foreclosure moratorium.", effects: [{ kind: "approval", group: "farmers", value: 5, days: 180 }, { kind: "approval", group: "business_owners", value: -3, scope: "nation", days: 120 }] },
+      { id: "law", label: "The law is the law.", effects: [{ kind: "radicalism", group: "farmers", value: 0.05 }] },
+    ],
+  },
+  {
+    id: "radio_priest",
+    title: "The Radio Priest", kicker: "The Airwaves", headline: "RADIO PRIEST CALLS THE NEW DEAL A BETRAYAL",
+    text: "Father {person} has thirty million listeners every Sunday, and this week he called you a liar and a tool of the bankers. His new party is printing buttons.",
+    trigger: { kind: "condition", scope: "nation", weekly: 0.03, cooldown: 365, conditions: [
+      { metric: "radicalism:industrial_workers", op: ">", value: 0.11 },
+      { metric: "approval", op: "<", value: 60 },
+    ] },
+    options: [
+      { id: "ignore", label: "Ignore him. It gives him oxygen.", effects: [{ kind: "approval", group: "industrial_workers", value: -2, scope: "nation", days: 120 }] },
+      { id: "bishop", label: "Have a word with his bishop.", effects: [{ kind: "capital", value: -4 }, { kind: "radicalism", group: "industrial_workers", value: -0.02, scope: "nation" }] },
+      { id: "fcc", label: "Have the FCC look at his license.", effects: [{ kind: "radicalism", group: "industrial_workers", value: -0.03, scope: "nation" }, { kind: "approval", group: "middle_class", value: -3, scope: "nation", days: 120 }] },
+    ],
+  },
+  {
+    id: "budget_warning",
+    title: "Morgenthau's Warning", kicker: "The Treasury", headline: "TREASURY WARNS DEFICIT IS OUT OF HAND",
+    text: "The Secretary of the Treasury came in with a stack of charts and a sour face. The debt is climbing past anything since the war, and the bond market is starting to grumble.",
+    trigger: { kind: "condition", scope: "nation", weekly: 0.05, cooldown: 365, conditions: [{ metric: "debt_ratio", op: ">", value: 0.48 }] },
+    options: [
+      { id: "cut", label: "Start cutting. Balance the budget by next year.", effects: [{ kind: "approval", group: "business_owners", value: 4, scope: "nation", days: 180 }, { kind: "slump", value: 0.02 }] },
+      { id: "spend", label: "We'll worry about the debt when people are working.", effects: [{ kind: "approval", group: "business_owners", value: -3, scope: "nation", days: 120 }] },
+    ],
+  },
+];
+
+export const EVENTS: EventDef[] = RAW.map((raw) => eventSchema.parse(raw));
+export const EVENTS_BY_ID: Record<string, EventDef> = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

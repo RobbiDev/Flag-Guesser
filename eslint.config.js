@@ -15,7 +15,7 @@ const noDeepModuleImports = {
           message: "import other modules only through src/modules/<name>/index.ts (or its ui/ entry for panels)",
         },
         {
-          regex: "^\\.\\./(\\.\\./)*[a-z0-9_-]+/(state|orders|tick|api|events|data|ui)(/.*)?$",
+          regex: "^\\.\\./(\\.\\./)*(?!modules/)[a-z0-9_-]+/(state|orders|tick|api|events|data|ui|model)(/.*)?$",
           message: "import other modules only through their index.ts",
         },
       ],

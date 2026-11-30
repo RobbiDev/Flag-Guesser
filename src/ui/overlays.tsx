@@ -2,5 +2,7 @@
 // newspaper, the city view, the dev menu. modules add theirs here.
 
 import type { ComponentType } from "react";
+import { EventOverlay } from "../modules/events/ui";
+import { NewsTicker, NewspaperOverlay } from "../modules/news/ui";
 
-export const overlays: ComponentType[] = [];
+export const overlays: ComponentType[] = [NewsTicker, NewspaperOverlay, EventOverlay];

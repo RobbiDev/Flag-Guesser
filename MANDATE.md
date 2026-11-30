@@ -42,10 +42,10 @@ This file is the single source of truth for the game. It is a living document, u
 
 ## 1. Status
 
-- **Current layer:** 4 (events, scenes and the why button)
+- **Current layer:** 5 (the world and diplomacy)
 - **Last updated:** 2026-11-30
-- **Playable right now:** cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
-- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population, characters, executive, departments, congress, courts, elections. layer 3 done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
+- **Playable right now:** 33 events (historical ones on their real dates, generated ones from the sim's numbers) with a why chain on each, 5 playable scenes (sit-down strike, election night, cabinet crisis, the Buenos Aires summit, a dust bowl farm), news ticker and a daily front page, an event log, plus: cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
+- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population, characters, executive, departments, congress, courts, elections, events, news. layers 1 to 4 done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
 
 ---
 
@@ -108,17 +108,19 @@ you start Jan 1, 1936 as FDR. unemployment is high, the New Deal is under fire f
 
 #### layer 4: events, scenes and the why button
 
-- [ ] event engine: each event = conditions + weight + options with effects, all data. events fill in names and places from state (the real state, city, union, senator)
-- [ ] event chains (one event can queue follow-ups)
-- [ ] **why did this happen?** button on every event: shows the cause chain (e.g. steel price drop -> pittsburgh layoffs -> union radicalism up -> strike)
-- [ ] event scenes: 2d illustrated panel with characters (silhouette portraits for now), dialogue, 2 to 4 choices per beat, 3 to 5 beats. option to auto-resolve (slightly worse average outcome)
-- [ ] ~30 events total, 5 of them scenes:
+- [x] event engine: each event = conditions + weight + options with effects, all data. events fill in names and places from state (the real state, city, union, senator)
+- [x] event chains (one event can queue follow-ups)
+- [x] **why did this happen?** button on every event: shows the cause chain (e.g. steel price drop -> pittsburgh layoffs -> union radicalism up -> strike)
+- [x] event scenes: 2d illustrated panel with characters (silhouette portraits for now), dialogue, 2 to 4 choices per beat, 3 to 5 beats. option to auto-resolve (slightly worse average outcome)
+- [x] ~30 events total, 5 of them scenes:
   - scenes: a sit-down strike at a car plant, election night 1936, a cabinet member threatening to resign, a summit abroad, a dust bowl farm crisis
   - historical (fire on schedule in historical mode, conditionally in dynamic): rhineland remilitarized (mar 1936), italy takes ethiopia (may 1936), spanish civil war (jul 1936), the 1936 election, court challenges to new deal laws, war secretary dern dies in office (aug 1936)
   - generated: strikes, bank runs, floods, hurricanes, dust storms, scandals, mob violence, a senator flipping, a spy caught, a factory closing, a city riot
-- [ ] news ticker + daily newspaper front page reacting to what happened
+- [x] news ticker + daily newspaper front page reacting to what happened
 
-- [ ] **done when:** events fire from real causes, the why button works on all of them, and at least one scene plays start to finish.
+- [x] **done when:** events fire from real causes, the why button works on all of them, and at least one scene plays start to finish.
+- [ ] more scene types from the design: disaster response, protest, battle or siege (siege comes with layer 9)
+- [ ] scene art: real illustrations instead of silhouettes
 
 #### layer 5: the world and diplomacy
 
@@ -1045,6 +1047,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-11-30: layer 4 events built: event engine with metrics and why chains, 33 events, 5 scenes, news ticker and newspaper, event log
 - 2026-11-30: layer 3 government built: executive, departments, congress, courts, elections, with cabinet, congress (whip count), court and elections panels
 - 2026-11-30: layer 2 inner us built: territory, policy (15 laws), economy (12 goods, supply flow, budget), population (8 groups per state), with panels and map modes
 - 2026-11-30: layer 1 skeleton built: core engine, clock module template, pixi world map, top bar, save/load/export/import, determinism and module removal tests
@@ -1097,6 +1100,17 @@ Calls Claude Code made on its own, each with a one line reason.
 - the 1936 republican nominee is generated, not alf landon (real leaders only on day one)
 - losing a presidential election hands the presidency to a generated opponent on jan 20; you keep playing the country
 - political capital per month = 6 + (approval - 50) / 2.5 + (stability - 60) / 10, capped at 250 total
+- event conditions read named metrics (metrics.ts), e.g. "radicalism:industrial_workers" or "in:FL,LA,TX"; other modules can register more through extraMetrics
+- event effects are data translated into bus requests (effects.ts); string payload values can use {vars}
+- the why chain = the top two modifiers behind the first explainable condition, then each condition as read, then the event itself; bus-triggered events carry the bus event's causes
+- condition events roll weekly per state; each has a per-state cooldown and a global cooldown of a quarter of that, so one event can't sweep the map
+- historical date events fire on the day in historical mode; in dynamic mode they need their conditions plus a dynamicChance roll
+- scenes are scored: every choice adds points, the total picks the outcome; auto-resolve walks the average path and subtracts 1
+- unanswered events resolve themselves after 30 days (first option, or auto-resolve for scenes)
+- the 1936 republican nominee and the radio priest are generated names; real unions (UAW, SWOC, UMW) are named as organizations
+- news headlines come from bus events plus a monthly poll and jobs report; the front page is the biggest stories of the last week
+- -0 vs 0: tests compare saves as json text, since that is what a save is
+- bus event payloads drop undefined fields in the engine so pending events stay plain json
 
 ### Questions for Robby
 

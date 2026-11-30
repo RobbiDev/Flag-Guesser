@@ -12,6 +12,8 @@ import { departmentsModule } from "./departments";
 import { congressModule } from "./congress";
 import { courtsModule } from "./courts";
 import { electionsModule } from "./elections";
+import { eventsModule } from "./events";
+import { newsModule } from "./news";
 
 export const allModules: AnyModule[] = [
   clockModule,
@@ -25,6 +27,8 @@ export const allModules: AnyModule[] = [
   congressModule,
   courtsModule,
   electionsModule,
+  eventsModule,
+  newsModule,
 ];
 
 export const registry = createRegistry(allModules);

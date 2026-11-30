@@ -8,6 +8,7 @@ import { economyApi } from "../modules/economy";
 import { populationApi } from "../modules/population";
 import { territoryApi } from "../modules/territory";
 import { electionsApi } from "../modules/elections";
+import { eventsApi } from "../modules/events";
 
 export interface MapMode {
   id: string;
@@ -102,4 +103,11 @@ function dimmed(): number {
 }
 
 // things drawn on top of the map (cities, bases, armies)
-export const markerSources: Array<(game: GameState) => MapMarker[]> = [];
+export const markerSources: Array<(game: GameState) => MapMarker[]> = [
+  // pulsing rings where something needs you
+  (game) =>
+    eventsApi.getPending(game).flatMap((e) => {
+      const s = e.stateId ? territoryApi.getState(game, e.stateId) : undefined;
+      return s ? [{ id: `event:${e.id}`, kind: "event" as const, lon: s.centroid[0], lat: s.centroid[1], size: 12, color: 0xe8b04a, label: "Event" }] : [];
+    }),
+];

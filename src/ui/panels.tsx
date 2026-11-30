@@ -11,6 +11,7 @@ import { CabinetPanel } from "../modules/executive/ui";
 import { CongressPanel, StateDelegationSection } from "../modules/congress/ui";
 import { CourtPanel } from "../modules/courts/ui";
 import { ElectionsPanel, StateElectionSection } from "../modules/elections/ui";
+import { EventLogPanel } from "../modules/events/ui";
 
 export interface PanelDef {
   id: string;
@@ -36,6 +37,7 @@ export const panels: PanelDef[] = [
   { id: "economy", label: "Budget", title: "Economy and budget", component: EconomyPanel },
   { id: "laws", label: "Laws", title: "Laws", component: LawsPanel },
   { id: "people", label: "People", title: "The people", component: PeoplePanel },
+  { id: "events", label: "Events", title: "What happened", component: EventLogPanel },
 ];
 
 // sections shown in the right dock when a us state is selected
