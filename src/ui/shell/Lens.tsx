@@ -1,9 +1,11 @@
-// the map lenses, bottom right: the mode's name and legend, a button per mode, and the map tools
+// the map lenses, bottom right: the mode's name and legend, an icon per mode, and the map tools.
+// names and keys live in the tooltips, so the panel stays small.
 
 import { useState } from "react";
 import { populationApi } from "../../modules/population";
 import { useGameStore } from "../store";
 import { mapModes } from "../registry";
+import { Icon, type IconName } from "../kit";
 import { currentMode, mapHandle } from "./MapStage";
 
 export function Lens() {
@@ -16,36 +18,43 @@ export function Lens() {
   const mode = currentMode(mapMode);
   const legend = mode.legend({ game, group: mapGroup });
   const map = () => mapHandle.map;
+  const tool = (icon: IconName, name: string, onClick: () => void, pressed?: boolean) => (
+    <button className="ltool" data-name={name} aria-label={name} aria-pressed={pressed} onClick={onClick}><Icon name={icon} /></button>
+  );
   return (
     <section id="lens" className="steel" aria-label="Map lenses">
-      <div className="head"><b>{mode.name}</b><small>keys 1 to 0, Q W E</small></div>
-      <div>
+      <div className="lhead">
+        <b>{mode.name}</b>
+        <span className="lkey">{mode.key}</span>
+        <div className="ltools">
+          {tool("thome", "Back to the US", () => map()?.home())}
+          {tool("tminus", "Zoom out  -", () => map()?.zoomBy(1 / 1.6))}
+          {tool("tplus", "Zoom in  =", () => map()?.zoomBy(1.6))}
+          {tool("tscan", "Province ID map  I", () => { const m = map(); if (m) { m.showIds = !m.showIds; setIds(m.showIds); m.schedule(); } }, ids)}
+        </div>
+      </div>
+      <div className="llegend">
         {legend.groupPicker && (
-          <label className="grp">Group
-            <select value={mapGroup} onChange={(e) => setMapGroup(e.target.value)}>
-              {populationApi.groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
-            </select>
-          </label>
+          <select aria-label="Group" value={mapGroup} onChange={(e) => setMapGroup(e.target.value)}>
+            {populationApi.groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+          </select>
         )}
-        {legend.swatches?.map(([name, color]) => <div key={name} className="sw"><i style={{ background: color }} />{name}</div>)}
+        {legend.swatches && <div className="lswatches">{legend.swatches.map(([name, color]) => <span key={name}><i style={{ background: color }} />{name}</span>)}</div>}
         {legend.bar && (
-          <>
-            <div className="lbar" style={{ background: `linear-gradient(90deg,${Array.from({ length: 9 }, (_, i) => legend.bar!.scale(i / 8)).join(",")})` }} />
-            <div className="ends"><span>{legend.bar.lo}</span><span>{legend.bar.hi}</span></div>
-          </>
+          <div className="lscale">
+            <span>{legend.bar.lo}</span>
+            <i style={{ background: `linear-gradient(90deg,${Array.from({ length: 9 }, (_, i) => legend.bar!.scale(i / 8)).join(",")})` }} />
+            <span>{legend.bar.hi}</span>
+          </div>
         )}
-        {legend.note && <p className="note">{legend.note}</p>}
+        {legend.note && <p className="lnote">{legend.note}</p>}
       </div>
-      <div id="modes">
+      <div className="lmodes">
         {mapModes.map((m) => (
-          <button key={m.id} aria-pressed={m.id === mode.id} title={`${m.name} (${m.key})`} onClick={() => setMapMode(m.id)}>{m.short}</button>
+          <button key={m.id} data-name={`${m.name}  ${m.key}`} aria-label={`${m.name} (${m.key})`} aria-pressed={m.id === mode.id} onClick={() => setMapMode(m.id)}>
+            <Icon name={m.icon} />
+          </button>
         ))}
-      </div>
-      <div className="tools">
-        <button aria-pressed={ids} title="Show the hidden province ID map (I)" onClick={() => { const m = map(); if (m) { m.showIds = !m.showIds; setIds(m.showIds); m.schedule(); } }}>ID map</button>
-        <button title="Back to the US" onClick={() => map()?.home()}>US</button>
-        <button title="Zoom out (-)" onClick={() => map()?.zoomBy(1 / 1.6)}>−</button>
-        <button title="Zoom in (=)" onClick={() => map()?.zoomBy(1.6)}>+</button>
       </div>
     </section>
   );

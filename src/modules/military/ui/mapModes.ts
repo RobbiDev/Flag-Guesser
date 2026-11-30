@@ -6,7 +6,7 @@ import { hash } from "../../../render/geo";
 import { militaryApi } from "../index";
 
 export const armyMode: MapModeDef = {
-  key: "8", id: "military", name: "Military", short: "Army",
+  key: "8", id: "military", name: "Military", short: "Army", icon: "mcastle",
   county: (_ctx, c) => shade("#3c424b", (hash(c.index, 2, 5) - 0.5) * 0.12),
   country: () => DIM_LAND,
   legend: () => ({ swatches: [["Army base", "#d8c27a"], ["Air base", "#7ab8d8"], ["Naval base", "#d88a7a"]], note: "Training camps show as army bases." }),

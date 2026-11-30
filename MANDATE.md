@@ -246,7 +246,7 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] news wire under the top bar; click it for the news view
 - [x] left slot (nation view, cabinet, congress, court) and the 11-icon rail with tooltips and badges; one panel at a time, esc closes
 - [x] dispatch slips: events waiting (urgent ones in red), orders you just gave, the chief of staff, the big stories, the welcome note
-- [x] map lenses bottom right: mode name, legend (with a group picker for Support), mode buttons, ID map, US and zoom buttons
+- [x] map lenses bottom right: mode name and key, a one-line legend (with a group picker for Support), an icon per mode (name and key on hover), and icon tools for US, zoom and the ID map
 - [x] field cards pinned to the place you clicked, with module-supplied headers, meters and up to 6 actions
 - [x] the file folder at the bottom: state files (9 tabs), city files, foreign files (2 tabs), events
 - [x] events: halftone scene banner, story, quoted official with a portrait, why chain boxes, numbered choices with effect chips, keys 1 to 9, map flies to the place
@@ -1016,7 +1016,7 @@ Every country is a **data file** listing its regions, population groups, industr
 - **Look:** muted country colors, paper grain over everything at 22% overlay, a faint graticule, county lines after one zoom step, thin state lines (rebuilt from county owners whenever states merge or split), a thick dark national border with a light core, and a vignette. Switching modes cross-fades.
 - **Camera:** Miller projection. The world draws once per copy that touches the screen, so it wraps east to west; up and down stop at 84 N and 62 S. Zoom runs from 0.5 to 1400 with the wheel, pinch, double click, the - and = keys (+ too, toward the cursor when it's over the map) and the lens buttons.
 - **Labels:** country names in Archivo 800, dark with a thin light edge. Each one is placed automatically on the longest near-level line inside the country (a distance field) and curved gently along its middle; Canada, Mexico, Greenland, the Soviet Union, Brazil, China, Australia, Argentina, Chile, Norway, Japan and the Dutch East Indies use hand-placed lines (labelPins). The US name fades out after one zoom step while state names fade in at each state's deepest point; city names show up close.
-- **Map modes:** Borders, States, Cities, Unrest, Support (pick a group), Jobs, Infrastructure, Army, Crime and police, Votes, Diplomacy, Intel and Terrain, on keys 1 to 0, Q, W and E (number keys pick choices while an event is open). Each one lives in its module's `ui/mapModes.ts` and gives a color per state (counties wobble a little around it) or per county, a color per country, a legend, optional icons (bases, perimeters, rail lines, city circles) and the hover line. Adding a mode never touches the renderer.
+- **Map modes:** Borders, States, Cities, Unrest, Support (pick a group), Jobs, Infrastructure, Army, Crime and police, Votes, Diplomacy, Intel and Terrain, on keys 1 to 0, Q, W and E (number keys pick choices while an event is open). Each one lives in its module's `ui/mapModes.ts` and gives its lens icon, a color per state (counties wobble a little around it) or per county, a color per country, a legend, optional icons (bases, perimeters, rail lines, city circles) and the hover line. Adding a mode never touches the renderer.
 
 ### The UI
 
@@ -1135,6 +1135,8 @@ Nothing open right now.
 ## 5. Changelog
 
 Newest first. One line per change: date, what changed, why.
+
+- 2026-11-30: the map lens is a compact icon panel: an icon per mode with the name and key on hover, icon tools in the header, a one-line legend (Robby asked)
 
 - 2026-11-30: unemployment on the top bar is a person searching for work instead of a struck-out briefcase (Robby asked)
 

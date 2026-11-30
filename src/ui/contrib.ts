@@ -73,6 +73,7 @@ export interface MapModeDef {
   id: string;
   name: string;
   short: string;
+  icon: IconName; // the lens button
   world?: boolean;
   showCities?: boolean;
   // a color per state (counties inherit it with a little wobble) or per county

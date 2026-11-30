@@ -221,3 +221,28 @@
 #top .stat{flex:0 0 auto;padding:0 8px;border-right:0}
 #top .stat .statpop{margin-left:-8px}
 #top .stat .statpop.right{margin-left:0;margin-right:-8px}
+
+/* the map lens: a small icon panel. names and keys show on hover */
+#lens{width:auto;padding:10px 10px 10px 12px}
+#lens .lhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#lens .lhead b{font:800 17px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--brass);white-space:nowrap}
+#lens .lkey{min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;border:1px solid rgba(214,173,85,.35);border-radius:3px;font:700 11px Inter;color:#bdb4a0}
+#lens .ltools{display:flex;gap:3px;margin-left:auto}
+#lens button{position:relative;display:grid;place-items:center;border:1px solid var(--edge);background:rgba(0,0,0,.25);color:#d9d1bd;cursor:pointer;padding:0}
+#lens button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#lens button:hover{background:rgba(255,255,255,.06);color:#fff}
+#lens button[aria-pressed=true]{color:var(--brass);border-color:rgba(214,173,85,.7);background:rgba(214,173,85,.15)}
+#lens .ltool{width:26px;height:26px}
+#lens .ltool svg{width:14px;height:14px}
+#lens .lmodes{display:grid;grid-template-columns:repeat(7,34px);gap:4px;margin-top:8px}
+#lens .lmodes button{width:34px;height:34px}
+#lens button::after{content:attr(data-name);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:pre;background:#14181d;border:1px solid var(--edge);padding:4px 8px;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .12s;z-index:2}
+#lens button:hover::after,#lens button:focus-visible::after{opacity:1}
+#lens .llegend{display:flex;flex-direction:column;gap:6px;max-width:262px}
+#lens .lswatches{display:flex;flex-wrap:wrap;gap:3px 12px;font:13px Inter;color:#d9d1bd}
+#lens .lswatches span{display:inline-flex;align-items:center;gap:6px}
+#lens .lswatches i{width:11px;height:11px;border-radius:2px}
+#lens .lscale{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font:12.5px Inter;color:#bdb4a0}
+#lens .lscale i{height:8px;border-radius:2px}
+#lens .lnote{margin:0;font:12.5px/1.4 Inter;color:#a39b88}
+#lens select{min-height:28px;font-size:13px}

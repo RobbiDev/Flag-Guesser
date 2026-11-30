@@ -5,7 +5,7 @@ import { scales } from "../../../render/geo";
 import { diplomacyApi } from "../index";
 
 export const diplomacyMode: MapModeDef = {
-  key: "Q", id: "diplomacy", name: "Diplomacy", short: "Diplo", world: true,
+  key: "Q", id: "diplomacy", name: "Diplomacy", short: "Diplo", icon: "handshake", world: true,
   county: () => "#e8e2d0",
   country: (ctx, _r, controller) => (controller === "USA" ? "#e8e2d0" : scales.opinion((diplomacyApi.getOpinionOfUs(ctx.game, controller) + 100) / 200)),
   legend: () => ({ bar: { scale: scales.opinion, lo: "Hostile", hi: "Friendly" }, note: "How each country sees the United States." }),

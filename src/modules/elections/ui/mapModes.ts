@@ -12,7 +12,7 @@ export function demShare(game: Parameters<typeof electionsApi.forecast>[0], id: 
 }
 
 export const votesMode: MapModeDef = {
-  key: "0", id: "elections", name: "Elections", short: "Votes",
+  key: "0", id: "elections", name: "Elections", short: "Votes", icon: "mvote",
   state: (ctx, id) => scales.election((demShare(ctx.game, id) - 0.3) / 0.4),
   country: () => DIM_LAND,
   legend: (ctx) => {

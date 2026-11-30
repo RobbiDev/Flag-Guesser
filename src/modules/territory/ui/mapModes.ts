@@ -10,7 +10,7 @@ import { politicalColor, usPolitical } from "../../../ui/mapkit";
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export const politicalMode: MapModeDef = {
-  key: "1", id: "political", name: "Political", short: "Borders",
+  key: "1", id: "political", name: "Political", short: "Borders", icon: "mflag",
   state: (_ctx, id) => usPolitical(id),
   country: (_ctx, _r, controller) => politicalColor(controller),
   legend: () => ({ swatches: [["United States", politicalColor("USA")], ["Canada", politicalColor("CAN")], ["Mexico", politicalColor("MEX")]] }),
@@ -18,7 +18,7 @@ export const politicalMode: MapModeDef = {
 };
 
 export const statesMode: MapModeDef = {
-  key: "2", id: "states", name: "States", short: "States",
+  key: "2", id: "states", name: "States", short: "States", icon: "mmap",
   state: (_ctx, id) => MUTED[(hashString(id) >>> 0) % MUTED.length],
   country: () => "#2c3138",
   legend: () => ({ note: "Each state in its own color. Merging or splitting states recolors here." }),
@@ -29,7 +29,7 @@ export const statesMode: MapModeDef = {
 };
 
 export const infraMode: MapModeDef = {
-  key: "7", id: "infra", name: "Infrastructure", short: "Infra",
+  key: "7", id: "infra", name: "Infrastructure", short: "Infra", icon: "mtrain",
   state: (ctx, id) => {
     const i = territoryApi.getState(ctx.game, id)?.infrastructure;
     return scales.infra(i ? (i.roads + i.rail + i.power) / 3 : 0);
@@ -59,7 +59,7 @@ export const infraMode: MapModeDef = {
 };
 
 export const terrainMode: MapModeDef = {
-  key: "E", id: "terrain", name: "Terrain", short: "Land",
+  key: "E", id: "terrain", name: "Terrain", short: "Land", icon: "mmountain",
   county: (_ctx, c) => scales.terrain(c.elev),
   country: (_ctx, r) => scales.terrain(Math.max(0, Math.min(1, 0.35 + (fbm(r.lon / 8, r.lat / 8, 9) - 0.5) * 0.7))),
   legend: () => ({ bar: { scale: scales.terrain, lo: "Lowland", hi: "Mountains" } }),

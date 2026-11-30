@@ -5,7 +5,7 @@ import { shade } from "../../../render/geo";
 import { citiesApi } from "../index";
 
 export const citiesMode: MapModeDef = {
-  key: "3", id: "cities", name: "Cities", short: "Cities", showCities: true,
+  key: "3", id: "cities", name: "Cities", short: "Cities", icon: "mcity", showCities: true,
   county: (ctx, c) => {
     // counties near a city glow a little, so the urban belts show
     let pull = 0;

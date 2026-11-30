@@ -6,7 +6,7 @@ import type { GroupId } from "../../policy";
 import { populationApi } from "../index";
 
 export const supportMode: MapModeDef = {
-  key: "5", id: "approval", name: "Support", short: "Support",
+  key: "5", id: "approval", name: "Support", short: "Support", icon: "thumb",
   state: (ctx, id) => {
     const g = populationApi.getGroup(ctx.game, id, ctx.group as GroupId);
     return scales.approval(((g?.approval ?? 50) - 20) / 60);

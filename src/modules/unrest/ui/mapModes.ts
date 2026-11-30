@@ -10,7 +10,7 @@ import { unrestApi } from "../index";
 export const revoltRisk = (game: Parameters<typeof populationApi.getStateRadicalism>[0], id: string) => Math.min(1, populationApi.getStateRadicalism(game, id) / 0.45);
 
 export const unrestMode: MapModeDef = {
-  key: "4", id: "unrest", name: "Unrest", short: "Unrest",
+  key: "4", id: "unrest", name: "Unrest", short: "Unrest", icon: "mflame",
   state: (ctx, id) => scales.unrest(revoltRisk(ctx.game, id)),
   country: () => DIM_LAND,
   legend: (ctx) => ({
