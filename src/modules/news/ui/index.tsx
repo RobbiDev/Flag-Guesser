@@ -2,7 +2,9 @@
 // a broadsheet up to the 1980s, a website in the 90s and 2000s, and a live feed after that.
 // outlet names are made up.
 
+import { useState } from "react";
 import { newsApi } from "../index";
+import { OUTLETS, outletById } from "./outlets";
 import { clockApi } from "../../clock";
 import { addDays, type GameState } from "../../../core";
 import { useGame } from "../../../ui/components";
@@ -19,7 +21,7 @@ function eraOf(year: number): Era {
   if (year < 2020) return "2001";
   return "2026";
 }
-const OUTLET: Record<Era, string> = { 1936: "", 2001: "NetLedger", 2026: "The Wire Room, live" };
+const OUTLET: Record<Era, string> = { 1936: "", 2001: "NetLedger", 2026: "The news online" };
 const KIND_SCENE: Record<Story["kind"], SceneKind | null> = { event: null, congress: "hall", court: "court", politics: "hall", economy: "bank", world: "war", poll: "hall" };
 const sceneFor = (s: Story): SceneKind => KIND_SCENE[s.kind] ?? sceneKindFor(s.headline);
 const sentence = headlineCase;
@@ -137,13 +139,73 @@ function Front({ era, game, name }: { era: Era; game: GameState; name: string })
       </div>
     );
   }
-  const kind = (k: string) => k.charAt(0).toUpperCase() + k.slice(1);
+  return <ModernSite game={game} stories={all} ago={ago} />;
+}
+
+// ---------- the modern era: a news website, from whichever company you read ----------
+const SECTION: Record<Story["kind"], string> = { event: "U.S.", congress: "Politics", court: "Justice", politics: "Politics", economy: "Business", world: "World", poll: "Polls" };
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function ModernSite({ game, stories, ago }: { game: GameState; stories: Story[]; ago: (day: number) => string }) {
+  const [outletId, setOutletId] = useState(OUTLETS[0].id);
+  const outlet = outletById(outletId);
+  // each outlet leads with what it cares about: newer and weightier first, scaled by its slant
+  const score = (st: Story) => (st.weight + 1) * (outlet.slant[st.kind] ?? 1) ** 2 - (game.meta.day - st.day) / 15;
+  const ranked = [...stories].slice(0, 30).sort((x, y) => score(y) - score(x));
+  const [hero, ...rest] = ranked;
+  const cards = rest.slice(0, 3);
+  // the latest column shows what the cards don't, newest first (repeats only on a slow news day)
+  const unseen = stories.filter((st) => st !== hero && !cards.includes(st));
+  const latest = (unseen.length >= 3 ? unseen : stories.filter((st) => st !== hero)).slice(0, 5);
+  const d = clockApi.getDate(game);
+  const dateText = `${WEEKDAYS[new Date(Date.UTC(d.year, d.month - 1, d.day)).getUTCDay()]}, ${MONTH_NAMES[d.month - 1]} ${d.day}, ${d.year}`;
+  const breaking = stories[0] && game.meta.day - stories[0].day <= 2 && stories[0].weight >= 2 ? stories[0] : null;
   return (
-    <div className="feed">
-      <div className="top2">The Wire Room <span className="live">LIVE</span></div>
-      <div className="posts">
-        {[lead, ...others].slice(0, 1 + Math.min(6, Math.floor(others.length / 2) * 2)).map((s, i) => <div key={s.id} className={`post appear ${i === 0 ? "top" : ""}`} style={delay(i * 0.5)}><small>{kind(s.kind)} · {ago(s.day)}</small><b>{sentence(s.headline)}</b>{s.body && <p>{s.body}</p>}</div>)}
+    <div className={`msite ${outlet.dark ? "dark" : ""}`} style={{ ["--brand" as string]: outlet.color }}>
+      <div className="m-outlets" role="tablist" aria-label="News outlets">
+        <span>Read it from</span>
+        {OUTLETS.map((o) => (
+          <button key={o.id} role="tab" aria-selected={o.id === outlet.id} onClick={() => setOutletId(o.id)} style={{ ["--c" as string]: o.color }}>
+            <i>{o.short}</i>{o.name}
+          </button>
+        ))}
       </div>
+      <header className="m-head">
+        <div className="m-logo"><i>{outlet.short}</i><div><b>{outlet.name}</b><small>{outlet.tagline}</small></div></div>
+        <nav>{outlet.nav.map((n) => <span key={n}>{n}</span>)}</nav>
+        <div className="m-date">{dateText}</div>
+      </header>
+      {breaking && <div className="m-breaking"><b>Breaking</b><span>{sentence(breaking.headline)}</span></div>}
+      {!hero ? <p className="m-empty">A quiet news day.</p> : (
+        <div className="m-main">
+          <article className="m-hero appear">
+            <div className="m-img"><SceneSvg kind={sceneFor(hero)} id={`m${hero.id}`} /><em>{SECTION[hero.kind]}</em></div>
+            <h1>{sentence(hero.headline)}</h1>
+            {hero.body && <p>{hero.body}</p>}
+            <small>{outlet.name} · {ago(hero.day)}</small>
+          </article>
+          <aside className="m-latest">
+            <div className="m-title"><span className="m-dot" />Latest</div>
+            <ol>
+              {latest.map((st) => (
+                <li key={st.id}><time>{ago(st.day)}</time><b>{sentence(st.headline)}</b></li>
+              ))}
+            </ol>
+          </aside>
+        </div>
+      )}
+      {cards.length > 0 && (
+        <div className="m-cards">
+          {cards.map((st, i) => (
+            <article key={st.id} className="m-card appear" style={{ animationDelay: `${0.2 + i * 0.15}s` }}>
+              <div className="m-thumb"><SceneSvg kind={sceneFor(st)} id={`mc${st.id}`} /></div>
+              <em>{SECTION[st.kind]}</em>
+              <b>{sentence(st.headline)}</b>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
