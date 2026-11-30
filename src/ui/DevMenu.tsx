@@ -18,8 +18,8 @@ import { useGameStore } from "./store";
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div style={{ marginBottom: 12 }}>
-      <h4 style={{ marginTop: 0 }}>{title}</h4>
-      <div className="row wrap" style={{ gap: 4 }}>{children}</div>
+      <h4>{title}</h4>
+      <div className="row">{children}</div>
     </div>
   );
 }
@@ -51,69 +51,69 @@ export function DevMenu() {
   );
 
   return (
-    <div className="overlay" onClick={() => setOpenPanel(null)}>
-      <div className="event-card" style={{ width: 760 }} onClick={(e) => e.stopPropagation()}>
-        <div className="head row between">
+    <div className="dev steel">
+      <div>
+        <div className="row between">
           <div>
-            <div className="kicker">Press ` to close</div>
-            <h2>Developer menu</h2>
+            <h3>Developer menu</h3>
+            <p>Press ` to close. Every button is a normal order, so replays stay deterministic.</p>
           </div>
-          <button className="small" onClick={() => setOpenPanel(null)}>Close</button>
+          <button className="sbtn" onClick={() => setOpenPanel(null)}>Close</button>
         </div>
-        <div className="body">
+        <div>
           <Section title="Give yourself stuff">
-            <button className="small" onClick={() => send({ type: "economy/dev_add_money", amount: 1000 })}>+$1B</button>
-            <button className="small" onClick={() => send({ type: "economy/dev_add_money", amount: 10000 })}>+$10B</button>
-            <button className="small" onClick={() => send({ type: "executive/dev_add_capital", amount: 100 })}>+100 capital</button>
-            <button className="small" onClick={() => send({ type: "diplomacy/dev_influence", amount: 50 })}>+50 influence</button>
-            <span className="small muted">Approval</span>
+            <button className="sbtn" onClick={() => send({ type: "economy/dev_add_money", amount: 1000 })}>+$1B</button>
+            <button className="sbtn" onClick={() => send({ type: "economy/dev_add_money", amount: 10000 })}>+$10B</button>
+            <button className="sbtn" onClick={() => send({ type: "executive/dev_add_capital", amount: 100 })}>+100 capital</button>
+            <button className="sbtn" onClick={() => send({ type: "diplomacy/dev_influence", amount: 50 })}>+50 influence</button>
+            <span className="muted">Approval</span>
             <input type="range" min={0} max={100} value={approval} onChange={(e) => setApproval(Number(e.target.value))} />
-            <button className="small" onClick={() => send({ type: "population/dev_set_approval", value: approval })}>Set to {approval}%</button>
+            <button className="sbtn" onClick={() => send({ type: "population/dev_set_approval", value: approval })}>Set to {approval}%</button>
           </Section>
 
           <Section title="Time">
-            {[1, 7, 30, 90, 365].map((d) => <button key={d} className="small" onClick={() => advanceDays(d)}>+{d} days</button>)}
-            <span className="small faint">(stops early when something needs you)</span>
+            {[1, 7, 30, 90, 365].map((d) => <button key={d} className="sbtn" onClick={() => advanceDays(d)}>+{d} days</button>)}
+            <span className="muted">(stops early when something needs you)</span>
           </Section>
 
           <Section title="Fire an event">
             <select value={eventId} onChange={(e) => setEventId(e.target.value)}>
               {eventsApi.allEvents().filter((e) => e.trigger.kind !== "bus").map((e) => <option key={e.id} value={e.id}>{e.id.replace(/_/g, " ")}</option>)}
             </select>
-            <span className="small muted">in</span>
+            <span className="muted">in</span>
             <select value={stateId} onChange={(e) => setStateId(e.target.value)}>{states.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-            <button className="small" onClick={() => send({ type: "events/dev_fire", eventId, stateId })}>Fire</button>
+            <button className="sbtn" onClick={() => send({ type: "events/dev_fire", eventId, stateId })}>Fire</button>
           </Section>
 
           <Section title="Push the AI around">
             {countrySelect(a, setA)}
-            <span className="small muted">and</span>
+            <span className="muted">and</span>
             {countrySelect(b, setB)}
-            <button className="small danger" onClick={() => send({ type: "diplomacy/dev_war", attacker: a, defender: b })}>Declare war</button>
-            <button className="small" onClick={() => send({ type: "diplomacy/dev_crisis", aggressor: a, target: b })}>Start a crisis</button>
-            <button className="small" onClick={() => send({ type: "diplomacy/dev_annex", annexer: a, target: b })}>First annexes second</button>
+            <button className="sbtn danger" onClick={() => send({ type: "diplomacy/dev_war", attacker: a, defender: b })}>Declare war</button>
+            <button className="sbtn" onClick={() => send({ type: "diplomacy/dev_crisis", aggressor: a, target: b })}>Start a crisis</button>
+            <button className="sbtn" onClick={() => send({ type: "diplomacy/dev_annex", annexer: a, target: b })}>First annexes second</button>
           </Section>
           <Section title="Opinions and tension">
             {countrySelect(a, setA)}
             <input type="number" value={opinion} onChange={(e) => setOpinion(Number(e.target.value))} style={{ width: 70 }} />
-            <button className="small" onClick={() => send({ type: "diplomacy/dev_opinion", country: a, value: opinion })}>Add to their opinion of us</button>
-            {[10, 50, 90].map((t) => <button key={t} className="small" onClick={() => send({ type: "diplomacy/dev_tension", value: t })}>Tension {t}</button>)}
+            <button className="sbtn" onClick={() => send({ type: "diplomacy/dev_opinion", country: a, value: opinion })}>Add to their opinion of us</button>
+            {[10, 50, 90].map((t) => <button key={t} className="sbtn" onClick={() => send({ type: "diplomacy/dev_tension", value: t })}>Tension {t}</button>)}
           </Section>
           <Section title="Make an AI go for its goal now">
             <select value={goalId} onChange={(e) => setGoalId(e.target.value)}>
               {aiApi.getGoals(game).map((g) => <option key={g.id} value={g.id}>{g.label}{aiApi.getDone(game).includes(g.id) ? " (done)" : ""}</option>)}
             </select>
-            <button className="small" onClick={() => send({ type: "ai/dev_trigger", goalId })}>Go</button>
+            <button className="sbtn" onClick={() => send({ type: "ai/dev_trigger", goalId })}>Go</button>
           </Section>
 
           <Section title="Military">
             <select value={unitType} onChange={(e) => setUnitType(e.target.value as UnitType)}>{militaryApi.unitTypes.map((t) => <option key={t} value={t}>{militaryApi.units[t].label}</option>)}</select>
-            {[1, 5, 10].map((n) => <button key={n} className="small" onClick={() => send({ type: "military/dev_add_units", unitType, count: n })}>+{n}</button>)}
+            {[1, 5, 10].map((n) => <button key={n} className="sbtn" onClick={() => send({ type: "military/dev_add_units", unitType, count: n })}>+{n}</button>)}
           </Section>
 
           <Section title="Government">
-            {liveBills.map((bill) => <button key={bill.id} className="small" onClick={() => send({ type: "congress/dev_pass", billId: bill.id })}>Pass: {bill.title}</button>)}
-            {liveBills.length === 0 && <span className="small faint">No bills in Congress.</span>}
+            {liveBills.map((bill) => <button key={bill.id} className="sbtn" onClick={() => send({ type: "congress/dev_pass", billId: bill.id })}>Pass: {bill.title}</button>)}
+            {liveBills.length === 0 && <span className="muted">No bills in Congress.</span>}
             <select onChange={(e) => e.target.value && send({ type: "executive/dev_add_capital", amount: 50 }, { type: "regime/take_step", step: e.target.value as StepId })} value="">
               <option value="">Take a regime step...</option>
               {regimeApi.steps.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
@@ -122,13 +122,13 @@ export function DevMenu() {
 
           <Section title="Research, projects, spies, unrest">
             <select value={techId} onChange={(e) => setTechId(e.target.value)}>{techApi.techs.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-            <button className="small" onClick={() => send({ type: "tech/dev_unlock", techId })}>Unlock</button>
-            {liveProjects.map((p) => <button key={p.id} className="small" onClick={() => send({ type: "projects/dev_finish", projectId: p.id })}>Finish {p.name}</button>)}
-            <button className="small" onClick={() => send({ type: "intel/dev_plant_mole", country: a })}>Plant a {diplomacyApi.getCountryName(game, a)} mole</button>
-            <button className="small danger" onClick={() => send({ type: "unrest/dev_spark", stateId })}>Spark a revolt in {territoryApi.getStateName(game, stateId)}</button>
+            <button className="sbtn" onClick={() => send({ type: "tech/dev_unlock", techId })}>Unlock</button>
+            {liveProjects.map((p) => <button key={p.id} className="sbtn" onClick={() => send({ type: "projects/dev_finish", projectId: p.id })}>Finish {p.name}</button>)}
+            <button className="sbtn" onClick={() => send({ type: "intel/dev_plant_mole", country: a })}>Plant a {diplomacyApi.getCountryName(game, a)} mole</button>
+            <button className="sbtn danger" onClick={() => send({ type: "unrest/dev_spark", stateId })}>Spark a revolt in {territoryApi.getStateName(game, stateId)}</button>
           </Section>
 
-          <div className="small faint">Seed {game.meta.seed}, day {game.meta.day}, save size {Math.round(JSON.stringify(game).length / 1024)} KB.</div>
+          <div className="muted">Seed {game.meta.seed}, day {game.meta.day}, save size {Math.round(JSON.stringify(game).length / 1024)} KB.</div>
         </div>
       </div>
     </div>

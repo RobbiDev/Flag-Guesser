@@ -1,6 +1,6 @@
 // rolling groups up into national numbers
 
-import type { GameState } from "../../core";
+import type { GameState, Modifier } from "../../core";
 import { GROUP_IDS, policyApi, type GroupId } from "../policy";
 import { territoryApi } from "../territory";
 import type { PopulationState } from "./state";
@@ -51,7 +51,8 @@ export function groupApproval(game: GameState, pop: PopulationState, group: Grou
 }
 
 // stability, 0 to 100: radicals and crime drag it down
-export function nationalStability(game: GameState, pop: PopulationState): number {
+// stability starts at 100 and loses points to radicals and crime; laws can add or take some
+export function explainStability(game: GameState, pop: PopulationState): { value: number; modifiers: Modifier[] } {
   let radical = 0;
   let crime = 0;
   let weight = 0;
@@ -61,7 +62,17 @@ export function nationalStability(game: GameState, pop: PopulationState): number
     crime += pop.states[stateId].crime * w;
     weight += w;
   }
-  if (!weight) return 60;
-  const value = 100 - (radical / weight) * 130 - Math.max(0, crime / weight - 0.2) * 60 + policyApi.sum(game, "stability");
-  return Math.max(0, Math.min(100, value));
+  if (!weight) return { value: 60, modifiers: [] };
+  const modifiers: Modifier[] = [
+    { value: 100, source: "base", label: "A calm country" },
+    { value: -(radical / weight) * 130, source: "population:radicalism", label: "Radicals" },
+    { value: -Math.max(0, crime / weight - 0.2) * 60, source: "population:crime", label: "Crime" },
+    ...policyApi.getEffects(game, "stability"),
+  ];
+  const value = Math.max(0, Math.min(100, modifiers.reduce((t, m) => t + m.value, 0)));
+  return { value, modifiers };
+}
+
+export function nationalStability(game: GameState, pop: PopulationState): number {
+  return explainStability(game, pop).value;
 }

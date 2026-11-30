@@ -16,5 +16,6 @@ export const executiveApi = {
   getPardonRequests: (game: GameState) => slice(game)?.pardonRequests ?? [],
   getCapitalLog: (game: GameState) => slice(game)?.capitalLog ?? [],
   explainCapital: (game: GameState) => monthlyCapital(game),
+  lastVisit: (game: GameState, stateId: string) => slice(game)?.visits?.[stateId],
   getLeaderName: (game: GameState) => slice(game)?.president.name ?? "The President",
 };

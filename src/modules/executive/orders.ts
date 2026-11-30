@@ -9,7 +9,12 @@ export type ExecutiveOrder =
   | { type: "executive/set_leader_name"; name: string }
   | { type: "executive/pardon"; requestId: string }
   | { type: "executive/deny_pardon"; requestId: string }
-  | { type: "executive/dev_add_capital"; amount: number };
+  | { type: "executive/dev_add_capital"; amount: number }
+  | { type: "executive/visit"; stateId: string };
+
+// a presidential visit: costs capital, lifts approval in the state for a few months
+export const VISIT_COST = 8;
+export const VISIT_COOLDOWN = 90;
 
 export function handleExecutiveOrder(state: ExecutiveState, order: Order, ctx: ModuleContext): ExecutiveState {
   const o = order as ExecutiveOrder;
@@ -41,6 +46,16 @@ export function handleExecutiveOrder(state: ExecutiveState, order: Order, ctx: M
     case "executive/deny_pardon":
       state.pardonRequests = state.pardonRequests.filter((r) => r.id !== o.requestId);
       break;
+    case "executive/visit": {
+      const visits = (state.visits ??= {});
+      const last = visits[o.stateId];
+      if (state.capital < VISIT_COST || (last !== undefined && ctx.game.meta.day - last < VISIT_COOLDOWN)) break;
+      visits[o.stateId] = ctx.game.meta.day;
+      ctx.emit({ type: EXECUTIVE_EVENTS.spendCapital, payload: { amount: VISIT_COST, label: `Presidential visit to ${o.stateId}` } });
+      ctx.emit({ type: "population/set_source", payload: { key: `visit:${o.stateId}`, target: "approval", stateId: o.stateId, value: 4, label: "The President came to see us", days: 120 } });
+      ctx.emit({ type: EXECUTIVE_EVENTS.visited, payload: { stateId: o.stateId } });
+      break;
+    }
     case "executive/dev_add_capital":
       if (Number.isFinite(o.amount)) state.capital += o.amount;
       break;

@@ -20,6 +20,7 @@ export interface Case {
   decisionDay: number;
   historical?: boolean;
   forceOutcome?: "strike" | "uphold";
+  forceStrikeVotes?: number;
   result?: { strike: boolean; votes: number; against: number; majority: string };
 }
 
@@ -50,6 +51,7 @@ const caseSchema = z.object({
   revertTo: z.string(),
   date: z.object({ year: z.number(), month: z.number(), day: z.number() }),
   outcome: z.enum(["strike", "uphold"]),
+  strikeVotes: z.number().optional(), // the real split, when the bench is still the original nine
 });
 export const courtsScenarioSchema = z.object({ justices: z.array(justiceSchema), historicalCases: z.array(caseSchema) });
 

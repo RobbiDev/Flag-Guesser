@@ -7,7 +7,7 @@ import { LAWS, policyApi } from "../index";
 import type { Law } from "../index";
 import { regimeApi } from "../../regime";
 import { PolicyBuilder } from "./PolicyBuilder";
-import { Tabs } from "../../../ui/components";
+import { Card2, H, Stamp, Tabs, Want } from "../../../ui/kit";
 import { useDispatch, useGame } from "../../../ui/components";
 import { useGameStore } from "../../../ui/store";
 
@@ -36,13 +36,13 @@ export function LawsPanel() {
   const [tab, setTab] = useState<"laws" | "builder">("laws");
   return (
     <div>
-      <Tabs tabs={[["laws", "The laws"], ["builder", "Write a new law"]]} value={tab} onChange={setTab} />
-      {tab === "laws" ? <LawList /> : <PolicyBuilder />}
+      <Tabs tabs={[["laws", "Laws in force"], ["builder", "Write a new law"]]} value={tab} onChange={setTab} />
+      {tab === "laws" ? <LawList onWrite={() => setTab("builder")} /> : <PolicyBuilder />}
     </div>
   );
 }
 
-function LawList() {
+function LawList({ onWrite }: { onWrite: () => void }) {
   const game = useGame();
   const dispatch = useDispatch();
   const setOpenPanel = useGameStore((s) => s.setOpenPanel);
@@ -54,72 +54,73 @@ function LawList() {
     <div>
       {CATEGORIES.map(([category, label]) => (
         <div key={category}>
-          <h3>{label}</h3>
+          <H>{label}</H>
           {LAWS.filter((law) => law.category === category).map((law) => {
             const current = policyApi.getLevel(game, law.id);
+            const index = policyApi.getLevelIndex(game, law.id);
             const expanded = open === law.id;
+            const inForce = index > 0;
             return (
-              <div key={law.id} className={`card ${expanded ? "selected" : ""}`}>
-                <div className="row between" style={{ cursor: "pointer" }} onClick={() => setOpen(expanded ? null : law.id)}>
-                  <span className="title">{law.name}</span>
-                  <span className="accent">{current?.label}</span>
+              <Card2 key={law.id}>
+                <div className="lawc fold" onClick={() => setOpen(expanded ? null : law.id)}>
+                  <div>
+                    <b>{law.name}</b>
+                    <small>{current?.label}. {current?.description}</small>
+                  </div>
+                  <Stamp tone={inForce ? "blue" : "black"}>{inForce ? "In force" : "Not passed"}</Stamp>
                 </div>
                 {expanded && (
-                  <div style={{ marginTop: 6 }}>
-                    <div className="small muted" style={{ marginBottom: 6 }}>{law.description}</div>
-                    <div className="row small faint wrap" style={{ marginBottom: 6, gap: 10 }}>
-                      {law.executiveOrder && <span className="tag">Executive order</span>}
-                      {law.newDeal && <span className="tag">New Deal</span>}
-                      <span>Controversy {Math.round(law.controversy * 100)}</span>
-                      {law.courtRisk > 0 && <span>Court risk {Math.round(law.courtRisk * 100)}</span>}
+                  <div>
+                    <p className="note2">{law.description}</p>
+                    <div className="row2">
+                      {law.executiveOrder && <Want>Executive order</Want>}
+                      {law.newDeal && <Want>New Deal</Want>}
+                      <Want>Controversy {Math.round(law.controversy * 100)}</Want>
+                      {law.courtRisk > 0 && <Want>Court risk {Math.round(law.courtRisk * 100)}</Want>}
                     </div>
-                    {law.levels.map((level) => {
-                      const isCurrent = level.id === current?.id;
-                      const route = lawRouting.orderFor(game, law, level.id);
-                      return (
-                        <div key={level.id} className="row between" style={{ padding: "4px 0", borderTop: "1px solid var(--line)" }}>
-                          <div style={{ flex: 1 }}>
-                            <div className={isCurrent ? "accent" : ""}>{level.label}</div>
-                            <div className="small muted">{level.description}</div>
-                          </div>
-                          {!isCurrent && (
-                            <button
-                              className="small"
-                              onClick={() => {
-                                dispatch(route.order);
-                                if (route.order.type === "congress/draft_bill") {
-                                  showToast("Bill drafted. See Congress.");
-                                  setOpenPanel("congress");
-                                }
-                              }}
-                            >
-                              {route.label}
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
+                    <div className="acts" style={{ gridTemplateColumns: "1fr" }}>
+                      {law.levels.map((level) => {
+                        const isCurrent = level.id === current?.id;
+                        const route = lawRouting.orderFor(game, law, level.id);
+                        return (
+                          <button
+                            key={level.id}
+                            className="act"
+                            disabled={isCurrent}
+                            onClick={() => {
+                              dispatch(route.order as never);
+                              if (route.order.type === "congress/draft_bill") {
+                                showToast("Bill drafted. See Congress.");
+                                setOpenPanel("congress");
+                              }
+                            }}
+                          >
+                            {level.label}{isCurrent ? " (now)" : `: ${route.label}`}
+                            <small>{level.description}</small>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
-              </div>
+              </Card2>
             );
           })}
         </div>
       ))}
-      {custom.length > 0 && (
-        <>
-          <h3>Custom policies</h3>
-          {custom.map((p) => (
-            <div key={p.id} className="card row between">
-              <div>
-                <div className="title">{p.name}</div>
-                <div className="small muted">{p.summary}</div>
-              </div>
-              <button className="small danger" onClick={() => dispatch({ type: "policy/repeal_custom", policyId: p.id })}>Repeal</button>
-            </div>
-          ))}
-        </>
-      )}
+      {custom.length > 0 && <H>Your own laws</H>}
+      {custom.map((p) => (
+        <Card2 key={p.id}>
+          <div className="lawc">
+            <div><b>{p.name}</b><small>{p.summary}</small></div>
+            <Stamp tone="blue">In force</Stamp>
+          </div>
+          <div className="btns"><button className="pbtn danger" onClick={() => dispatch({ type: "policy/repeal_custom", policyId: p.id })}>Repeal</button></div>
+        </Card2>
+      ))}
+      <div className="acts" style={{ gridTemplateColumns: "1fr" }}>
+        <button className="act" onClick={onWrite}>Write a new law<small>the policy builder, any law you can think of</small></button>
+      </div>
     </div>
   );
 }

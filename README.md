@@ -13,7 +13,16 @@ npm run build   # production build
 
 ## Controls
 
-- `Space` pause and unpause, `1` to `5` game speed
+- drag to pan, scroll, pinch or double click to zoom, `-` and `=` (or `+`) zoom toward the cursor
+- click a state, city or country to pin its field card; event markers open the event
+- `1` to `0`, `Q`, `W`, `E` switch the map mode (while an event is open, number keys pick a choice)
+- `Space` pause and unpause; the speed buttons are in the top right
+- `I` shows the hidden province id map
+- `Esc` closes the news, the file folder, the field card or the panel; with nothing open it opens the game menu
+- hover a number on the top bar to see what's moving it; `Enter` acknowledges an event with nothing to decide
+- keep zooming into a big city to open the city editor
 - `` ` `` (backtick) developer menu
-- `Esc` close the open panel
-- drag to pan the map, scroll to zoom, click a state, country or city
+
+## Maps
+
+`npm run maps:provinces` rebakes `public/maps/provinces.json` (us counties from us-atlas) with `tools/map/bake.mjs`.

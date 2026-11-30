@@ -1,6 +1,6 @@
 import { readSlice, type GameState } from "../../core";
 import { ACTIONS, canDo } from "./actions";
-import { alliesOf, atWar, hasTreaty, memoryValue, opinionOfUs, power } from "./model";
+import { alliesOf, atWar, hasTreaty, influenceIncome, memoryValue, opinionOfUs, power } from "./model";
 import type { DiplomacyState } from "./state";
 import { GOALS } from "./trips";
 import { MEDIATE_COST } from "./orders";
@@ -33,6 +33,10 @@ export const diplomacyApi = {
   getTension: (game: GameState) => slice(game)?.tension ?? 25,
   getTensionLog: (game: GameState) => slice(game)?.tensionLog ?? [],
   getInfluence: (game: GameState) => slice(game)?.influence ?? 0,
+  explainInfluence(game: GameState) {
+    const s = slice(game);
+    return s ? influenceIncome(game, s) : { value: 0, modifiers: [] };
+  },
   getDiplomats: (game: GameState) => ({ total: slice(game)?.diplomats ?? 0, busy: slice(game)?.missions.length ?? 0 }),
   getMissions: (game: GameState) => slice(game)?.missions ?? [],
   getWars: (game: GameState) => slice(game)?.wars ?? [],

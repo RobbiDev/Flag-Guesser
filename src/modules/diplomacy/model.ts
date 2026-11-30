@@ -1,5 +1,8 @@
 // opinions, memory and raw power
 
+import type { GameState, Modifier } from "../../core";
+import { departmentsApi } from "../departments";
+import { techApi } from "../tech";
 import type { Country, DiplomacyState, Relation } from "./state";
 
 // memories fade over two years, but big ones never fully go away
@@ -59,4 +62,17 @@ export function distance(a: Country, b: Country): number {
   const dx = a.centroid[0] - b.centroid[0];
   const dy = a.centroid[1] - b.centroid[1];
   return Math.sqrt(dx * dx + dy * dy);
+}
+
+// influence earned each month, and why
+export function influenceIncome(game: GameState, state: DiplomacyState): { value: number; modifiers: Modifier[] } {
+  const embassies = Object.values(state.us).filter((r) => r.embassy).length;
+  const modifiers: Modifier[] = [
+    { value: 4, source: "base", label: "A great power" },
+    { value: embassies * 0.1, source: "embassies", label: `${embassies} embassies` },
+    { value: departmentsApi.getBonus(game, "influence"), source: "departments:state", label: "The State Department" },
+    { value: techApi.getBonus(game, "influence"), source: "tech:influence", label: "Research" },
+    { value: Math.max(-2, state.worldOpinion / 15), source: "diplomacy:world_opinion", label: "World opinion" },
+  ].filter((m) => m.value !== 0);
+  return { value: modifiers.reduce((t, m) => t + m.value, 0), modifiers };
 }

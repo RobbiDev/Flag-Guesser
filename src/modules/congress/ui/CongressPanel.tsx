@@ -4,7 +4,8 @@ import { useState } from "react";
 import { congressApi, type Bill, type Chamber, type TradeKind } from "../index";
 import { executiveApi } from "../../executive";
 import { territoryApi } from "../../territory";
-import { KV, Tabs, useDispatch, useGame } from "../../../ui/components";
+import { useDispatch, useGame } from "../../../ui/components";
+import { Card2, Empty, H, Legend, Pips, Portrait, SeatChart, Stack, Stamp, Tabs } from "../../../ui/kit";
 
 const LIVE = ["committee", "house", "senate", "desk", "override"];
 const STATUS_LABEL: Record<string, string> = {
@@ -12,29 +13,33 @@ const STATUS_LABEL: Record<string, string> = {
   vetoed: "Vetoed", override: "Override vote", dead: "Dead",
 };
 
+const PARTY_COLOR: Record<string, string> = { D: "#2f4f7a", R: "#a3352a", P: "#6b5f4a", FL: "#8a7a52" };
+const PARTY_NAME: Record<string, string> = { D: "Democrats", R: "Republicans", P: "Progressives", FL: "Farmer-Labor" };
+
 export function CongressPanel() {
   const game = useGame();
-  const [tab, setTab] = useState<"bills" | "members" | "special">("bills");
+  const [tab, setTab] = useState<"floor" | "bills" | "special" | "members">("floor");
   const bills = congressApi.getBills(game);
   const live = bills.filter((b) => LIVE.includes(b.status));
   const done = bills.filter((b) => !LIVE.includes(b.status)).slice(-10).reverse();
   const [openBill, setOpenBill] = useState<string | null>(live[0]?.id ?? null);
+  const floor = live.find((b) => b.status === "desk") ?? live.find((b) => b.status === "senate" || b.status === "house" || b.status === "override") ?? live[0];
   return (
     <div>
-      <SeatBar chamber="house" />
-      <SeatBar chamber="senate" />
-      <KV k="Political capital" v={executiveApi.getCapital(game).toFixed(0)} />
-      <Tabs tabs={[["bills", `Bills (${live.length})`], ["special", "Propose"], ["members", "Leaders"]]} value={tab} onChange={setTab} />
+      <SeatChartFor chamber="senate" />
+      <SeatChartFor chamber="house" />
+      <Legend items={(["D", "R", "P", "FL"] as const).filter((p) => congressApi.getSeatCounts(game, "house")[p] + congressApi.getSeatCounts(game, "senate")[p] > 0).map((p) => [PARTY_COLOR[p], PARTY_NAME[p]])} />
+      <Tabs tabs={[["floor", "On the floor"], ["bills", `Bills (${live.length})`], ["special", "Propose"], ["members", "Leaders"]]} value={tab} onChange={setTab} />
+      {tab === "floor" && (floor ? <FloorBill bill={floor} /> : <Empty>No bills in Congress. Change a law from Laws, or propose one.</Empty>)}
       {tab === "bills" && (
         <div>
-          {live.length === 0 && <div className="muted">No bills in Congress. Draft one from the Laws panel or Propose.</div>}
+          {live.length === 0 && <Empty>No bills in Congress. Draft one from the Laws panel or Propose.</Empty>}
           {live.map((bill) => <BillCard key={bill.id} bill={bill} open={openBill === bill.id} onToggle={() => setOpenBill(openBill === bill.id ? null : bill.id)} />)}
-          {done.length > 0 && <h3>Recent</h3>}
+          {done.length > 0 && <H>Recent</H>}
           {done.map((bill) => (
-            <div key={bill.id} className="card small">
-              <div className="row between"><span>{bill.title}</span><span className={bill.status === "signed" ? "good" : "bad"}>{STATUS_LABEL[bill.status]}</span></div>
-              <div className="faint">{bill.log[bill.log.length - 1]}</div>
-            </div>
+            <Card2 key={bill.id}>
+              <div className="lawc"><div><b>{bill.title}</b><small>{bill.log[bill.log.length - 1]}</small></div><Stamp tone={bill.status === "signed" ? "blue" : "red"}>{STATUS_LABEL[bill.status]}</Stamp></div>
+            </Card2>
           ))}
           <Confirmations />
         </div>
@@ -45,21 +50,57 @@ export function CongressPanel() {
   );
 }
 
-function SeatBar({ chamber }: { chamber: Chamber }) {
+function SeatChartFor({ chamber }: { chamber: Chamber }) {
   const game = useGame();
   const counts = congressApi.getSeatCounts(game, chamber);
-  const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
-  const colors: Record<string, string> = { D: "var(--blue)", R: "var(--red)", P: "#8a6fb3", FL: "#4f9a7a" };
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const order = ["D", "P", "FL", "R"].filter((p) => counts[p]);
   return (
-    <div style={{ marginBottom: 8 }}>
-      <div className="row between small">
-        <span className="muted">{chamber === "house" ? "House" : "Senate"} ({congressApi.getCongressNumber(game)}th Congress)</span>
-        <span>{Object.entries(counts).filter(([, n]) => n).map(([p, n]) => `${p} ${n}`).join("  ")}</span>
+    <>
+      <H sub={order.map((p) => `${counts[p]} ${p}`).join(", ")}>{chamber === "house" ? "House" : "Senate"}</H>
+      <SeatChart seats={order.map((p) => [counts[p], PARTY_COLOR[p]] as [number, string])} total={total} />
+    </>
+  );
+}
+
+// the bill everyone is talking about: the whip count as a bar, and what you can do about it
+function FloorBill({ bill }: { bill: Bill }) {
+  const game = useGame();
+  const dispatch = useDispatch();
+  const chamber: Chamber = bill.status === "senate" ? "senate" : "house";
+  const count = congressApi.whipCount(game, bill, chamber);
+  const need = Math.floor(count.total / 2) + 1;
+  return (
+    <Card2>
+      <div className="lawc">
+        <div><b>{bill.title}</b><small>{bill.sponsor === "president" ? "Your bill" : "Written by Congress"}. {STATUS_LABEL[bill.status]}.</small></div>
+        <Stamp tone={bill.status === "desk" ? "red" : "blue"}>{bill.status === "desk" ? "Your desk" : "Vote"}</Stamp>
       </div>
-      <div style={{ display: "flex", height: 8 }}>
-        {Object.entries(counts).map(([party, n]) => <div key={party} style={{ width: `${(n / total) * 100}%`, background: colors[party] }} />)}
+      {bill.status !== "desk" && (
+        <>
+          <Stack parts={[
+            { value: count.yes, color: "#2f5a2c", label: `${count.yes} yes` },
+            { value: count.undecided, color: "#8a7a52", label: `${count.undecided}` },
+            { value: count.no, color: "#7a2a20", label: `${count.no} no` },
+          ]} />
+          <small className="mini">{need} needed in the {chamber === "house" ? "House" : "Senate"}. {count.undecided} undecided.</small>
+        </>
+      )}
+      <div className="acts">
+        {bill.status === "desk" ? (
+          <>
+            <button className="act" onClick={() => dispatch({ type: "congress/sign", billId: bill.id })}>Sign it<small>it becomes law</small></button>
+            <button className="act" onClick={() => dispatch({ type: "congress/veto", billId: bill.id })}>Veto<small>two thirds can override</small></button>
+          </>
+        ) : (
+          <>
+            <button className="act" onClick={() => document.getElementById(`whip-${bill.id}`)?.scrollIntoView({ behavior: "smooth" })}>Work the undecided<small>trade favors, below</small></button>
+            {bill.sponsor === "president" && ["committee", "house", "senate"].includes(bill.status) && <button className="act" onClick={() => dispatch({ type: "congress/withdraw", billId: bill.id })}>Withdraw it<small>save your capital</small></button>}
+          </>
+        )}
       </div>
-    </div>
+      {bill.status !== "desk" && <div id={`whip-${bill.id}`}><WhipCount bill={bill} chamber={chamber} /></div>}
+    </Card2>
   );
 }
 
@@ -67,12 +108,11 @@ function BillCard({ bill, open, onToggle }: { bill: Bill; open: boolean; onToggl
   const dispatch = useDispatch();
   const chamber: Chamber = bill.status === "senate" ? "senate" : "house";
   return (
-    <div className={`card ${open ? "selected" : ""}`}>
-      <div className="row between" style={{ cursor: "pointer" }} onClick={onToggle}>
-        <span className="title">{bill.title}</span>
-        <span className={bill.status === "desk" ? "accent" : "muted"}>{STATUS_LABEL[bill.status]}</span>
+    <Card2>
+      <div className="lawc fold" onClick={onToggle}>
+        <div><b>{bill.title}</b><small>{bill.sponsor === "president" ? "Your bill" : "Written by Congress"}</small></div>
+        <Stamp tone={bill.status === "desk" ? "red" : "blue"}>{STATUS_LABEL[bill.status]}</Stamp>
       </div>
-      <div className="small faint">{bill.sponsor === "president" ? "Your bill" : "Written by Congress"}</div>
       {bill.status === "desk" && (
         <div className="row" style={{ marginTop: 6 }}>
           <button className="primary" onClick={() => dispatch({ type: "congress/sign", billId: bill.id })}>Sign it</button>
@@ -84,7 +124,7 @@ function BillCard({ bill, open, onToggle }: { bill: Bill; open: boolean; onToggl
           {bill.status !== "desk" && <WhipCount bill={bill} chamber={chamber} />}
           {bill.status !== "desk" && bill.status !== "override" && <Riders bill={bill} />}
           <h4>History</h4>
-          {bill.log.map((line, i) => <div key={i} className="small muted">{line}</div>)}
+          {bill.log.map((line, i) => <p key={i} className="log">{line}</p>)}
           {["committee", "senate"].includes(bill.status) && !bill.dischargeUsed && bill.log.some((l) => l.includes("committee") && (l.includes("bottled") || l.includes("holding"))) && (
             <button className="small" style={{ marginTop: 6 }} onClick={() => dispatch({ type: "congress/discharge", billId: bill.id })}>Discharge petition (12 capital)</button>
           )}
@@ -93,7 +133,7 @@ function BillCard({ bill, open, onToggle }: { bill: Bill; open: boolean; onToggl
           )}
         </div>
       )}
-    </div>
+    </Card2>
   );
 }
 
@@ -104,7 +144,7 @@ function WhipCount({ bill, chamber }: { bill: Bill; chamber: Chamber }) {
   const [openMember, setOpenMember] = useState<string | null>(null);
   const count = congressApi.whipCount(game, bill, view);
   const need = Math.floor(count.total / 2) + 1;
-  const color = { yes: "var(--good)", no: "var(--bad)", undecided: "var(--warn)" };
+  const color = { yes: "#2f5a2c", no: "#7a2a20", undecided: "#8a7a52" };
   const swing = count.members
     .filter((m) => m.position !== "yes")
     .sort((a, b) => b.support - a.support)
@@ -124,7 +164,7 @@ function WhipCount({ bill, chamber }: { bill: Bill; chamber: Chamber }) {
         <span className="bad">No {count.no}</span>
         <span className="muted">Need {need}{view === "senate" ? " (64 to break a filibuster)" : ""}</span>
       </div>
-      <div className="whip-grid">
+      <div className="whipgrid">
         {[...count.members].sort((a, b) => b.support - a.support).map((m) => <i key={m.id} style={{ background: color[m.position] }} />)}
       </div>
       <h4>Persuadable</h4>
@@ -133,13 +173,11 @@ function WhipCount({ bill, chamber }: { bill: Bill; chamber: Chamber }) {
         const traded = bill.trades[member.id] ?? [];
         const breakdown = openMember === member.id ? congressApi.memberSupport(game, member.id, bill) : null;
         return (
-          <div key={member.id} style={{ borderTop: "1px solid var(--line)", padding: "4px 0" }}>
-            <div className="row between small" style={{ cursor: "pointer" }} onClick={() => setOpenMember(openMember === member.id ? null : member.id)}>
-              <span>
-                <span className={`tag ${member.party === "D" ? "dem" : member.party === "R" ? "rep" : ""}`}>{member.party}</span>{" "}
-                {member.name} <span className="faint">{territoryApi.getStateName(game, member.stateId)}{member.role ? `, ${member.role}` : ""}</span>
-              </span>
-              <span className={entry.position === "undecided" ? "warn" : "bad"}>{Math.round(entry.support * 100)}</span>
+          <div key={member.id}>
+            <div className="member fold" onClick={() => setOpenMember(openMember === member.id ? null : member.id)}>
+              <Portrait name={member.name} />
+              <div><b><span className={`party ${member.party}`}>{member.party}</span>{member.name}</b><small>{territoryApi.getStateName(game, member.stateId)}{member.role ? `, ${member.role}` : ""}</small></div>
+              <span className="score" style={{ fontSize: 18 }}>{Math.round(entry.support * 100)}<i className={entry.position === "undecided" ? "" : "down"}>{entry.position}</i></span>
             </div>
             {breakdown && (
               <div className="small" style={{ paddingLeft: 8 }}>
@@ -195,17 +233,16 @@ function SpecialBills() {
   const dispatch = useDispatch();
   return (
     <div>
-      <div className="muted small" style={{ marginBottom: 6 }}>Law changes are drafted from the Laws panel. These are one-off bills.</div>
+      <p className="note2">Law changes are drafted from the Laws panel. These are one-off bills.</p>
       {congressApi.specialBills.map((special) => (
-        <div key={special.id} className="card">
-          <div className="row between">
-            <span className="title">{special.name}</span>
-            <button className="small" disabled={executiveApi.getCapital(game) < special.capitalCost} onClick={() => dispatch({ type: "congress/draft_special", specialId: special.id })}>
-              Send to Congress ({special.capitalCost} PC)
+        <Card2 key={special.id}>
+          <div className="lawc">
+            <div><b>{special.name}</b><small>{special.description}</small></div>
+            <button className="pbtn" disabled={executiveApi.getCapital(game) < special.capitalCost} onClick={() => dispatch({ type: "congress/draft_special", specialId: special.id })}>
+              Send it<small>{special.capitalCost} capital</small>
             </button>
           </div>
-          <div className="small muted">{special.description}</div>
-        </div>
+        </Card2>
       ))}
     </div>
   );
@@ -215,18 +252,15 @@ function Leaders() {
   const game = useGame();
   const leaders = congressApi.getMembers(game).filter((m) => m.role || m.real);
   return (
-    <table className="data">
-      <thead><tr><th>Member</th><th>Role</th><th className="num">Loyalty</th></tr></thead>
-      <tbody>
-        {leaders.map((m) => (
-          <tr key={m.id}>
-            <td><span className={`tag ${m.party === "D" ? "dem" : m.party === "R" ? "rep" : ""}`}>{m.party}</span> {m.name} <span className="faint">{m.stateId}</span></td>
-            <td className="small muted">{m.role ?? (m.chamber === "senate" ? "Senator" : "Representative")}</td>
-            <td className="num">{Math.round(m.loyalty * 100)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div>
+      {leaders.map((m) => (
+        <div key={m.id} className="member">
+          <Portrait name={m.name} />
+          <div><b><span className={`party ${m.party}`}>{m.party}</span>{m.name}</b><small>{m.role ?? (m.chamber === "senate" ? "Senator" : "Representative")}, {m.stateId}</small></div>
+          <div style={{ width: 90 }}><small className="mini">Loyalty</small><Pips value={Math.round(m.loyalty * 5)} /></div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -236,11 +270,12 @@ function Confirmations() {
   if (!list.length) return null;
   return (
     <>
-      <h3>Senate confirmations</h3>
+      <H>Senate confirmations</H>
       {list.map((c) => (
-        <div key={c.id} className="card small row between">
-          <span>{c.name}, {c.title}</span>
-          <span className="muted">Vote on day {c.voteDay}</span>
+        <div key={c.id} className="member">
+          <Portrait name={c.name} />
+          <div><b>{c.name}</b><small>{c.title}</small></div>
+          <Stamp tone="black">Day {c.voteDay}</Stamp>
         </div>
       ))}
     </>
@@ -255,8 +290,22 @@ export function StateDelegationSection({ id }: { id: string }) {
   const counts = house.reduce<Record<string, number>>((acc, m) => ({ ...acc, [m.party]: (acc[m.party] ?? 0) + 1 }), {});
   return (
     <div>
-      {senators.map((m) => <KV key={m.id} k={`Sen. ${m.name}`} v={`${m.party}, loyalty ${Math.round(m.loyalty * 100)}`} />)}
-      <KV k="House delegation" v={Object.entries(counts).map(([p, n]) => `${n} ${p}`).join(", ") || "none"} />
+      <h2>In Congress</h2>
+      <p className="lede">{senators.length} senators and {house.length} representatives.</p>
+      {senators.map((m) => (
+        <div key={m.id} className="member">
+          <Portrait name={m.name} />
+          <div><b><span className={`party ${m.party}`}>{m.party}</span>Sen. {m.name}</b><small>{m.role ?? "Senator"}</small></div>
+          <div style={{ width: 90 }}><small className="mini">Loyalty</small><Pips value={Math.round(m.loyalty * 5)} /></div>
+        </div>
+      ))}
+      <H sub={`${house.length} seats`}>House delegation</H>
+      <SeatChart seats={["D", "P", "FL", "R"].filter((p) => counts[p]).map((p) => [counts[p], PARTY_COLOR[p]] as [number, string])} total={house.length} />
     </div>
   );
+}
+
+// the bill on your desk shows as a badge on the congress button
+export function congressBadge(game: Parameters<typeof congressApi.getBillsOnDesk>[0]) {
+  return congressApi.getBillsOnDesk(game).length;
 }

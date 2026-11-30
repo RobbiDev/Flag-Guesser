@@ -38,17 +38,11 @@ const RAW: unknown[] = [
   {
     id: "rhineland", historical: true, important: true,
     title: "Germany Marches Into the Rhineland", kicker: "Europe", headline: "HITLER'S TROOPS CROSS INTO THE RHINELAND",
-    text: "German soldiers marched into the demilitarized Rhineland this morning, tearing up Versailles and Locarno in one go. Paris is in uproar, London shrugs. Reporters want to know what Washington thinks.",
+    text: "German soldiers marched into the demilitarized Rhineland this morning, tearing up Versailles and Locarno in one go. Paris is in uproar, London shrugs, and nobody in Europe is going to march them back out. It isn't our army on the Rhine.",
     trigger: { kind: "date", date: { year: 1936, month: 3, day: 7 }, dynamicChance: 0.6 },
+    // news, not a decision: the world changes and you hear about it. act on germany from its card if you want
     options: [
-      { id: "silence", label: "It's Europe's quarrel. No comment.", effects: [
-        { kind: "approval", group: "veterans", value: 1, scope: "nation", days: 90 }, { kind: "tension", value: 6 }, { kind: "opinion", country: "FRA", value: -5 },
-      ] },
-      { id: "condemn", label: "Condemn it. Treaties mean something.", effects: [
-        { kind: "opinion", country: "GER", value: -12 }, { kind: "opinion", country: "FRA", value: 8 }, { kind: "tension", value: 3 },
-        { kind: "approval", group: "youth", value: -1, scope: "nation", days: 60 },
-      ] },
-      { id: "ask_london", label: "Quietly ask London what it plans to do.", effects: [{ kind: "opinion", country: "GBR", value: 6 }, { kind: "tension", value: 5 }] },
+      { id: "noted", label: "Noted.", effects: [{ kind: "tension", value: 6 }] },
     ],
   },
   {
@@ -633,12 +627,10 @@ const RAW: unknown[] = [
   {
     id: "war_abroad", important: true,
     title: "War", kicker: "The World", headline: "WAR: {attackerName} ATTACKS {defenderName}",
-    text: "{attackerName} has invaded {defenderName}. The radio is full of it. Isolationists in Congress say this proves we should stay home. Others say it proves the opposite.",
+    text: "{attackerName} has invaded {defenderName}. The radio is full of it. Isolationists in Congress say this proves we should stay home. Others say it proves the opposite. If you want to take a side, both countries are on the map.",
     trigger: { kind: "bus", eventType: "diplomacy/war_declared", except: { defender: "USA", attacker: "USA" } },
     options: [
-      { id: "neutral", label: "Declare our neutrality.", effects: [{ kind: "approval", group: "youth", value: 2, scope: "nation", days: 90 }, { kind: "opinion", country: "{defender}", value: -5 }] },
-      { id: "condemn", label: "Condemn {attackerName} for the aggression.", effects: [{ kind: "opinion", country: "{attacker}", value: -12 }, { kind: "opinion", country: "{defender}", value: 10 }] },
-      { id: "rearm", label: "Ask Congress for more money for the military.", effects: [{ kind: "approval", group: "veterans", value: 3, scope: "nation", days: 120 }, { kind: "money", value: -100 }, { kind: "emit", type: "military/readiness_boost", payload: { value: 0.05 } }] },
+      { id: "noted", label: "Noted. Keep me informed.", effects: [] },
     ],
   },
   {

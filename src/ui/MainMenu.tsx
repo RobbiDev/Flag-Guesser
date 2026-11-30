@@ -23,7 +23,7 @@ export function MainMenu() {
 
   return (
     <div className="menu">
-      <div className="menu-inner">
+      <div className="menu-inner steel">
         <h1>Mandate</h1>
         <div className="sub">Run the country. Inside and out.</div>
 

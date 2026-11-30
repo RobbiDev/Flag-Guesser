@@ -30,6 +30,7 @@ export interface ExecutiveState {
   pardonsGiven: number;
   nextId: number;
   playerLeaderName: string | null;
+  visits?: Record<string, number>; // state id, day of the last presidential visit
 }
 
 const personSchema = z.object({ name: z.string(), age: z.number(), skill: z.number(), ideology: z.number() });

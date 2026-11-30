@@ -1,12 +1,33 @@
-// ui state only (zustand). the game itself lives in the sim; this just holds
-// the latest snapshot, the speed, what's selected and which panel is open.
+// ui state only (zustand). the game itself lives in the sim; this holds the latest snapshot, the speed,
+// what's open (a panel, a field card, a file, the news), the map mode and the dispatch slips.
 
 import { create } from "zustand";
 import { applyOrders, newGame, step, type GameState, type Order } from "../core";
 import { registry } from "../modules/registry";
 import { buildScenario } from "../scenarios";
 
-export type Selection = { kind: "state"; id: string } | { kind: "country"; id: string } | { kind: "city"; id: string } | null;
+export type PlaceKind = "state" | "country" | "city";
+
+// a paper card pinned to the place you clicked
+export interface FieldCard {
+  kind: PlaceKind;
+  id: string;
+  lon: number;
+  lat: number;
+}
+
+// the folder that slides up from the bottom: an event, or a state, city or foreign file
+export type FileRef = { kind: "event"; id: string } | { kind: PlaceKind; id: string; tab?: string };
+
+export interface Slip {
+  id: number;
+  title: string;
+  text: string;
+  stamp: string; // Report, Order, Urgent
+  kind: "" | "order";
+  day: number;
+  expires?: number; // ms timestamp, for order slips
+}
 
 // days per second at each speed
 export const SPEED_DAYS_PER_SECOND = [0, 1, 3, 7, 15, 40];
@@ -16,42 +37,66 @@ interface GameStore {
   paused: boolean;
   speed: number; // 1 to 5
   queuedOrders: Order[];
-  selection: Selection;
-  openPanel: string | null;
-  hover: { kind: "state" | "country"; id: string; name: string } | null;
+  openPanel: string | null; // a panel id, "nation", "game", "dev" or "siege:<id>"
+  card: FieldCard | null;
+  file: FileRef | null;
+  newsOpen: boolean;
+  newsEra: number | null; // preview a different era, or null for the game's year
+  mapMode: string;
+  mapGroup: string; // which group the Support map mode shows
+  slips: Slip[];
+  dismissed: string[]; // keys of slips the player already read (ui only)
   toast: string | null;
+  flyRequest: { lon: number; lat: number; zoom: number; n: number } | null;
 
   startGame: (scenarioId: string, seed: number, setup?: (game: GameState) => GameState) => void;
   loadGame: (game: GameState) => void;
   quitToMenu: () => void;
   dispatch: (order: Order) => void;
+  // send an order and drop an "Order issued" slip on the stack
+  order: (order: Order, text: string) => void;
   advanceDays: (days: number) => void;
   setPaused: (paused: boolean) => void;
   togglePause: () => void;
   setSpeed: (speed: number) => void;
-  select: (selection: Selection) => void;
   setOpenPanel: (panel: string | null) => void;
-  setHover: (hover: GameStore["hover"]) => void;
+  showCard: (card: FieldCard | null) => void;
+  openFile: (file: FileRef | null) => void;
+  setNews: (open: boolean, era?: number | null) => void;
+  setMapMode: (mode: string) => void;
+  setMapGroup: (group: string) => void;
+  addSlip: (slip: Omit<Slip, "id" | "day">) => void;
+  dismiss: (key: string) => void;
   showToast: (text: string) => void;
+  flyTo: (lon: number, lat: number, zoom: number) => void;
 }
+
+let slipId = 1;
 
 export const useGameStore = create<GameStore>((set, get) => ({
   game: null,
   paused: true,
-  speed: 2,
+  speed: 1,
   queuedOrders: [],
-  selection: null,
   openPanel: null,
-  hover: null,
+  card: null,
+  file: null,
+  newsOpen: false,
+  newsEra: null,
+  mapMode: "political",
+  mapGroup: "industrial_workers",
+  slips: [],
+  dismissed: [],
   toast: null,
+  flyRequest: null,
 
   startGame: (scenarioId, seed, setup) => {
     let game = newGame(registry, buildScenario(scenarioId), seed);
     if (setup) game = setup(game);
-    set({ game, paused: true, queuedOrders: [], selection: null, openPanel: null });
+    set({ game, paused: true, queuedOrders: [], openPanel: null, card: null, file: null, slips: [], dismissed: [], newsOpen: false });
   },
-  loadGame: (game) => set({ game, paused: true, queuedOrders: [], selection: null }),
-  quitToMenu: () => set({ game: null, paused: true, queuedOrders: [], selection: null, openPanel: null }),
+  loadGame: (game) => set({ game, paused: true, queuedOrders: [], card: null, file: null, slips: [], newsOpen: false }),
+  quitToMenu: () => set({ game: null, paused: true, queuedOrders: [], openPanel: null, card: null, file: null, slips: [] }),
 
   // paused: apply right away so the player sees the result. running: wait for the next day.
   dispatch: (order) => {
@@ -59,6 +104,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (!game) return;
     if (paused) set({ game: applyOrders(game, registry, [order]) });
     else set({ queuedOrders: [...get().queuedOrders, order] });
+  },
+  order: (order, text) => {
+    get().dispatch(order);
+    get().addSlip({ title: "Order issued", text, stamp: "Order", kind: "order", expires: Date.now() + 4500 });
   },
 
   advanceDays: (days) => {
@@ -80,15 +129,24 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setPaused: (paused) => set({ paused }),
   togglePause: () => set({ paused: !get().paused }),
   setSpeed: (speed) => set({ speed: Math.max(1, Math.min(5, speed)) }),
-  select: (selection) => set({ selection }),
-  setOpenPanel: (openPanel) => set({ openPanel }),
-  setHover: (hover) => set({ hover }),
+  setOpenPanel: (openPanel) => set({ openPanel, card: openPanel ? null : get().card }),
+  showCard: (card) => set({ card }),
+  openFile: (file) => set({ file, card: file ? null : get().card }),
+  setNews: (open, era = null) => set({ newsOpen: open, newsEra: era, paused: open ? true : get().paused }),
+  setMapMode: (mapMode) => set({ mapMode }),
+  setMapGroup: (mapGroup) => set({ mapGroup }),
+  addSlip: (slip) => {
+    const day = get().game?.meta.day ?? 0;
+    set({ slips: [{ ...slip, id: slipId++, day }, ...get().slips].slice(0, 8) });
+  },
+  dismiss: (key) => set({ dismissed: [...get().dismissed, key] }),
   showToast: (toast) => {
     set({ toast });
     setTimeout(() => {
       if (get().toast === toast) set({ toast: null });
     }, 2600);
   },
+  flyTo: (lon, lat, zoom) => set({ flyRequest: { lon, lat, zoom, n: (get().flyRequest?.n ?? 0) + 1 } }),
 }));
 
 // modules can ask the ui to stop the clock by setting a flag in their slice.

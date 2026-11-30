@@ -1,7 +1,11 @@
 // uprisings and sieges. each siege plays out day by day in its own scene.
 
 import { unrestApi, type Revolt, type Squeeze } from "../index";
-import { Bar, KV, useDispatch, useGame } from "../../../ui/components";
+import { useDispatch, useGame } from "../../../ui/components";
+import { Bar3, Card2, Empty, Stamp, TONE } from "../../../ui/kit";
+import type { CardSource } from "../../../ui/contrib";
+import { territoryApi } from "../../territory";
+import { revoltRisk } from "./mapModes";
 import { useGameStore } from "../../../ui/store";
 import { pct } from "../../../ui/format";
 
@@ -11,16 +15,16 @@ export function UnrestPanel() {
   const revolts = unrestApi.getRevolts(game);
   return (
     <div>
-      {revolts.length === 0 && <div className="muted">No uprisings. When a state's radicals get strong enough, one will start.</div>}
+      {revolts.length === 0 && <Empty>No uprisings. When a state's radicals get strong enough, one will start.</Empty>}
       {revolts.map((r) => (
-        <div key={r.id} className={`card ${r.ended ? "" : "selected"}`}>
-          <div className="row between">
-            <span className="title">{r.place}</span>
-            <span className={r.ended ? "muted small" : "bad small"}>{r.ended ? r.ended.how.replace("_", " ") : r.perimeter.active ? "Under siege" : "In revolt"}</span>
+        <Card2 key={r.id}>
+          <div className="lawc">
+            <div><b>{r.place}</b><small>Led by {r.leader}, angry about {r.cause}.</small></div>
+            <Stamp tone={r.ended ? "black" : "red"}>{r.ended ? r.ended.how.replace("_", " ") : r.perimeter.active ? "Under siege" : "In revolt"}</Stamp>
           </div>
-          <div className="small muted">Led by {r.leader}, angry about {r.cause}.</div>
-          {!r.ended && <button className="small primary" style={{ marginTop: 4 }} onClick={() => setOpenPanel(`siege:${r.id}`)}>Go to {r.place}</button>}
-        </div>
+          {!r.ended && <Bar3 label="Rebel strength" value={r.strength} text={pct(r.strength, 0)} color={TONE.bad} />}
+          {!r.ended && <div className="btns"><button className="pbtn" onClick={() => setOpenPanel(`siege:${r.id}`)}>Go to {r.place}</button></div>}
+        </Card2>
       ))}
     </div>
   );
@@ -35,22 +39,20 @@ export function SiegeOverlay() {
   const revolt = unrestApi.getRevolts(game).find((r) => r.id === openPanel.slice(6));
   if (!revolt) return null;
   return (
-    <div className="overlay">
-      <div className="scene" style={{ gridTemplateRows: "220px 1fr" }}>
-        <div className="stage">
-          <SiegeStage revolt={revolt} />
-          <div className="caption">The siege of {revolt.place}, day {game.meta.day - revolt.startDay + 1}</div>
-          <div style={{ position: "absolute", right: 12, top: 8 }}><button className="small" onClick={() => setOpenPanel(null)}>Back to the map</button></div>
-        </div>
-        <div className="dialog" style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 16 }}>
+    <section id="dossier" className="open" aria-label="Siege" style={{ width: "min(860px, calc(100% - 24px))" }}>
+      <div className="tabs"><button role="tab" aria-selected>Siege</button></div>
+      <div className="folder paper" style={{ position: "relative" }}>
+        <button className="close" style={{ top: 14 }} onClick={() => setOpenPanel(null)}>Back to the map</button>
+        <div className="scene"><SiegeStage revolt={revolt} /><div className="cap"><small>The siege of {revolt.place}, day {game.meta.day - revolt.startDay + 1}</small><h2>{revolt.place}</h2></div></div>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 300px", gap: 16 }}>
           <div>
-            {revolt.log.slice(-9).map((line, i) => <div key={i} className="small" style={{ marginBottom: 4 }}>{line}</div>)}
-            {revolt.ended && <div className="accent" style={{ marginTop: 8 }}>It's over: {revolt.ended.how.replace("_", " ")}.</div>}
+            {revolt.log.slice(-9).map((line, i) => <p key={i} className="log">{line}</p>)}
+            {revolt.ended && <p className="note2">It's over: {revolt.ended.how.replace("_", " ")}.</p>}
           </div>
           {!revolt.ended && <SiegeControls revolt={revolt} />}
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -58,32 +60,32 @@ function SiegeControls({ revolt }: { revolt: Revolt }) {
   const dispatch = useDispatch();
   return (
     <div>
-      <KV k="Rebel strength" v={pct(revolt.strength, 0)} />
-      <KV k="Their supplies" v={pct(revolt.supplies, 0)} tone={revolt.supplies < 0.3 ? "good" : ""} />
-      <KV k="Their morale" v={pct(revolt.morale, 0)} />
-      <KV k="Suffering inside" v={pct(revolt.humanitarian, 0)} tone={revolt.humanitarian > 0.3 ? "bad" : ""} />
-      <KV k="Sympathy outside" v={pct(revolt.sympathy, 0)} tone={revolt.sympathy > 0.4 ? "bad" : ""} />
-      {revolt.perimeter.active && <><KV k="Perimeter" v={pct(revolt.perimeter.strength, 0)} /><Bar value={revolt.perimeter.strength} /></>}
-      <div className="row wrap" style={{ gap: 4, marginTop: 6 }}>
-        <button className={`small ${revolt.perimeter.active ? "" : "primary"}`} onClick={() => dispatch({ type: "unrest/perimeter", revoltId: revolt.id, on: !revolt.perimeter.active })}>
-          {revolt.perimeter.active ? "Lift the perimeter" : "Set up a perimeter (4 PC)"}
+      <Bar3 label="Rebels" value={revolt.strength} text={pct(revolt.strength, 0)} color={TONE.bad} />
+      <Bar3 label="Supplies" value={revolt.supplies} text={pct(revolt.supplies, 0)} color={TONE.ink} />
+      <Bar3 label="Morale" value={revolt.morale} text={pct(revolt.morale, 0)} color={TONE.ink} />
+      <Bar3 label="Suffering" value={revolt.humanitarian} text={pct(revolt.humanitarian, 0)} color={TONE.bad} />
+      <Bar3 label="Sympathy" value={revolt.sympathy} text={pct(revolt.sympathy, 0)} color={TONE.bad} />
+      {revolt.perimeter.active && <Bar3 label="Perimeter" value={revolt.perimeter.strength} text={pct(revolt.perimeter.strength, 0)} color={TONE.blue} />}
+      <div className="btns">
+        <button className={`pbtn ${revolt.perimeter.active ? "" : "on"}`} onClick={() => dispatch({ type: "unrest/perimeter", revoltId: revolt.id, on: !revolt.perimeter.active })}>
+          {revolt.perimeter.active ? "Lift the perimeter" : "Set up a perimeter"}<small>4 capital</small>
         </button>
       </div>
       {revolt.perimeter.active && (
-        <div className="row wrap" style={{ gap: 4, marginTop: 4 }}>
+        <div className="btns">
           {(Object.keys(unrestApi.squeezes) as Squeeze[]).map((what) => (
-            <button key={what} className={`small ${revolt.squeeze[what] ? "danger" : ""}`} onClick={() => dispatch({ type: "unrest/squeeze", revoltId: revolt.id, what, on: !revolt.squeeze[what] })}>
+            <button key={what} className={`pbtn ${revolt.squeeze[what] ? "danger" : ""}`} onClick={() => dispatch({ type: "unrest/squeeze", revoltId: revolt.id, what, on: !revolt.squeeze[what] })}>
               {revolt.squeeze[what] ? `Restore ${what}` : unrestApi.squeezes[what].label}
             </button>
           ))}
         </div>
       )}
-      <div className="row wrap" style={{ gap: 4, marginTop: 6 }}>
-        <button className="small" onClick={() => dispatch({ type: "unrest/negotiate", revoltId: revolt.id, terms: "amnesty" })}>Offer amnesty</button>
-        <button className="small" onClick={() => dispatch({ type: "unrest/negotiate", revoltId: revolt.id, terms: "concessions" })}>Offer real concessions</button>
-        <button className="small danger" onClick={() => dispatch({ type: "unrest/storm", revoltId: revolt.id })}>Storm it (8 PC)</button>
+      <div className="btns">
+        <button className="pbtn" onClick={() => dispatch({ type: "unrest/negotiate", revoltId: revolt.id, terms: "amnesty" })}>Offer amnesty</button>
+        <button className="pbtn" onClick={() => dispatch({ type: "unrest/negotiate", revoltId: revolt.id, terms: "concessions" })}>Real concessions</button>
+        <button className="pbtn danger" onClick={() => dispatch({ type: "unrest/storm", revoltId: revolt.id })}>Storm it<small>8 capital</small></button>
       </div>
-      <div className="faint small" style={{ marginTop: 6 }}>Let the clock run to see how it goes day by day.</div>
+      <p className="note2">Let the clock run to see how it goes day by day.</p>
     </div>
   );
 }
@@ -91,7 +93,7 @@ function SiegeControls({ revolt }: { revolt: Revolt }) {
 function SiegeStage({ revolt }: { revolt: Revolt }) {
   const fires = Math.round(revolt.strength * 6);
   return (
-    <svg viewBox="0 0 900 220" preserveAspectRatio="xMidYMid slice">
+    <svg viewBox="0 0 900 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="900" height="220" fill="#0c0f14" />
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <rect key={i} x={250 + i * 52} y={60 + (i % 3) * 18} width="40" height={160 - (i % 3) * 18} fill="#141920" />)}
       {Array.from({ length: fires }, (_, i) => <circle key={i} cx={300 + i * 60} cy={70 + (i % 2) * 30} r={6 + (i % 3) * 3} fill="#e8b04a" opacity={0.35} />)}
@@ -108,3 +110,21 @@ function SiegeStage({ revolt }: { revolt: Revolt }) {
     </svg>
   );
 }
+
+// the revolt risk line and the perimeter button on a state's field card
+export const unrestCard: CardSource = {
+  kind: "state",
+  meters: (game, id) => (unrestApi.isActive(game) ? [{ label: "Revolt risk", value: revoltRisk(game, id), text: pct(revoltRisk(game, id), 0) }] : []),
+  actions: (game, id) => {
+    if (!unrestApi.isActive(game)) return [];
+    const revolt = unrestApi.getActive(game).find((r) => territoryApi.resolve(game, r.stateId) === id);
+    if (revolt) {
+      return [revolt.perimeter.active
+        ? { id: "siege", label: "Go to the siege", hint: `${revolt.place}, day by day`, ui: "panel", panel: `siege:${revolt.id}` }
+        : { id: "perimeter", label: "Set perimeter", hint: "lock the uprising down, 4 capital", order: { type: "unrest/perimeter", revoltId: revolt.id, on: true }, orderText: `Perimeter set around ${revolt.place}. Checkpoints going up.` }];
+    }
+    return [{ id: "perimeter", label: "Set perimeter", hint: "needs an uprising first", disabled: true }];
+  },
+};
+
+export { unrestMode } from "./mapModes";

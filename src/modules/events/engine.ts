@@ -99,8 +99,12 @@ export function fire(ctx: ModuleContext, state: EventsState, def: EventDef, stat
     causes: [...causes, { label: fillText(def.title, vars) }],
   };
   state.pending.push(instance);
-  state.pauseRequestedDay = ctx.game.meta.day;
-  ctx.emit({ type: "events/fired", payload: { instanceId: instance.id, eventId: def.id, headline: fillText(def.headline, vars), stateId: stateId ?? "", important: def.important } });
+  // only important events stop the clock; the rest wait on the dispatch slips
+  if (def.important) state.pauseRequestedDay = ctx.game.meta.day;
+  // the story's first sentence goes along, so the news has real copy
+  const text = fillText(def.text, vars);
+  const summary = firstSentence(text);
+  ctx.emit({ type: "events/fired", payload: { instanceId: instance.id, eventId: def.id, headline: fillText(def.headline, vars), summary, stateId: stateId ?? "", important: def.important } });
 }
 
 export function fillText(text: string, vars: Record<string, string>): string {
@@ -157,4 +161,16 @@ export function processQueue(ctx: ModuleContext, state: EventsState) {
     if (!def) continue;
     fire(ctx, state, def, item.stateId, item.causes, item.vars);
   }
+}
+
+// the first sentence, not fooled by "v." or "Mr." or "U.S."
+const ABBREVIATIONS = /(?:^|\s)(?:v|vs|Mr|Mrs|Dr|St|Sen|Gov|Gen|Jr|Sr|No|U\.S|D\.C)\.$/;
+export function firstSentence(text: string): string {
+  const re = /[.!?](?=\s|$)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const upTo = text.slice(0, m.index + 1);
+    if (!ABBREVIATIONS.test(upTo)) return upTo.trim();
+  }
+  return text.trim();
 }
