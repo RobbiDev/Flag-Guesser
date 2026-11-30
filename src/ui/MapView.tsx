@@ -20,6 +20,7 @@ export function MapView() {
     const host = hostRef.current!;
     const map = new WorldMap();
     mapRef.current = map;
+    if (import.meta.env.DEV) (window as unknown as { mandateMap: WorldMap }).mandateMap = map;
     let cancelled = false;
     loadMapGeometry().then(async ({ regions, states }) => {
       if (cancelled) return;

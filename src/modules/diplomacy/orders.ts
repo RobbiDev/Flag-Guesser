@@ -2,7 +2,7 @@ import type { ModuleContext, Order } from "../../core";
 import { canDo, doAction } from "./actions";
 import type { DiplomacyState, Trip } from "./state";
 import { startTrip } from "./trips";
-import { declareWar, joinWar } from "./wars";
+import { annex, declareWar, joinWar, startCrisis } from "./wars";
 
 export type DiplomacyOrder =
   | { type: "diplomacy/action"; action: string; target: string }
@@ -12,7 +12,10 @@ export type DiplomacyOrder =
   | { type: "diplomacy/declare_war"; target: string }
   | { type: "diplomacy/dev_influence"; amount: number }
   | { type: "diplomacy/dev_war"; attacker: string; defender: string }
-  | { type: "diplomacy/dev_opinion"; country: string; value: number };
+  | { type: "diplomacy/dev_opinion"; country: string; value: number }
+  | { type: "diplomacy/dev_tension"; value: number }
+  | { type: "diplomacy/dev_annex"; annexer: string; target: string }
+  | { type: "diplomacy/dev_crisis"; aggressor: string; target: string };
 
 export const MEDIATE_COST = 20;
 
@@ -52,6 +55,15 @@ export function handleDiplomacyOrder(state: DiplomacyState, order: Order, ctx: M
       break;
     case "diplomacy/dev_war":
       declareWar(state, o.attacker, o.defender, "annex", ctx);
+      break;
+    case "diplomacy/dev_tension":
+      if (Number.isFinite(o.value)) state.tension = Math.max(0, Math.min(100, o.value));
+      break;
+    case "diplomacy/dev_annex":
+      if (state.countries[o.annexer] && state.countries[o.target] && o.annexer !== o.target) annex(state, o.annexer, o.target, ctx);
+      break;
+    case "diplomacy/dev_crisis":
+      if (state.countries[o.aggressor] && state.countries[o.target] && o.aggressor !== o.target) startCrisis(state, o.aggressor, o.target, "Developer demands", ctx);
       break;
     case "diplomacy/dev_opinion": {
       const rel = state.us[o.country];

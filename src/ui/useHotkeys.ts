@@ -10,6 +10,11 @@ export function useHotkeys() {
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) return;
       const store = useGameStore.getState();
       if (!store.game) return;
+      if (event.code === "Backquote") {
+        event.preventDefault();
+        store.setOpenPanel(store.openPanel === "dev" ? null : "dev");
+        return;
+      }
       if (event.code === "Space") {
         event.preventDefault();
         store.togglePause();

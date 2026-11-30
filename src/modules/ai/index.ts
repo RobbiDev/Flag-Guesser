@@ -162,6 +162,14 @@ export const aiModule: GameModule<AiState> = {
   }),
   tick: tickAi,
   onEvent: onAiEvent,
+  // the dev menu can make the ai go for a goal right now
+  handleOrder: (state, order, ctx) => {
+    if (order.type === "ai/dev_trigger") {
+      const goal = state.goals.find((g) => g.id === order.goalId);
+      if (goal && ready(state, goal, ctx.game)) act(state, goal, ctx);
+    }
+    return state;
+  },
 };
 
 export const aiApi = {
