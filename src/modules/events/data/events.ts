@@ -392,6 +392,102 @@ const RAW: unknown[] = [
       { id: "marines", label: "Send the Marines.", effects: [{ kind: "emit", type: "diplomacy/declare_war", payload: { attacker: "USA", defender: "MEX", goal: "puppet", label: "The Oil War" } }, { kind: "approval", group: "youth", value: -6, scope: "nation", days: 240 }, { kind: "opinion", country: "BRA", value: -15 }, { kind: "opinion", country: "ARG", value: -15 }] },
     ],
   },
+  // ---------------- the shadow war ----------------
+  {
+    id: "mole_found", important: true,
+    title: "A Mole in the {agency}", kicker: "Counterintelligence", headline: "FBI UNMASKS {countryName} AGENT INSIDE THE {agency}",
+    text: "After months of watching, agents caught a clerk in the {agency} photographing files for {countryName}. He's in a room downstairs, sweating, and he wants a deal.",
+    trigger: { kind: "bus", eventType: "intel/mole_found" },
+    options: [
+      { id: "arrest", label: "Arrest him and tell the papers.", effects: [{ kind: "opinion", country: "{country}", value: -10 }, { kind: "approval", group: "veterans", value: 2, scope: "nation", days: 90 }, { kind: "tension", value: 1 }] },
+      { id: "turn", label: "Turn him. Feed {countryName} whatever we want.", effects: [{ kind: "emit", type: "intel/mole_turned", payload: { moleId: "{moleId}" } }] },
+      { id: "expel", label: "Quietly send him home.", effects: [{ kind: "opinion", country: "{country}", value: -3 }] },
+    ],
+  },
+  {
+    id: "network_burned", important: true,
+    title: "Burned in {countryName}", kicker: "Intelligence", headline: "{headline}",
+    text: "Police in {countryName} arrested a dozen people tonight and paraded them in front of cameras with radios, codebooks and American dollars. Their foreign ministry wants an explanation by morning. The cause: {reason}.",
+    trigger: { kind: "bus", eventType: "intel/exposed" },
+    options: [
+      { id: "deny", label: "Deny everything.", effects: [{ kind: "opinion", country: "{country}", value: -5 }, { kind: "tension", value: 2 }] },
+      { id: "apologize", label: "Apologize privately and pull our people out.", effects: [{ kind: "opinion", country: "{country}", value: 6 }, { kind: "capital", value: -4 }] },
+      { id: "trade", label: "Offer to trade them for one of their spies.", effects: [{ kind: "opinion", country: "{country}", value: 2 }] },
+    ],
+  },
+  {
+    id: "surveillance_leak", important: true,
+    title: "The Wiretaps", kicker: "Scandal", headline: "PAPERS REVEAL FBI WIRETAPS ON CITIZENS",
+    text: "A clerk handed a reporter the logs. The FBI has been tapping union halls, newspaper offices and a few senators' phones. Congress is calling for hearings.",
+    trigger: { kind: "bus", eventType: "intel/surveillance_leak" },
+    options: [
+      { id: "end_it", label: "End the program and apologize.", effects: [{ kind: "approval", group: "middle_class", value: -3, scope: "nation", days: 180 }, { kind: "approval", group: "youth", value: -3, scope: "nation", days: 180 }, { kind: "capital", value: -5 }] },
+      { id: "defend", label: "Defend it. There are spies everywhere.", effects: [{ kind: "approval", group: "middle_class", value: -7, scope: "nation", days: 240 }, { kind: "approval", group: "youth", value: -9, scope: "nation", days: 240 }, { kind: "approval", group: "veterans", value: 3, scope: "nation", days: 120 }] },
+    ],
+  },
+  {
+    id: "director_files",
+    title: "The Director's Files", kicker: "The FBI", headline: "WHISPERS ABOUT THE DIRECTOR'S SECRET FILES",
+    text: "{name} came by with a folder. He didn't open it. He just mentioned that he keeps careful records on everyone in this town, and that he'd like a bigger budget and fewer questions.",
+    trigger: { kind: "bus", eventType: "intel/director_files" },
+    options: [
+      { id: "give", label: "Give him what he wants.", effects: [{ kind: "money", value: -10 }, { kind: "capital", value: -4 }] },
+      { id: "oversight", label: "Tell him Congress will be watching from now on.", effects: [{ kind: "capital", value: -10 }, { kind: "approval", group: "middle_class", value: 2, scope: "nation", days: 120 }] },
+    ],
+  },
+  {
+    id: "plot_grumbling",
+    title: "Talk in the Officers' Club", kicker: "The Army", headline: "OFFICERS GRUMBLE OVER {grievance}",
+    text: "Military intelligence says a group of officers around {leader} meet on Thursdays and talk about {grievance}. So far it's just talk. So far.",
+    trigger: { kind: "bus", eventType: "intel/plot_stage", match: { stage: 1 } },
+    options: [
+      { id: "investigate", label: "Have the FBI look into it.", effects: [{ kind: "emit", type: "intel/investigate_plot", payload: { plotId: "{plotId}" } }] },
+      { id: "concede", label: "Find more money for the army.", effects: [{ kind: "money", value: -40 }, { kind: "approval", group: "veterans", value: 4, scope: "nation", days: 180 }, { kind: "emit", type: "intel/end_plot", payload: { plotId: "{plotId}" } }] },
+      { id: "ignore", label: "Officers always grumble.", effects: [] },
+    ],
+  },
+  {
+    id: "plot_leak", important: true,
+    title: "Leaked Papers", kicker: "The Army", headline: "SECRET ARMY MEMO SLAMS WHITE HOUSE",
+    text: "A memo from {leader}'s staff showed up in a newspaper: a list of the administration's failings and a line about how \"the Army's oath is to the Constitution, not to a man.\" People are reading it twice.",
+    trigger: { kind: "bus", eventType: "intel/plot_stage", match: { stage: 2 } },
+    options: [
+      { id: "investigate", label: "A full investigation. Find who wrote it.", effects: [{ kind: "emit", type: "intel/investigate_plot", payload: { plotId: "{plotId}" } }, { kind: "approval", group: "veterans", value: -2, scope: "nation", days: 90 }] },
+      { id: "reassign", label: "Reassign {leader} to a post in Alaska.", effects: [{ kind: "emit", type: "intel/end_plot", payload: { plotId: "{plotId}" } }, { kind: "approval", group: "veterans", value: -3, scope: "nation", days: 120 }] },
+      { id: "ignore", label: "Let it blow over.", effects: [{ kind: "stability", value: -3 }] },
+    ],
+  },
+  {
+    id: "plot_scare", important: true,
+    title: "Coup Scare", kicker: "Washington", headline: "ARMY PLOT ALLEGED, CAPITAL ON EDGE",
+    text: "An informant says {leader} and a few dozen officers planned to march on Washington and demand a \"government of national salvation.\" It may be fantasy. It may not be.",
+    trigger: { kind: "bus", eventType: "intel/plot_stage", match: { stage: 3 } },
+    options: [
+      { id: "arrest", label: "Arrest them all tonight.", effects: [{ kind: "emit", type: "intel/end_plot", payload: { plotId: "{plotId}" } }, { kind: "stability", value: 3 }, { kind: "approval", group: "veterans", value: -5, scope: "nation", days: 180 }] },
+      { id: "speech", label: "Go on the radio and talk to the country.", effects: [{ kind: "emit", type: "intel/investigate_plot", payload: { plotId: "{plotId}" } }, { kind: "approval", value: 3, scope: "nation", days: 120 }] },
+      { id: "ignore", label: "Do nothing. It'll come to nothing.", effects: [{ kind: "stability", value: -6 }] },
+    ],
+  },
+  {
+    id: "plot_climax", important: true,
+    title: "The Night of the Colonels", kicker: "Washington", headline: "REBEL OFFICERS FAIL TO SEIZE WAR DEPARTMENT",
+    text: "Before dawn, troops loyal to {leader} tried to take the War Department and a radio station. Loyal units stopped them by sunrise. The country is shaken, and people want to know how it got this far.",
+    trigger: { kind: "bus", eventType: "intel/plot_climax" },
+    options: [
+      { id: "trials", label: "Courts martial for every one of them.", effects: [{ kind: "stability", value: -4 }, { kind: "approval", value: 4, scope: "nation", days: 180 }, { kind: "radicalism", group: "veterans", value: 0.04, scope: "nation" }] },
+      { id: "amnesty", label: "Amnesty for the rank and file. Hang the leaders.", effects: [{ kind: "stability", value: -2 }, { kind: "approval", group: "veterans", value: -3, scope: "nation", days: 180 }] },
+    ],
+  },
+  {
+    id: "oss_available",
+    title: "A Wartime Spy Service", kicker: "Intelligence", headline: "PRESIDENT CREATES OFFICE OF STRATEGIC SERVICES",
+    text: "Colonel Donovan's people have a plan: one agency for spies, saboteurs and analysts, answering to the Joint Chiefs. Hoover hates it. That might be a point in its favor.",
+    trigger: { kind: "bus", eventType: "intel/oss_available" },
+    options: [
+      { id: "found", label: "Found the OSS.", effects: [{ kind: "emit", type: "intel/found_oss", payload: {} }, { kind: "money", value: -20 }] },
+      { id: "wait", label: "Not yet. The FBI can handle it.", effects: [] },
+    ],
+  },
   // ---------------- the world ----------------
   {
     id: "crisis_started", important: true,

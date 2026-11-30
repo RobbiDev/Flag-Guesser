@@ -42,10 +42,10 @@ This file is the single source of truth for the game. It is a living document, u
 
 ## 1. Status
 
-- **Current layer:** 7 (intelligence)
+- **Current layer:** 8 (cities, projects and tech)
 - **Last updated:** 2026-11-30
-- **Playable right now:** the War Department: 8 unit types and the real 1936 forces at 19 real bases, a production queue fed by the arms industry and capped by the draft law, armies with generals (traits, experience), fronts with 4 stances, province by province combat with terrain, supply and air cover, naval superiority and blockades, war score and peace terms, war weariness, base upgrades, closing and building (senators react), declaring war (unprovoked wars cost you), plus the world: 72 countries with real 1936 leaders, opinion with fading memory, trust and leverage, 17 diplomatic actions, influence and diplomats, trips abroad with incidents, world tension, crises you can mediate, the League of Nations, AI powers chasing their goals (Anschluss, Sudetenland, China, Poland, the Winter War) on schedule in historical mode or on their own in dynamic mode, abstract wars between AI countries, plus: 40 events (historical ones on their real dates, generated ones from the sim's numbers) with a why chain on each, 5 playable scenes (sit-down strike, election night, cabinet crisis, the Buenos Aires summit, a dust bowl farm), news ticker and a daily front page, an event log, plus: cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
-- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population, characters, executive, departments, congress, courts, elections, events, news, diplomacy, ai, military. layers 1 to 6 done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
+- **Playable right now:** intelligence: the FBI under Hoover (budget, oversight, his files), the OSS once at war, spy networks that grow and get exposed, 4 covert actions, moles and mole hunts, domestic surveillance with leak risk, a generated officers' plot chain (grumbling, a leak, a coup scare, the night of the colonels), plus the War Department: 8 unit types and the real 1936 forces at 19 real bases, a production queue fed by the arms industry and capped by the draft law, armies with generals (traits, experience), fronts with 4 stances, province by province combat with terrain, supply and air cover, naval superiority and blockades, war score and peace terms, war weariness, base upgrades, closing and building (senators react), declaring war (unprovoked wars cost you), plus the world: 72 countries with real 1936 leaders, opinion with fading memory, trust and leverage, 17 diplomatic actions, influence and diplomats, trips abroad with incidents, world tension, crises you can mediate, the League of Nations, AI powers chasing their goals (Anschluss, Sudetenland, China, Poland, the Winter War) on schedule in historical mode or on their own in dynamic mode, abstract wars between AI countries, plus: 40 events (historical ones on their real dates, generated ones from the sim's numbers) with a why chain on each, 5 playable scenes (sit-down strike, election night, cabinet crisis, the Buenos Aires summit, a dust bowl farm), news ticker and a daily front page, an event log, plus: cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
+- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population, characters, executive, departments, congress, courts, elections, events, news, diplomacy, ai, military, intel. layers 1 to 7 done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
 
 ---
 
@@ -161,16 +161,18 @@ you start Jan 1, 1936 as FDR. unemployment is high, the New Deal is under fire f
 
 #### layer 7: intelligence
 
-- [ ] fbi from day one. oss unlockable (usually during the war), which can later become the cia
-- [ ] each agency: director, budget, capability, reach per country, oversight level
-- [ ] spy networks per country (slow to build), giving intel on army, economy, leaders
-- [ ] covert actions: fund opposition, propaganda, sabotage, steal tech
-- [ ] moles: enemy spies inside your agencies, counterintel finds them
-- [ ] domestic surveillance toggle (catches threats faster, scandal risk if leaked)
-- [ ] one generated military plot chain (unhappy officers -> leak -> investigation or coup scare)
-- [ ] getting caught = diplomatic incident
+- [x] fbi from day one. oss unlockable (usually during the war), which can later become the cia
+- [x] each agency: director, budget, capability, reach per country, oversight level
+- [x] spy networks per country (slow to build), giving intel on army, economy, leaders
+- [x] covert actions: fund opposition, propaganda, sabotage, steal tech
+- [x] moles: enemy spies inside your agencies, counterintel finds them
+- [x] domestic surveillance toggle (catches threats faster, scandal risk if leaked)
+- [x] one generated military plot chain (unhappy officers -> leak -> investigation or coup scare)
+- [x] getting caught = diplomatic incident
 
-- [ ] **done when:** you can build a network in germany, catch a mole at home, and get burned by a leak.
+- [x] **done when:** you can build a network in germany, catch a mole at home, and get burned by a leak.
+- [ ] the cia (1947) as a successor to the oss, nsa and dia by era
+- [ ] turning assets and defectors, witness protection, black projects, rogue operations and cover-ups (design: Intelligence)
 
 #### layer 8: cities, projects and tech
 
@@ -1059,6 +1061,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-11-30: layer 7 intelligence built: fbi, oss, networks, covert actions, moles, surveillance, plot chain, 9 new events, intel panel and country section
 - 2026-11-30: layer 6 military built: units, production, bases, armies, generals, fronts, combat, naval war, peace deals, war weariness; military panel and map markers; mexican oil event
 - 2026-11-30: layer 5 world built: diplomacy (72 countries, relations, actions, treaties, crises, trips, league, abstract wars) and ai (historical and dynamic goals), world panel, country section, opinion and bloc map modes, 7 new world events
 - 2026-11-30: population tick sped up about 35% with a per-day cache
@@ -1151,6 +1154,12 @@ Calls Claude Code made on its own, each with a one line reason.
 - us wars are scored by the military module; diplomacy's abstract war scoring skips them while military is running
 - war weariness rises 0.05% a day at war plus casualties, and costs approval (youth most)
 - declaring war on someone who hasn't wronged us while tension is under 70 costs 8 approval for a year and world opinion
+- before the oss exists, the fbi does foreign work at 45% of its capability
+- agency capability drifts toward 0.1 + director skill x 0.04 + budget / 160 (capped)
+- networks grow 0.16% a day x foreign capability (faster with an embassy); fascist and communist states build exposure twice as fast
+- hostile majors (germany, japan, the soviets, italy) try to plant a mole each month at 3.5% x (1 - counterintel); monthly catch chance is counterintel x 22%, a mole hunt sweep is 40% + fbi capability x 40% per mole
+- the military plot starts from veteran anger, war budget cuts or war weariness, and advances a stage every 40 to 80 days unless investigated, bought off, or the anger fades
+- covert results go through diplomacy and tech requests (country_change, adjust_opinion, tech/stolen)
 
 ### Questions for Robby
 

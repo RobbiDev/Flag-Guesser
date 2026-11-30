@@ -14,6 +14,7 @@ import { ElectionsPanel, StateElectionSection } from "../modules/elections/ui";
 import { EventLogPanel } from "../modules/events/ui";
 import { CountrySection, WorldPanel } from "../modules/diplomacy/ui";
 import { MilitaryPanel } from "../modules/military/ui";
+import { CountryIntelSection, IntelPanel } from "../modules/intel/ui";
 
 export interface PanelDef {
   id: string;
@@ -38,6 +39,7 @@ export const panels: PanelDef[] = [
   { id: "elections", label: "Vote", title: "Elections", component: ElectionsPanel },
   { id: "world", label: "World", title: "The world", component: WorldPanel },
   { id: "military", label: "Military", title: "The War Department", component: MilitaryPanel, wide: true },
+  { id: "intel", label: "Intel", title: "Intelligence", component: IntelPanel },
   { id: "economy", label: "Budget", title: "Economy and budget", component: EconomyPanel },
   { id: "laws", label: "Laws", title: "Laws", component: LawsPanel },
   { id: "people", label: "People", title: "The people", component: PeoplePanel },
@@ -54,7 +56,10 @@ export const stateSections: SelectionSection[] = [
 ];
 
 // sections shown when a foreign country is selected
-export const countrySections: SelectionSection[] = [{ id: "country", title: "Country", component: CountrySection }];
+export const countrySections: SelectionSection[] = [
+  { id: "country", title: "Country", component: CountrySection },
+  { id: "intel", title: "Intelligence", component: CountryIntelSection },
+];
 
 // sections shown when a city is selected
 export const citySections: SelectionSection[] = [];
