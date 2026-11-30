@@ -1014,7 +1014,7 @@ Every country is a **data file** listing its regions, population groups, industr
 - **Provinces:** the US is about 3,100 counties from us-atlas (Census TIGER), grouped into the sim's 50 states (DC is folded into Maryland). The rest of the world is the 1938 regions the First Run already had, owned by the sim's 1936 countries, so colonies show up as their owner's. The bake (`npm run maps:provinces`) stores the shared county arcs, each county's state, center, neighbors and a terrain height. The sim never reads it: it works on states, and the map shows them as counties.
 - **Picking:** a hidden canvas fills every province with its own color. Hover and clicks read one pixel. Event markers and city dots are hit-tested first, in screen space.
 - **Look:** muted country colors, paper grain over everything at 22% overlay, a faint graticule, county lines after one zoom step, thin state lines (rebuilt from county owners whenever states merge or split), a thick dark national border with a light core, and a vignette. Switching modes cross-fades.
-- **Camera:** Miller projection. The world draws once per copy that touches the screen, so it wraps east to west; up and down stop at 84 N and 62 S. Zoom runs from 0.5 to 1400 with the wheel, pinch, double click, the - and = keys (+ too) and the lens buttons.
+- **Camera:** Miller projection. The world draws once per copy that touches the screen, so it wraps east to west; up and down stop at 84 N and 62 S. Zoom runs from 0.5 to 1400 with the wheel, pinch, double click, the - and = keys (+ too, toward the cursor when it's over the map) and the lens buttons.
 - **Labels:** country names in Archivo 800, dark with a thin light edge. Each one is placed automatically on the longest near-level line inside the country (a distance field) and curved gently along its middle; Canada, Mexico, Greenland, the Soviet Union, Brazil, China, Australia, Argentina, Chile, Norway, Japan and the Dutch East Indies use hand-placed lines (labelPins). The US name fades out after one zoom step while state names fade in at each state's deepest point; city names show up close.
 - **Map modes:** Borders, States, Cities, Unrest, Support (pick a group), Jobs, Infrastructure, Army, Crime and police, Votes, Diplomacy, Intel and Terrain, on keys 1 to 0, Q, W and E (number keys pick choices while an event is open). Each one lives in its module's `ui/mapModes.ts` and gives a color per state (counties wobble a little around it) or per county, a color per country, a legend, optional icons (bases, perimeters, rail lines, city circles) and the hover line. Adding a mode never touches the renderer.
 
@@ -1134,6 +1134,8 @@ Nothing open right now.
 ## 5. Changelog
 
 Newest first. One line per change: date, what changed, why.
+
+- 2026-11-30: the - and = keys zoom toward the cursor instead of the middle of the screen (Robby asked)
 
 - 2026-11-30: ui and map pass (docs/HANDOFF.md): county province map with color picking, labels, wrap and 13 module-owned map modes; new steel and paper shell (top bar, rail, dispatches, lenses, field cards, file folder, event folder, era news, nation view); every panel rebuilt visual with real data; zoom-in city editor; old left menu, list panels and pixi views removed
 - 2026-11-30: United States v. Butler now lands 6 to 3 (it was forced to a bare majority, so 5 to 4); historical rulings carry their real splits

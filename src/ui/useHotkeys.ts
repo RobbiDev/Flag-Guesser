@@ -46,8 +46,8 @@ export function useHotkeys() {
       if (mode) { store.setMapMode(mode.id); return; }
       const map = mapHandle.map;
       if (!map) return;
-      if (event.key === "-" || event.key === "_") map.zoomBy(1 / 1.4);
-      if (event.key === "=" || event.key === "+") map.zoomBy(1.4);
+      if (event.key === "-" || event.key === "_") map.zoomAtCursor(1 / 1.4);
+      if (event.key === "=" || event.key === "+") map.zoomAtCursor(1.4);
       if (event.key === "i" || event.key === "I") { map.showIds = !map.showIds; map.schedule(); }
     };
     window.addEventListener("keydown", onKey);

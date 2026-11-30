@@ -13,7 +13,7 @@ npm run build   # production build
 
 ## Controls
 
-- drag to pan, scroll, pinch or double click to zoom, `-` and `=` (or `+`) zoom too
+- drag to pan, scroll, pinch or double click to zoom, `-` and `=` (or `+`) zoom toward the cursor
 - click a state, city or country to pin its field card; event markers open the event
 - `1` to `0`, `Q`, `W`, `E` switch the map mode (while an event is open, number keys pick a choice)
 - `Space` pause and unpause; the speed buttons are in the top right

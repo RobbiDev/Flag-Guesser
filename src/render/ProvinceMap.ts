@@ -355,6 +355,12 @@ export class ProvinceMap {
   zoomBy(f: number) {
     this.zoomAt(this.vw / 2, this.vh / 2, f);
   }
+  // the - and = keys zoom toward the cursor when it's over the map, else the middle of the screen
+  zoomAtCursor(f: number) {
+    if (this.pointer) this.zoomAt(this.pointer[0], this.pointer[1], f);
+    else this.zoomBy(f);
+  }
+  private pointer: XY | null = null;
   // zoom relative to the starting view (1 = the opening view of the us)
   get relZoom() {
     return this.cam.k / (Math.min(this.vw / 1400, this.vh / 800) * 1.4 || 1);
@@ -711,6 +717,7 @@ export class ProvinceMap {
       this.onHover(null, 0, 0, null);
     });
     on("pointermove", (e) => {
+      this.pointer = [e.offsetX, e.offsetY];
       const prev = pts.get(e.pointerId);
       if (!prev) {
         let html: string | null = null;
@@ -743,7 +750,7 @@ export class ProvinceMap {
     };
     on("pointerup", up);
     on("pointercancel", up);
-    on("pointerleave", () => { if (!pts.size) this.onHover(null, 0, 0, null); });
+    on("pointerleave", () => { this.pointer = null; if (!pts.size) this.onHover(null, 0, 0, null); });
     on("wheel", (e) => { e.preventDefault(); this.zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
     on("dblclick", (e) => this.zoomAt(e.offsetX, e.offsetY, 2));
   }
