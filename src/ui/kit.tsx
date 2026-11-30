@@ -29,8 +29,7 @@ export const ICONS = {
   thumb: '<path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.6 10H18a2 2 0 0 1 2 2.3l-1.1 6A2 2 0 0 1 17 20H7"/>',
   shieldcheck: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6"/>',
   jobless: '<path d="M4 8h16v11H4zM9 8V5.5h6V8"/><path d="M3 3l18 18"/>',
-  gauge: '<path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M5.8 11.6l1.6 1M12 8.5v1.8M18.2 11.6l-1.6 1"/><path d="M12 17l4.8-5"/><circle cx="12" cy="17" r="1.4"/><path d="M3.5 20h17"/>',
-  handshake: '<path d="M2 11l4-4 4 2 3-2 3 1 6 3"/><path d="M6 7l-4 4 6 6 2-1M22 11l-4 6-2 1"/><path d="M9 14l2 2M11 12l3 3M13 10l3.5 3.5"/>',
+  swords: '<path d="M4 4l10.5 10.5M12.3 16.7l4.4-4.4M14.5 14.5l3.6 3.6M20 4L9.5 14.5M7.3 12.3l4.4 4.4M9.5 14.5l-3.6 3.6"/><circle cx="19.2" cy="19.2" r="1.2"/><circle cx="4.8" cy="19.2" r="1.2"/>',
   // national spirits and groups
   slump: '<path d="M3 7l6 6 4-4 8 8M21 11v6h-6"/>',
   newdeal: '<path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5"/>',

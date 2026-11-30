@@ -209,7 +209,7 @@ export function diplomacyStats(game: GameState): TopStat[] {
   const influence = diplomacyApi.getInfluence(game);
   return [
     {
-      id: "tension", label: "World tension", hint: "How close the world is to war", icon: "gauge", value: Math.round(t).toString(), num: t, higherIsBetter: false, panel: "world", delta: (d) => sgn(d),
+      id: "tension", label: "World tension", hint: "How close the world is to war", icon: "swords", value: Math.round(t).toString(), num: t, higherIsBetter: false, panel: "world", delta: (d) => sgn(d),
       detail: (g) => {
         const log = diplomacyApi.getTensionLog(g);
         // rebuild the recent curve by walking the log back from today
@@ -230,7 +230,7 @@ export function diplomacyStats(game: GameState): TopStat[] {
       },
     },
     {
-      id: "influence", label: "Influence", hint: "Diplomatic pull to spend abroad", icon: "handshake", value: Math.round(influence).toString(), num: influence, higherIsBetter: true, panel: "world", delta: (d) => sgn(d, 0),
+      id: "influence", label: "Influence", hint: "Diplomatic pull to spend abroad", icon: "world", value: Math.round(influence).toString(), num: influence, higherIsBetter: true, panel: "world", delta: (d) => sgn(d, 0),
       detail: (g) => {
         const income = diplomacyApi.explainInfluence(g);
         const diplomats = diplomacyApi.getDiplomats(g);
