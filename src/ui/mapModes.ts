@@ -10,6 +10,7 @@ import { territoryApi } from "../modules/territory";
 import { electionsApi } from "../modules/elections";
 import { eventsApi } from "../modules/events";
 import { diplomacyApi } from "../modules/diplomacy";
+import { militaryApi } from "../modules/military";
 
 export interface MapMode {
   id: string;
@@ -125,7 +126,19 @@ function dimmed(): number {
 }
 
 // things drawn on top of the map (cities, bases, armies)
+const BASE_COLORS = { army: 0x6b8f4a, air: 0x5b8fd6, naval: 0x2f5d8a, training: 0xb8a04a };
+
 export const markerSources: Array<(game: GameState) => MapMarker[]> = [
+  // bases: small squares
+  (game) =>
+    militaryApi.getBases(game).filter((b) => b.open).map((b) => ({ id: `base:${b.id}`, kind: "base" as const, lon: b.lon, lat: b.lat, size: 7, color: BASE_COLORS[b.kind], label: b.name })),
+  // armies at the front: triangles on the enemy
+  (game) =>
+    militaryApi.getFronts(game).map((f, i) => {
+      const enemy = diplomacyApi.getCountry(game, f.enemy);
+      const army = militaryApi.getArmies(game).find((a) => a.id === f.armyId);
+      return { id: `army:${f.armyId}`, kind: "army" as const, lon: (enemy?.centroid[0] ?? 0) + i * 0.8, lat: (enemy?.centroid[1] ?? 0) + 1.5, size: 14, color: 0xe8b04a, label: army?.name ?? "Army" };
+    }),
   // pulsing rings where something needs you
   (game) =>
     eventsApi.getPending(game).flatMap((e) => {

@@ -13,6 +13,7 @@ import { CourtPanel } from "../modules/courts/ui";
 import { ElectionsPanel, StateElectionSection } from "../modules/elections/ui";
 import { EventLogPanel } from "../modules/events/ui";
 import { CountrySection, WorldPanel } from "../modules/diplomacy/ui";
+import { MilitaryPanel } from "../modules/military/ui";
 
 export interface PanelDef {
   id: string;
@@ -36,6 +37,7 @@ export const panels: PanelDef[] = [
   { id: "court", label: "Court", title: "The Supreme Court", component: CourtPanel },
   { id: "elections", label: "Vote", title: "Elections", component: ElectionsPanel },
   { id: "world", label: "World", title: "The world", component: WorldPanel },
+  { id: "military", label: "Military", title: "The War Department", component: MilitaryPanel, wide: true },
   { id: "economy", label: "Budget", title: "Economy and budget", component: EconomyPanel },
   { id: "laws", label: "Laws", title: "Laws", component: LawsPanel },
   { id: "people", label: "People", title: "The people", component: PeoplePanel },

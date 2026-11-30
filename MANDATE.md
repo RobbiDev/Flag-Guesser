@@ -42,10 +42,10 @@ This file is the single source of truth for the game. It is a living document, u
 
 ## 1. Status
 
-- **Current layer:** 6 (military and bases)
+- **Current layer:** 7 (intelligence)
 - **Last updated:** 2026-11-30
-- **Playable right now:** the world: 72 countries with real 1936 leaders, opinion with fading memory, trust and leverage, 17 diplomatic actions, influence and diplomats, trips abroad with incidents, world tension, crises you can mediate, the League of Nations, AI powers chasing their goals (Anschluss, Sudetenland, China, Poland, the Winter War) on schedule in historical mode or on their own in dynamic mode, abstract wars between AI countries, plus: 40 events (historical ones on their real dates, generated ones from the sim's numbers) with a why chain on each, 5 playable scenes (sit-down strike, election night, cabinet crisis, the Buenos Aires summit, a dust bowl farm), news ticker and a daily front page, an event log, plus: cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
-- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population, characters, executive, departments, congress, courts, elections, events, news, diplomacy, ai. layers 1 to 5 done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
+- **Playable right now:** the War Department: 8 unit types and the real 1936 forces at 19 real bases, a production queue fed by the arms industry and capped by the draft law, armies with generals (traits, experience), fronts with 4 stances, province by province combat with terrain, supply and air cover, naval superiority and blockades, war score and peace terms, war weariness, base upgrades, closing and building (senators react), declaring war (unprovoked wars cost you), plus the world: 72 countries with real 1936 leaders, opinion with fading memory, trust and leverage, 17 diplomatic actions, influence and diplomats, trips abroad with incidents, world tension, crises you can mediate, the League of Nations, AI powers chasing their goals (Anschluss, Sudetenland, China, Poland, the Winter War) on schedule in historical mode or on their own in dynamic mode, abstract wars between AI countries, plus: 40 events (historical ones on their real dates, generated ones from the sim's numbers) with a why chain on each, 5 playable scenes (sit-down strike, election night, cabinet crisis, the Buenos Aires summit, a dust bowl farm), news ticker and a daily front page, an event log, plus: cabinet (secretaries, priorities, firing and senate confirmation, pardons), congress (bills, committees, whip count, trades, riders, filibuster, veto and override, special bills incl. court packing), the 1936 supreme court with a docket (Butler strikes the AAA on Jan 6), elections in Nov 1936 and every 2 years with campaign stops, plus: budget panel (corporate tax, department budgets, goods, trends), 15 laws, 8 groups in every state with why breakdowns, map modes for jobs, approval, unrest, crime and power, plus: main menu, 1936 start, day clock with pause and speeds, pixi world map (pan, zoom, hover, click states and countries), save/load/export/import
+- **Last session summary:** layers 1 and 2 done. modules: clock, territory, policy, economy, population, characters, executive, departments, congress, courts, elections, events, news, diplomacy, ai, military. layers 1 to 6 done. core engine, module pattern, clock template, map prep script, tests for determinism, module removal and save round trip
 
 ---
 
@@ -143,16 +143,21 @@ you start Jan 1, 1936 as FDR. unemployment is high, the New Deal is under fire f
 
 #### layer 6: military and bases
 
-- [ ] 7 unit types: infantry, armor, artillery, fighters, bombers, destroyers, battleships (carriers unlock by tech)
-- [ ] production queue fed by factories and the arms good
-- [ ] bases on the map: army, air, naval (training center unlockable). each with commander, capacity, readiness, upkeep. closing a base angers that state's senators and groups
-- [ ] armies: group units, assign a general (2 to 3 traits, experience), drag onto a border to make a front, pick a stance (defend, hold, push, all-out)
-- [ ] province by province combat from terrain, supply, air cover, numbers, experience
-- [ ] simple supply from bases along rail and ports
-- [ ] war score + peace deal screen (annex, reparations, puppet, white peace)
-- [ ] war weariness feeds back into group approval, conscription pulls workers out of the economy
+- [x] 7 unit types: infantry, armor, artillery, fighters, bombers, destroyers, battleships (carriers unlock by tech)
+- [x] production queue fed by factories and the arms good
+- [x] bases on the map: army, air, naval (training center unlockable). each with commander, capacity, readiness, upkeep. closing a base angers that state's senators and groups
+- [x] armies: group units, assign a general (2 to 3 traits, experience), drag onto a border to make a front, pick a stance (defend, hold, push, all-out)
+- [x] province by province combat from terrain, supply, air cover, numbers, experience
+- [x] simple supply from bases along rail and ports
+- [x] war score + peace deal screen (annex, reparations, puppet, white peace)
+- [x] war weariness feeds back into group approval, conscription pulls workers out of the economy
 
-- [ ] **done when:** you can fight a small war (e.g. a crisis with mexico or a pacific war with japan) from mobilizing to peace deal.
+- [x] **done when:** you can fight a small war (e.g. a crisis with mexico or a pacific war with japan) from mobilizing to peace deal.
+- [ ] drag an army onto a border on the map (today you pick the front from the army card)
+- [ ] provinces drawn on the map for enemy countries (fronts are abstract province counts)
+- [ ] bases abroad with basing rights, base events (accidents, break-ins, protests)
+- [ ] generals as political actors (popular generals, coup risk) once regime lands
+- [ ] carriers gated by tech once the tech module lands
 
 #### layer 7: intelligence
 
@@ -1054,6 +1059,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-11-30: layer 6 military built: units, production, bases, armies, generals, fronts, combat, naval war, peace deals, war weariness; military panel and map markers; mexican oil event
 - 2026-11-30: layer 5 world built: diplomacy (72 countries, relations, actions, treaties, crises, trips, league, abstract wars) and ai (historical and dynamic goals), world panel, country section, opinion and bloc map modes, 7 new world events
 - 2026-11-30: population tick sped up about 35% with a per-day cache
 - 2026-11-30: layer 4 events built: event engine with metrics and why chains, 33 events, 5 scenes, news ticker and newspaper, event log
@@ -1132,6 +1138,19 @@ Calls Claude Code made on its own, each with a one line reason.
 - the league becomes the united nations from oct 1945 once no great power is at war
 - events can match and exclude bus payload fields, and use {vars} in opinion targets and emit payloads
 - population caches per-day inputs (food price, tax rates, law effects) in a WeakMap keyed by the day's game object: a pure cache, no effect on results
+- bases and units are one module (military); the design's separate bases module would just be its data
+- carriers are an 8th unit type; the us starts with 3 because it had them in 1936
+- one unit is roughly a division (or squadron, group, ship); the 1936 counts are approximate
+- production: every item builds no faster than its build time, and all items share build points from national arms output (arms x 0.35 + 0.6 per day, plus navy priorities)
+- manpower cap = 420K + conscription law share x half the population
+- units cost upkeep beyond what the 1936 army and navy budgets already pay (70M a year), plus a production line, both as economy budget lines
+- combat per front per day: our attack (land strength x stance x supply x air cover x general) against enemy garrison (their army split across their wars x quality x terrain x entrenchment); a province falls at 100 progress and is worth 90/depth war score
+- overseas fronts need more than 45% naval control to land; whoever controls the sea gains war score weekly and can blockade
+- with no front pushing on an enemy, the enemy gains war score on us each week
+- peace terms need our war score: white peace -25, reparations 40, puppet 60, annex 85
+- us wars are scored by the military module; diplomacy's abstract war scoring skips them while military is running
+- war weariness rises 0.05% a day at war plus casualties, and costs approval (youth most)
+- declaring war on someone who hasn't wronged us while tension is under 70 costs 8 approval for a year and world opinion
 
 ### Questions for Robby
 

@@ -149,6 +149,14 @@ export function CountrySection({ id }: { id: string }) {
             <button className="small" disabled={diplomacyApi.getTrips(game).some((t) => t.envoy === envoy)} onClick={() => dispatch({ type: "diplomacy/trip", country: id, goal, envoy })}>Go</button>
           </div>
           <div className="faint small">Trips take days. Unstable or hostile hosts mean protests, incidents, or worse.</div>
+          <h4>War</h4>
+          {diplomacyApi.getWarsOf(game, "USA").some((w) => w.attackers.includes(id) || w.defenders.includes(id)) ? (
+            <div className="bad small">We are at war with {country.name}. See the War Department.</div>
+          ) : (
+            <button className="small danger" onClick={() => { if (window.confirm(`Declare war on ${country.name}? Without a good reason, voters and the world will turn on you.`)) dispatch({ type: "diplomacy/declare_war", target: id }); }}>
+              Declare war
+            </button>
+          )}
         </>
       )}
     </div>

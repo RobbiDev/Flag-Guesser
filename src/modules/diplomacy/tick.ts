@@ -144,6 +144,15 @@ export function onDiplomacyEvent(state: DiplomacyState, event: BusEvent, ctx: Mo
       }
       break;
     }
+    case "diplomacy/country_change": {
+      const c = state.countries[String(p.country)];
+      if (c) {
+        c.gdp = Math.max(0.01, Math.round(c.gdp * (1 + Number(p.gdpFactor ?? 0)) * 1000) / 1000);
+        c.navy = Math.max(0, Math.round(c.navy * (1 + Number(p.navyFactor ?? 0)) * 100) / 100);
+        c.stability = Math.max(0, Math.min(1, c.stability + Number(p.stability ?? 0)));
+      }
+      break;
+    }
     case "diplomacy/army_change": {
       const c = state.countries[String(p.country)];
       if (c) c.army = Math.max(0, Math.round(c.army * (1 + Number(p.factor ?? 0)) + Number(p.add ?? 0)));

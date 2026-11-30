@@ -381,6 +381,17 @@ const RAW: unknown[] = [
       { id: "fcc", label: "Have the FCC look at his license.", effects: [{ kind: "radicalism", group: "industrial_workers", value: -0.03, scope: "nation" }, { kind: "approval", group: "middle_class", value: -3, scope: "nation", days: 120 }] },
     ],
   },
+  {
+    id: "mexican_oil", historical: true, important: true,
+    title: "Mexico Takes the Oil", kicker: "Mexico City", headline: "CARDENAS SEIZES AMERICAN OIL FIELDS",
+    text: "President Cardenas nationalized every foreign oil company in Mexico tonight. Standard Oil wants the Marines. The Good Neighbor policy says no more Marines. The oilmen own a lot of senators.",
+    trigger: { kind: "date", date: { year: 1938, month: 3, day: 18 }, dynamicChance: 0.5, conditions: [{ metric: "independent:MEX", op: "==", value: 1 }] },
+    options: [
+      { id: "compensation", label: "Accept it. Negotiate fair compensation.", effects: [{ kind: "opinion", country: "MEX", value: 10 }, { kind: "approval", group: "business_owners", value: -3, scope: "nation", days: 180 }] },
+      { id: "boycott", label: "Boycott Mexican oil and silver.", effects: [{ kind: "opinion", country: "MEX", value: -15 }, { kind: "tension", value: 2 }, { kind: "approval", group: "business_owners", value: 2, scope: "nation", days: 120 }] },
+      { id: "marines", label: "Send the Marines.", effects: [{ kind: "emit", type: "diplomacy/declare_war", payload: { attacker: "USA", defender: "MEX", goal: "puppet", label: "The Oil War" } }, { kind: "approval", group: "youth", value: -6, scope: "nation", days: 240 }, { kind: "opinion", country: "BRA", value: -15 }, { kind: "opinion", country: "ARG", value: -15 }] },
+    ],
+  },
   // ---------------- the world ----------------
   {
     id: "crisis_started", important: true,

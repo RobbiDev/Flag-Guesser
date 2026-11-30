@@ -38,9 +38,15 @@ export function handleDiplomacyOrder(state: DiplomacyState, order: Order, ctx: M
     case "diplomacy/join_war":
       joinWar(state, o.warId, "USA", o.side, ctx);
       break;
-    case "diplomacy/declare_war":
-      declareWar(state, "USA", o.target, "puppet", ctx);
+    case "diplomacy/declare_war": {
+      const war = declareWar(state, "USA", o.target, "puppet", ctx);
+      // democracies need a reason. without one, voters and the world turn on you
+      if (war && state.tension < 70 && (state.us[o.target]?.memory.reduce((s, m) => s + m.value, 0) ?? 0) > -40) {
+        ctx.emit({ type: "population/set_source", payload: { key: `war:unprovoked:${o.target}`, target: "approval", value: -8, label: "An unprovoked war", days: 365 } });
+        state.worldOpinion -= 15;
+      }
       break;
+    }
     case "diplomacy/dev_influence":
       if (Number.isFinite(o.amount)) state.influence += o.amount;
       break;

@@ -8,6 +8,7 @@ import { courts1936, departments1936, executive1936 } from "./government";
 import { congress1936 } from "./congress";
 import { CITIES_1936, MAIN_CITY } from "./cities";
 import { AI_GOALS_1936, ALIGNMENTS_1936, COUNTRY_SEEDS, TREATIES_1936 } from "./countries";
+import { MILITARY_1936 } from "./military";
 
 export const scenario1936: Scenario = {
   id: "1936",
@@ -33,6 +34,7 @@ export const scenario1936: Scenario = {
     events: { mainCity: MAIN_CITY },
     diplomacy: { countries: COUNTRY_SEEDS, alignments: ALIGNMENTS_1936, treaties: TREATIES_1936, neighbors: geo.countryNeighbors, centroids: geo.countryCentroids, tension: 28 },
     ai: { goals: AI_GOALS_1936 },
+    military: MILITARY_1936,
     cities: { cities: CITIES_1936 },
     territory: { states: STATE_SEEDS, neighbors: geo.stateNeighbors, centroids: geo.stateCentroids },
   },

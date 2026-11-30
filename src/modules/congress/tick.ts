@@ -102,6 +102,12 @@ export function onCongressEvent(congress: CongressState, event: BusEvent, ctx: M
       congress.bills.push(bill);
       break;
     }
+    case "congress/adjust_loyalty":
+      for (const id of congress.order) {
+        const m = congress.members[id];
+        if (m.stateId === p.stateId) m.loyalty = Math.max(0, Math.min(1, Math.round((m.loyalty + Number(p.value ?? 0)) * 100) / 100));
+      }
+      break;
     case "elections/held":
       holdElections(congress, ctx, p);
       break;
