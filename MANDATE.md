@@ -1205,6 +1205,7 @@ Newest first. One line per change: date, what changed, why.
 
 - 2026-11-30: the - and = keys zoom toward the cursor instead of the middle of the screen (Robby asked)
 
+- 2026-12-01: lakes: the 1938 country shapes and the provinces abroad ran across the Great Lakes, Victoria, Baikal and the rest, so they read as land. public/maps/lakes.json (411 lakes, Natural Earth 1:50m, baked by `npm run maps:lakes -- <ne_50m_lakes.geojson>`) is painted over the land and cut out of the pick buffer, so hovering or clicking a lake hits nothing. The top bar stat card now sits above the panel strip
 - 2026-12-01: news era switcher removed (the paper changes only when the game reaches a new era); report slips sit flush right with room under the panel strip
 - 2026-11-30: ui and map pass (docs/HANDOFF.md): county province map with color picking, labels, wrap and 13 module-owned map modes; new steel and paper shell (top bar, rail, dispatches, lenses, field cards, file folder, event folder, era news, nation view); every panel rebuilt visual with real data; zoom-in city editor; old left menu, list panels and pixi views removed
 - 2026-11-30: United States v. Butler now lands 6 to 3 (it was forced to a bare majority, so 5 to 4); historical rulings carry their real splits

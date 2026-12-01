@@ -142,6 +142,7 @@ export function MapStage() {
       map.load(file, regions, states, (owner) => (game ? diplomacyApi.getCountryName(game, owner) : owner));
       repaint();
       // the provinces abroad are big; they come in after the map is up
+      fetch(`${import.meta.env.BASE_URL}maps/lakes.json`).then((r) => r.json()).then((f) => { if (!cancelled) map.loadLakes(f); }).catch(() => undefined);
       fetch(`${import.meta.env.BASE_URL}maps/world-provinces.json`).then((r) => r.json()).then((f) => { if (!cancelled) map.loadForeign(f); }).catch(() => undefined);
     });
 

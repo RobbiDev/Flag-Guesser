@@ -139,6 +139,8 @@ export class ProvinceMap {
   countries: Country[] = [];
   private byPickId = new Map<number, Province>();
   foreign: Foreign[] = [];
+  // lakes painted over the land: the 1938 shapes and provinces abroad run straight across them
+  private lakes: { path: Path2D; box: Box }[] = [];
   private foreignOffset = 0;
   private boxes = new Map<number, Box>(); // world-space bounds per province, to skip what's off screen
   private view: Box = [0, 0, 0, 0];
@@ -297,6 +299,18 @@ export class ProvinceMap {
   }
 
   // the provinces abroad come in a second file, after the base map is up
+  loadLakes(file: { lakes: { polygons: number[][] }[] }) {
+    if (this.lakes.length) return;
+    for (const l of file.lakes) {
+      const box = emptyBox();
+      const rings = l.polygons.map((flat) => { const out: LonLat[] = []; for (let j = 0; j < flat.length; j += 2) out.push([flat[j], flat[j + 1]]); return out; });
+      this.lakes.push({ path: ringsPath(rings, box), box });
+    }
+    this.schedule(true);
+  }
+  private lakeSeen(b: Box, v: Box) {
+    return b[2] >= v[0] && b[0] <= v[2] && b[3] >= v[1] && b[1] <= v[3];
+  }
   loadForeign(file: ForeignFile) {
     if (this.foreign.length) return;
     this.foreignOffset = file.offset;
@@ -484,6 +498,12 @@ export class ProvinceMap {
       } else {
         this.countries.forEach((c, i) => { if (seen(c.pickId)) { ctx.fillStyle = this.countryFill[i] ?? "#3c424b"; ctx.fill(c.path); } });
         this.counties.forEach((c, i) => { if (seen(c.pickId)) { ctx.fillStyle = this.countyFill[i] ?? "#5e86ae"; ctx.fill(c.path); } });
+      }
+      if (this.lakes.length) {
+        ctx.fillStyle = "#16202a";
+        ctx.strokeStyle = "rgba(230,225,205,.35)";
+        ctx.lineWidth = 0.8 / k;
+        for (const l of this.lakes) if (this.lakeSeen(l.box, this.view)) { ctx.fill(l.path, "evenodd"); ctx.stroke(l.path); }
       }
     }
     if (!this.showIds && this.paper) {
@@ -732,6 +752,8 @@ export class ProvinceMap {
         if (b && (b[2] < v[0] || b[0] > v[2] || b[3] < v[1] || b[1] > v[3])) continue;
         p.fillStyle = `rgb(${prov.pickId & 255},${(prov.pickId >> 8) & 255},${(prov.pickId >> 16) & 255})`; p.fill(prov.path);
       }
+      p.fillStyle = "#000";
+      for (const l of this.lakes) if (this.lakeSeen(l.box, v)) p.fill(l.path, "evenodd");
     }
     this.pickDirty = false;
   }

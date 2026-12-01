@@ -124,7 +124,7 @@
 .dev .row.between{align-items:flex-start}
 
 /* the top bar's numbers: icon, short label, value and trend; hover for what's behind them */
-#top{z-index:8}
+header#top{z-index:8}
 .statpop{white-space:normal;text-transform:none;letter-spacing:0;position:absolute;top:calc(100% + 1px);left:0;width:310px;padding:12px 14px 10px;z-index:9;cursor:default;clip-path:var(--cut);box-shadow:0 14px 34px rgba(0,0,0,.6)}
 .statpop .sp-head{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 8px}
 .statpop .sp-head > span{font:800 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:var(--brass)}
