@@ -1,7 +1,7 @@
 // a day of ground war: armies take the field when a war starts, divisions march, battles grind,
 // provinces change hands, landings come ashore, the enemy plans, and peace sends everyone home
 
-import type { ModuleContext } from "../../core";
+import type { GameState, ModuleContext } from "../../core";
 import { diplomacyApi } from "../diplomacy";
 import { militaryApi } from "../military";
 import { distanceKm, graphOf, type Graph } from "./graph";
@@ -17,13 +17,14 @@ export function tickTheater(state: TheaterState, ctx: ModuleContext): TheaterSta
   const day = game.meta.day;
   const enemies = enemiesOfUs(game);
 
-  // peace: every province goes back, enemy armies leave the map, ours come home
+  // peace: every province goes back, enemy armies leave the map, ours stay where they are (or come home)
   for (const id of [...state.spawned]) if (!enemies.includes(id)) endWar(state, ctx, g, id);
-  if (!enemies.length && !state.divisions.length) return state;
+  // our divisions are on the map in peace and war: new ones turn up at their base
+  placeOurUnits(state, game, g);
+  if (!state.divisions.length) return state;
 
-  // a new war: both armies take the field
+  // a new war: their army takes the field and ours marches to the front
   for (const enemy of enemies) if (!state.spawned.includes(enemy)) startWar(state, ctx, g, enemy);
-  syncOurUnits(state, ctx, g);
 
   // landings at sea
   for (const d of state.divisions) if (d.landing && day >= d.landing.arriveDay) comeAshore(state, ctx, g, d);
@@ -46,7 +47,9 @@ export function tickTheater(state: TheaterState, ctx: ModuleContext): TheaterSta
       continue;
     }
     d.entrench = 0;
-    d.progress += 1 / daysToEnter(g, d, next);
+    // behind the lines the trains carry them: a lot faster than marching
+    const rail = !hostile && sameSide(game, d.owner, controllerOf(game, g, state, d.province)) && !g.nb[next].some((n) => atWar(game, d.owner, controllerOf(game, g, state, n)));
+    d.progress += rail ? Math.min(1, 6 / daysToEnter(g, d, next)) : 1 / daysToEnter(g, d, next);
     d.org = Math.max(0.3, d.org - 0.01);
     if (d.progress >= 1) {
       d.progress = 0;
@@ -122,34 +125,66 @@ function startWar(state: TheaterState, ctx: ModuleContext, g: Graph, enemy: stri
     });
   }
   log(state, ctx, `${country.name} puts ${count} divisions in the field`);
+  mobilize(state, ctx, g, enemy);
 }
 
-// keep our map divisions in step with the war department's land units
-function syncOurUnits(state: TheaterState, ctx: ModuleContext, g: Graph) {
-  const game = ctx.game;
+// the province a base sits in: the nearest province we hold
+export function baseProvince(game: GameState, g: Graph, state: TheaterState, lon: number, lat: number): number {
+  let best = -1, bestD = Infinity;
+  const k = Math.cos((lat * Math.PI) / 180);
+  for (const p of g.byOwner.get("USA") ?? []) {
+    if (controllerOf(game, g, state, p) !== "USA") continue;
+    const d = ((g.lon[p] - lon) * k) ** 2 + (g.lat[p] - lat) ** 2;
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  return best;
+}
+
+// keep our map divisions in step with the war department's land units: lost ones leave, new ones
+// turn up at their base (or the capital when they have none)
+export function placeOurUnits(state: TheaterState, game: GameState, g: Graph) {
   const units = militaryApi.getUnits(game).filter((u) => militaryApi.units[u.type].domain === "land");
   const alive = new Set(units.map((u) => u.id));
-  const lost = state.divisions.filter((d) => d.unitId && !alive.has(d.unitId));
-  if (lost.length) state.divisions = state.divisions.filter((d) => !d.unitId || alive.has(d.unitId));
+  if (state.divisions.some((d) => d.unitId && !alive.has(d.unitId))) state.divisions = state.divisions.filter((d) => !d.unitId || alive.has(d.unitId));
   const placed = new Set(state.divisions.map((d) => d.unitId).filter(Boolean));
   const fresh = units.filter((u) => !placed.has(u.id));
   if (!fresh.length) return;
-  const enemies = enemiesOfUs(game);
+  const bases = new Map(militaryApi.getBases(game).map((b) => [b.id, b]));
+  for (const u of fresh) {
+    const base = u.baseId ? bases.get(u.baseId) : undefined;
+    const province = baseProvince(game, g, state, base?.lon ?? -77.04, base?.lat ?? 38.9);
+    if (province < 0) continue;
+    const type = (u.type === "armor" || u.type === "artillery" ? u.type : "infantry") as DivisionType;
+    state.divisions.push({ id: `div_${state.nextId++}`, owner: "USA", name: u.name, type, unitId: u.id, strength: 1, org: 0.85, entrench: 0.2, province, path: [], progress: 0 });
+  }
+}
+
+// a war starts: divisions standing idle at home march to the front (by rail as far as it goes)
+function mobilize(state: TheaterState, ctx: ModuleContext, g: Graph, enemy: string) {
+  const game = ctx.game;
   const ours = (c: string) => friendsOfUs(game).has(c);
-  const facing = frontier(game, g, state, (c) => c === "USA", (c) => enemies.includes(c));
-  // no land border: gather in the ports nearest the enemy
+  const idle = state.divisions.filter((d) => d.owner === "USA" && !d.path.length && !d.landing);
+  if (!idle.length) return;
+  const facing = frontier(game, g, state, (c) => ours(c), (c) => c === enemy);
   let spots = facing;
   if (!spots.length) {
-    const target = (g.byOwner.get(enemies[0]) ?? [])[0];
-    const coast = (g.byOwner.get("USA") ?? []).filter((p) => g.coastal[p] && ours(controllerOf(game, g, state, p)) && p < g.counties);
-    spots = target === undefined ? coast : [...coast].sort((a, b) => distanceKm(g, a, target) - distanceKm(g, b, target)).slice(0, Math.max(4, fresh.length));
+    // no land border: gather in the ports nearest the enemy
+    const target = (g.byOwner.get(enemy) ?? [])[0];
+    // ports in the lower 48: alaska and hawaii can't be reached over land
+    const coast = (g.byOwner.get("USA") ?? []).filter((p) => g.coastal[p] && ours(controllerOf(game, g, state, p)) && p < g.counties && g.state[p] !== "AK" && g.state[p] !== "HI");
+    spots = target === undefined ? coast : [...coast].sort((a, b) => distanceKm(g, a, target) - distanceKm(g, b, target)).slice(0, Math.max(4, idle.length));
   }
   if (!spots.length) return;
-  const slots = spread(g, spots, fresh.length);
-  fresh.forEach((u, i) => {
-    const type = (u.type === "armor" || u.type === "artillery" ? u.type : "infantry") as DivisionType;
-    state.divisions.push({ id: `div_${state.nextId++}`, owner: "USA", name: u.name, type, unitId: u.id, strength: 1, org: 0.85, entrench: 0.1, province: slots[i % slots.length], path: [], progress: 0 });
+  const slots = spread(g, spots, idle.length);
+  idle.forEach((d, i) => {
+    // its own slot, or failing that (an island, alaska) the nearest spot it can reach over land
+    const tries = [slots[i % slots.length], ...[...spots].sort((a, b) => distanceKm(g, d.province, a) - distanceKm(g, d.province, b))];
+    for (const to of tries.slice(0, 12)) {
+      const path = landPath(game, g, state, "USA", d.province, to, true);
+      if (path) { d.path = path; d.progress = 0; break; }
+    }
   });
+  log(state, ctx, `Our divisions are moving up to face ${diplomacyApi.getCountryName(game, enemy)}`);
 }
 
 // pick n provinces spread evenly along a list (sorted west to east so a front fills out)
@@ -283,15 +318,15 @@ function endWar(state: TheaterState, ctx: ModuleContext, g: Graph, enemy: string
   // our troops standing on what is no longer ours sail home
   const enemies = enemiesOfUs(game);
   if (!enemies.length) {
-    state.divisions = state.divisions.filter((d) => d.owner !== "USA");
     state.control = {};
     state.battles = [];
-    return;
   }
   for (const d of state.divisions) {
     if (d.owner !== "USA") continue;
     if (!friendsOfUs(game).has(controllerOf(game, g, state, d.province))) {
-      d.province = (g.byOwner.get("USA") ?? [0]).find((p) => g.coastal[p]) ?? 0;
+      const unit = militaryApi.getUnits(game).find((u) => u.id === d.unitId);
+      const base = militaryApi.getBases(game).find((b) => b.id === unit?.baseId);
+      d.province = baseProvince(game, g, state, base?.lon ?? -77.04, base?.lat ?? 38.9);
       d.path = [];
       d.landing = undefined;
     }

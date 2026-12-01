@@ -79,7 +79,7 @@ export function MapStage() {
   useEffect(() => {
     const map = new ProvinceMap(canvasRef.current!);
     mapHandle.map = map;
-    if (import.meta.env.DEV) (window as unknown as { mandateMap: ProvinceMap }).mandateMap = map;
+    if (import.meta.env.DEV) Object.assign(window as unknown as Record<string, unknown>, { mandateMap: map, mandateStore: useGameStore });
     let cancelled = false;
     let lastPaint = 0;
     let paintTimer = 0;

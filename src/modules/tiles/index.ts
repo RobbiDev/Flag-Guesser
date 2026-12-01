@@ -8,8 +8,9 @@ import { readSlice, type BusEvent, type GameModule, type GameState, type ModuleC
 import { CLOCK_EVENTS, clockApi } from "../clock";
 import { citiesApi } from "../cities";
 import { theaterApi } from "../theater";
+import { militaryApi } from "../military";
 import { BUILDS, BUILD_KINDS, FOUND_TOWN, LEVEL_NAMES, RAZE, levelOf, slotsFor, type BuildKind } from "./data";
-import { homeCounty, initTilesState, type Building, type Tile, type TilesState } from "./state";
+import { homeCounty, initTilesState, syncBases, type Building, type Tile, type TilesState } from "./state";
 
 export type TilesOrder =
   | { type: "tiles/build"; county: number; kind: BuildKind }
@@ -73,7 +74,7 @@ function handleTilesOrder(state: TilesState, order: Order, ctx: ModuleContext): 
     case "tiles/raze": {
       const tile = state.tiles[county];
       const item = tile?.items.find((b) => b.id === Number(o.buildingId));
-      if (!tile || !item || item.razing) break;
+      if (!tile || !item || item.razing || item.baseId) break; // bases are opened and closed by the war department
       // a site still going up is just stopped; a standing building takes a few weeks and some money
       if (item.weeks > 0) { removeItem(state, county, item, ctx); break; }
       item.razing = RAZE.weeks;
@@ -105,7 +106,8 @@ function removeItem(state: TilesState, county: number, item: Building, ctx: Modu
 function weekly(state: TilesState, ctx: ModuleContext) {
   const g = theaterApi.graph(ctx.game);
   if (!g) return;
-  let changed = false;
+  // bases opened or closed by the war department
+  let changed = syncBases(state, ctx.game, g);
   for (const [key, tile] of Object.entries(state.tiles)) {
     const county = Number(key);
     if (tile.town && tile.town.weeks > 0) {
@@ -199,7 +201,7 @@ function onTilesEvent(state: TilesState, event: BusEvent, ctx: ModuleContext): T
 
 export const tilesModule: GameModule<TilesState> = {
   id: "tiles",
-  dependsOn: ["cities", "clock", "economy", "population", "theater"],
+  dependsOn: ["cities", "clock", "economy", "military", "population", "theater"],
   initState: initTilesState,
   handleOrder: handleTilesOrder,
   onEvent: onTilesEvent,
@@ -226,6 +228,7 @@ export const tilesApi = {
     for (const t of Object.values(slice(game)?.tiles ?? {})) for (const b of t.items) if (!b.seed && b.weeks === 0) n += BUILDS[b.kind].research ?? 0;
     return n;
   },
+  baseName: (game: GameState, baseId: string) => militaryApi.getBases(game).find((b) => b.id === baseId)?.name ?? "",
   builds: BUILDS,
   kinds: BUILD_KINDS,
   levelNames: LEVEL_NAMES,

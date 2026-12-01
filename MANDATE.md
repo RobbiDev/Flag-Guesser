@@ -306,6 +306,30 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [ ] real elevation data for the world (the ranges are hand-placed lines)
 - [ ] make terrain and baked tiles in a worker: new tiles stutter for a moment while you pan
 
+### Performance pass
+
+- [x] terrain tiles are made by web workers (src/render/terrain.worker.ts, math in terrainCore.ts), sampling the slow height and color math every other pixel; the map shows a coarser tile until the sharp one comes back
+- [x] the coast shelf and border glow tiles are only made once the camera stops moving, one a frame
+- [x] building sprites are pre-shrunk by halves, so stamping them small is a copy, not a big downscale
+- [x] smoke moves only up close (40px and bigger), a few times a second; the map no longer redraws nonstop with smoke on screen
+- [x] the map skips recoloring when nothing changed (the sim asks a few times a second), and build mode redraws only when the tiles change, not every sim day
+- [x] the see-through color layer draws at half resolution; the map canvas draws at 1.5x on retina screens instead of 2x
+- [x] build mode outlines a merged province once, not every old county inside it
+- [ ] headless chrome without a gpu still spends most of a frame filling pixels; a webgl map would be the next big step
+
+### Overlays you work in: military first
+
+- [x] overlays can turn on tools, not just colors. the military overlay (8) is where you run the army: the divisions show as counters and take orders; in other overlays they're hidden in peacetime (at war they show everywhere)
+- [x] the army is on the map from day one: the war department's 12 land divisions (9 infantry, 2 artillery, 1 armor) stand at their real 1936 posts; new ones turn up at their base
+- [x] peacetime moves: right click to send divisions anywhere we hold; behind the lines they go by rail (about a province a day), island posts need a landing
+- [x] a war no longer teleports anyone: idle divisions move up to the front (or the ports nearest the enemy) through our own ground, then march the last stretch
+- [x] the overlay's look: a quiet steel map over the terrain, our ground steel blue, allies lighter, enemies red, every base marked
+- [x] the forces panel: the army's armies with where they stand, click one to select it, form an army from the selection, disband one; select all, hold, front lines at war
+- [x] fixed: a right click no longer counts as a left click (it used to drop the selection)
+- [x] the cities overlay (3) is where you build: picking it opens build mode, B or the Build button switch to it, Esc twice or another overlay closes it
+- [x] the war department's real bases stand on their province tiles: forts as army bases, fields as airfields, navy yards as harbors, named in the tray; they follow bases opening and closing, and are run from the military panel, not torn down from the tray. the starting map no longer makes up army bases around cities
+- [ ] the next overlays to work this way: police and control, intel, diplomacy
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
@@ -1202,6 +1226,9 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: bases on the map tiles (army bases, airfields and navy yards where the war department's real bases are) and build mode tied to the cities overlay (Robby asked)
+- 2026-12-01: military overlay: the army stands at its bases from day one and moves in peacetime (by rail behind the lines); the military overlay is where you see and order it, with armies in the forces panel; wars send divisions up to the front instead of placing them there; distances now go the short way across the date line (Robby asked)
+- 2026-12-01: performance pass: terrain in web workers, baked tiles wait for the camera to stop, sprite mipmaps, smoke only up close, no redraws when nothing changed, half-resolution color wash, 1.5x canvas on retina. in headless chrome a frame went from about 300 ms to 14 ms at the start view and 70 ms to 4 ms over chicago; an idle map no longer redraws. build mode now outlines a merged province as one shape (Robby: the map was laggy)
 - 2026-12-01: hoi-style map: 3,142 counties merged into 1,493 provinces, a textured sea with shallow coasts, terrain under the whole world, a light glow inside every border (Robby asked for a simpler, hoi-like map with detailed water and fewer counties)
 - 2026-12-01: map terrain and the county builder (docs/HANDOFF-map-city.md): painted hoi-style terrain under north america with see-through political colors; a tiles module where every county is a tile with a city and slots, real costs on the treasury and weeks on the clock, effects on cities, goods, approval, crime and research; isometric cities and buildings on the map; build mode (B) with the tray; a baked water check per county; the zoom-in city editor removed
 - 2026-12-01: hoi-style layout: panel buttons in a strip under the top bar beside the news wire, every panel opens on the left, no stamps on panel headers, top bar numbers packed together, news view without its header bar (Robby asked)
@@ -1411,10 +1438,15 @@ Calls Claude Code made on its own, each with a one line reason.
 - counties are merged into provinces at bake time, inside each state only, so state borders and the sim's states don't change; a province keeps the name of its biggest county, or of the county a big city sits in. tiles, the war and the map all use the provinces
 - the country glow is a pale near-white line inside the border (not the country's own lighter color), so it can be baked once instead of redrawn with every color change
 
+- overlays that work: in peacetime the counters only show in the military overlay, so the other maps stay clean; at war they show in every overlay so the front is never hidden
+- rail moves need ground we hold on both ends and no enemy next door; the last province before the front is marched
+- armies are the war department's armies (military module), so the army panel and the map share them
+
 ### Questions for Robby
 
 Things that need Robby's call. Don't block on them: pick a sensible default, log it in the Decision log, keep going.
 
+- at war, should the counters stay visible in every overlay (default), or only in the military overlay like in peacetime?
 - provinces are about half as many as counties (1,493). default: MIN_AREA 0.22. want them bigger still (0.3 gives about 1,200, 0.55 about 700)?
 - tearing down a building is one click on it in the tray (it costs money and takes 2 weeks, and a site still going up just stops). default: no confirm. want a confirm step?
 - the 1938 world borders (aourednik/historical-basemaps) are GPL-3.0. that's fine for development but likely not for a paid closed game. default: keep them for now, replace before release (already in Backlog)

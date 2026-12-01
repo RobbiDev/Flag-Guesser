@@ -29,13 +29,15 @@ describe("theater", () => {
     let game = start.game;
     game = step(game, registry, [{ type: "diplomacy/dev_war", attacker: "USA", defender: "MEX" }]);
     game = runDays(game, registry, 2);
-    const ours = theaterApi.getDivisions(game).filter((d) => d.owner === "USA");
     const theirs = theaterApi.getDivisions(game).filter((d) => d.owner === "MEX");
-    expect(ours.length).toBeGreaterThan(5);
     expect(theirs.length).toBeGreaterThanOrEqual(2);
-    // every one of ours stands on the border, facing mexico
+    // ours leave their bases and move up to the border by rail
+    expect(theaterApi.getDivisions(game).filter((d) => d.owner === "USA" && d.path.length).length).toBeGreaterThan(5);
+    for (let i = 0; i < 80 && theaterApi.getDivisions(game).some((d) => d.owner === "USA" && d.path.length); i++) game = runDays(game, registry, 1);
     const g = theaterApi.graph(game)!;
-    for (const d of ours) expect(g.nb[d.province].some((n) => g.owner[n] === "MEX")).toBe(true);
+    const ours = theaterApi.getDivisions(game).filter((d) => d.owner === "USA");
+    const onBorder = ours.filter((d) => g.nb[d.province].some((n) => g.owner[n] === "MEX"));
+    expect(onBorder.length).toBeGreaterThanOrEqual(9);
 
     // send everyone at chihuahua
     const target = province(game, "Chihuahua", "MEX");
@@ -58,11 +60,11 @@ describe("theater", () => {
     const registry = start.registry;
     let game = start.game;
     game = step(game, registry, [{ type: "diplomacy/dev_war", attacker: "USA", defender: "JPN" }]);
-    game = runDays(game, registry, 2);
+    for (let i = 0; i < 80 && (i < 2 || theaterApi.getDivisions(game).some((d) => d.owner === "USA" && d.path.length)); i++) game = runDays(game, registry, 1);
     const g = theaterApi.graph(game)!;
     const ours = theaterApi.getDivisions(game).filter((d) => d.owner === "USA");
     expect(ours.length).toBeGreaterThan(0);
-    // no land border: they wait in the ports nearest japan
+    // no land border: they gather in the ports nearest japan
     for (const d of ours) expect(g.coastal[d.province]).toBe(1);
     const beach = province(game, "Kagoshima", "JPN");
     game = step(game, registry, [{ type: "theater/naval_invasion", divisionIds: ours.slice(0, 3).map((d) => d.id), to: beach }]);
@@ -74,9 +76,26 @@ describe("theater", () => {
     game = step(game, registry, [{ type: "military/peace", warId: war.id, term: "white_peace" }]);
     game = runDays(game, registry, 3);
     if (!diplomacyApi.getWarsOf(game, "USA").length) {
-      expect(theaterApi.getDivisions(game)).toHaveLength(0);
+      expect(theaterApi.getDivisions(game).every((d) => d.owner === "USA")).toBe(true);
       expect(Object.keys(theaterApi.getControlOverrides(game))).toHaveLength(0);
     }
+  });
+
+  it("has the army on the map from day one, and moves it in peacetime", () => {
+    const start = startGame(7);
+    const registry = start.registry;
+    let game = start.game;
+    const g = theaterApi.graph(game)!;
+    const ours = theaterApi.getDivisions(game);
+    expect(ours.length).toBe(12); // 9 infantry, 2 artillery, 1 armor in 1936
+    expect(ours.every((d) => d.owner === "USA" && g.owner[d.province] === "USA")).toBe(true);
+    // fort lewis to chicago by rail, at peace
+    const mover = ours.find((d) => g.state[d.province] === "WA")!;
+    const chicago = province(game, "Cook", "USA");
+    game = step(game, registry, [{ type: "theater/move", divisionIds: [mover.id], to: chicago }]);
+    expect(theaterApi.getDivisions(game).find((d) => d.id === mover.id)!.path.length).toBeGreaterThan(3);
+    game = runDays(game, registry, 40);
+    expect(theaterApi.getDivisions(game).find((d) => d.id === mover.id)!.province).toBe(chicago);
   });
 
   it("plays a war the same way twice", () => {
