@@ -357,3 +357,43 @@ section#lens{padding:8px}
 #warpanel .wp-acts small{font:600 10px Inter;color:#8a7f69;margin-left:4px}
 #warpanel .wp-hint{margin:8px 0 0;font:12.5px/1.4 Inter;color:#a39b88}
 #warpanel .wp-log{margin:4px 0 0;font:12.5px/1.35 "Source Serif 4",Georgia,serif;color:#d9d1bd}
+
+/* ---------- hoi-style layout: top bar, then a strip of panel buttons beside the news wire ---------- */
+/* top bar: the numbers sit together on the left; the date gets its own room */
+#top .stats{flex:0 1 auto;justify-content:flex-start;gap:4px;padding:0 8px;border-right:0}
+#top .stat{flex:0 0 auto;padding:0 10px;gap:8px}
+#top .clock{margin-left:auto;padding:0 12px;gap:10px;border-left:1px solid var(--edge)}
+#top .clock .date{min-width:128px;text-align:center;white-space:nowrap;font-size:20px}
+
+/* the strip under the top bar */
+#subbar{position:fixed;top:60px;left:0;right:0;height:40px;z-index:7;display:flex;align-items:stretch;background:var(--grain),linear-gradient(180deg,#1a2028,#141920);border-bottom:1px solid var(--edge);box-shadow:0 6px 16px rgba(0,0,0,.4)}
+#subbar #wire{position:static;inset:auto;flex:1;min-width:0;height:100%;border:0;border-left:1px solid var(--edge);box-shadow:none;background:none}
+#panelbar{display:flex;align-items:center;gap:8px;padding:0 8px;flex:none}
+#panelbar .pb-group{display:flex;gap:3px}
+#panelbar .pb-group.gov{padding-right:8px;border-right:1px solid var(--edge)}
+#panelbar button{position:relative;width:32px;height:30px;display:grid;place-items:center;border:1px solid var(--edge);background:rgba(0,0,0,.28);color:#d9d1bd;cursor:pointer;padding:0}
+#panelbar .gov button{color:#e8dcb8;border-color:rgba(214,173,85,.28)}
+#panelbar button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#panelbar button:hover{background:rgba(255,255,255,.06);color:#fff}
+#panelbar button[aria-pressed=true]{color:var(--brass);border-color:rgba(214,173,85,.7);background:rgba(214,173,85,.15)}
+#panelbar .badge{top:-5px;right:-5px;min-width:16px;height:16px;font-size:10px;line-height:16px}
+#panelbar button::after{content:attr(data-name);position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#14181d;border:1px solid var(--edge);padding:4px 8px;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .12s;z-index:9}
+#panelbar button:hover::after,#panelbar button:focus-visible::after{opacity:1}
+
+/* every panel opens on the left, under the strip */
+#nation{top:108px;max-height:calc(100% - 120px)}
+#nation.wide{width:min(470px,calc(100% - 20px))}
+#nation .phead h2{margin-top:0}
+.left-open #warpanel{opacity:0;pointer-events:none}
+#dispatches{top:108px;right:12px}
+#cityPanel{top:112px}
+.pause-tag{top:108px}
+
+/* the news view: no header bar, a small control in the corner of the page */
+.newsmodal #news .bar2{display:none}
+.newsmodal #news{overflow:visible}
+#news .newsctl{position:absolute;top:10px;right:10px;z-index:2;display:flex;gap:3px;padding:3px;background:rgba(14,18,23,.82);border:1px solid var(--edge);backdrop-filter:blur(3px)}
+#news .newsctl button{height:24px;min-width:38px;padding:0 6px;border:1px solid transparent;background:none;color:#d9d1bd;cursor:pointer;font:700 12.5px "Barlow Condensed";letter-spacing:.04em}
+#news .newsctl button:hover{color:#fff}
+#news .newsctl button[aria-pressed=true]{color:var(--brass);border-color:rgba(214,173,85,.6)}
+#news .newsctl .x{min-width:24px;font:400 18px/1 Inter;border-left:1px solid var(--edge)}

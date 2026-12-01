@@ -55,13 +55,11 @@ export function NewsView() {
   return (
     <div className="newsmodal" onMouseDown={(e) => { if (e.target === e.currentTarget) setNews(false); }}>
       <section id="news" className="steel open" aria-label="The news">
-        <div className="bar2">
-          <b>{name}</b>
-          <span className="cond">Preview era</span>
+        <div className="newsctl" aria-label="News controls">
           {(["1936", "2001", "2026"] as Era[]).map((e) => (
-            <button key={e} aria-pressed={e === era} onClick={() => setNews(true, Number(e))}>{e}</button>
+            <button key={e} aria-pressed={e === era} title={`See the news as it looked in ${e}`} onClick={() => setNews(true, Number(e))}>{e}</button>
           ))}
-          <button onClick={() => setNews(false)}>Close</button>
+          <button className="x" aria-label="Close" title="Close (Esc)" onClick={() => setNews(false)}>×</button>
         </div>
         <div className="stage">
           <Front era={era} game={game} name={name} />

@@ -1039,7 +1039,7 @@ Every country is a **data file** listing its regions, population groups, industr
 
 ### The UI
 
-- **Layout:** the map is the whole screen. A 60px steel top bar (flag and leader, Cabinet, Congress and Court, the stat chips, the date and speed), the news wire under it, a left slot for the nation view and the government panels, an icon rail on the right whose panels open beside it, dispatch slips stacked left of the rail, the map lenses bottom right, and a file folder that slides up from the bottom. Only one panel is open at a time; esc closes things from the top down.
+- **Layout (HOI style):** the map is the whole screen. A 60px steel top bar (the flag and leader, the numbers packed together, the date and speed). Under it a 40px strip: Cabinet, Congress and Court, then the 11 overview buttons (icons, names on hover), then the news wire. Every panel opens on the left, under the strip, with just a title and a lede (no stamps). Dispatch slips stack on the right, the map lenses sit bottom right, and a file folder slides up from the bottom. Only one panel is open at a time; esc closes things from the top down.
 - **Acting on the world:** clicking a state, city or country pins a paper field card to that spot with its numbers and up to 6 actions. The actions are real orders (a presidential visit, the guard, a curfew, a perimeter, campaign stops, embassies, trade deals, envoys, sanctions, spy networks, city police, taking over city hall) or open the place's file. Event markers pulse where something needs you.
 - **Files:** a state file has Overview, Economy, People, Congress, Election, Governor, Police, Cities and Redraw tabs; a city file has its districts and services; a foreign file has the country and our intelligence there.
 - **Panels:** all share one header (a stamp, a condensed title, a serif lede, Close) and the shared kit. The nation view (flag, government, leader card, party popularity, national spirits, quick stats), Cabinet (portrait cards with loyalty and skill pips), Congress (half-circle seat charts, the bill on the floor with a whip bar, leaders), Court (the nine as portraits framed by lean, a balance bar, cases with risk stamps), and on the rail The people, Laws, Budget, Public works, Research, The world, Military, Intelligence, Police and control, Elections and the Event log.
@@ -1166,6 +1166,8 @@ Nothing open right now.
 ## 5. Changelog
 
 Newest first. One line per change: date, what changed, why.
+
+- 2026-12-01: hoi-style layout: panel buttons in a strip under the top bar beside the news wire, every panel opens on the left, no stamps on panel headers, top bar numbers packed together, news view without its header bar (Robby asked)
 
 - 2026-12-01: ground war on the province map: divisions, fronts on real borders, attacks, capture, naval landings, enemy ai, arrows and counters (Robby asked)
 

@@ -9,7 +9,7 @@ import { saveToSlot } from "./saves";
 import { clockApi } from "../modules/clock";
 import { MapStage } from "./shell/MapStage";
 import { TopBar } from "./shell/TopBar";
-import { PanelSlots, Rail } from "./shell/Panels";
+import { PanelBar, PanelSlots } from "./shell/Panels";
 import { Lens } from "./shell/Lens";
 import { Dispatches } from "./shell/Dispatches";
 import { FieldCard } from "./shell/FieldCard";
@@ -29,7 +29,7 @@ export function GameScreen() {
   const paused = useGameStore((s) => s.paused);
   const toast = useGameStore((s) => s.toast);
   const inCity = useInCity();
-  const railOpen = panels.some((p) => p.id === openPanel && p.slot === "rail");
+  const leftOpen = !!openPanel && (openPanel === "nation" || openPanel === "game" || panels.some((p) => p.id === openPanel));
 
   // autosave on the first of every month
   const month = useGameStore((s) => (s.game ? clockApi.getDate(s.game).month : 0));
@@ -45,12 +45,14 @@ export function GameScreen() {
   }, [month]);
 
   return (
-    <div className={`app ${railOpen ? "panel-open" : ""} ${inCity ? "in-city" : ""}`}>
+    <div className={`app ${leftOpen ? "left-open" : ""} ${inCity ? "in-city" : ""}`}>
       <MapStage />
       <TopBar />
-      <NewsWire />
+      <div id="subbar">
+        <PanelBar />
+        <NewsWire />
+      </div>
       <PanelSlots />
-      <Rail />
       <Dispatches />
       <Lens />
       <FieldCard />
