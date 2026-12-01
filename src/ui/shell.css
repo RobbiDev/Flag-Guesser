@@ -11,6 +11,10 @@
   --cut:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
 *{box-sizing:border-box;min-width:0}
 html,body,#root{margin:0;height:100%;background:#0e1217;color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+/* no text highlighting anywhere (drags and right clicks kept selecting the whole page); typing fields still select */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable=true]{-webkit-user-select:text;user-select:text}
+img,svg,canvas{-webkit-user-drag:none}
 #map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #map:active{cursor:grabbing}
 button{font:inherit;color:inherit}
@@ -89,8 +93,6 @@ select{flex:1;min-width:120px;min-height:30px;font:500 13px Inter,sans-serif;bac
 .act:disabled{opacity:.4;cursor:not-allowed}
 .act:focus-visible,.slip:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 /* the file folder that slides up from the bottom (not a popup: the map keeps working) */
-#dossier{position:fixed;left:50%;bottom:0;width:min(760px,calc(100% - 24px));transform:translate(-50%,105%);transition:transform .28s ease;z-index:6}
-#dossier.open{transform:translate(-50%,0)}
 .tabs{display:flex;gap:3px;padding-left:18px}
 .tabs button{border:0;padding:7px 14px 5px;cursor:pointer;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;background:var(--grain),linear-gradient(#bfb393,#b2a684);color:#3a3124;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 100%,0 100%)}
 .tabs button[aria-selected=true]{background:var(--grain),linear-gradient(var(--paper),var(--paper));color:#1e1912}
@@ -119,11 +121,9 @@ select{flex:1;min-width:120px;min-height:30px;font:500 13px Inter,sans-serif;bac
 #wire:hover .roll{animation-play-state:paused}
 @keyframes roll{to{transform:translateX(-50%)}}
 /* nation view from the flag */
-#nation,.drawer{position:fixed;left:10px;top:100px;width:min(440px,calc(100% - 20px));max-height:calc(100% - 112px);overflow:auto;z-index:6;padding:18px 20px 20px;transform:translateX(-112%);transition:transform .28s ease}
-#nation.open,.drawer.open{transform:none}
-#nation .bigflag,.drawer .bigflag{width:120px;height:75px;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.35);float:right;margin:0 0 8px 12px}
-#nation h2,.drawer h2{margin:0;font:800 30px/1 "Barlow Condensed";text-transform:uppercase}
-#nation .gov,.drawer .gov{font:16px/1.4 "Source Serif 4",Georgia,serif;color:#4d4333;margin:6px 0 12px}
+.udrawer .bigflag{width:120px;height:75px;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.35);float:right;margin:0 0 8px 12px}
+.udrawer h2{margin:0;font:800 30px/1 "Barlow Condensed";text-transform:uppercase}
+.udrawer .gov{font:16px/1.4 "Source Serif 4",Georgia,serif;color:#4d4333;margin:6px 0 12px}
 .leader{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border:1.5px solid rgba(42,35,26,.5);background:rgba(255,255,255,.12);clear:both}
 .portrait{width:72px;height:86px;background:linear-gradient(#5a4c38,#2b231a);display:grid;place-items:end center;overflow:hidden}
 .leader b{font:800 20px/1 "Barlow Condensed";text-transform:uppercase;display:block}
@@ -146,7 +146,11 @@ select{flex:1;min-width:120px;min-height:30px;font:500 13px Inter,sans-serif;bac
 .chip.good{color:#2f5a2c;border-color:#5f8a52}.chip.bad{color:#7a2a20;border-color:#b45c4c}
 /* events: a scene,a person,choices with visible consequences */
 .scene{position:relative;height:170px;margin:-18px -22px 14px;overflow:hidden;border-bottom:3px solid #2a231a}
-.scene svg{display:block;width:100%;height:100%}
+.scene svg,.scene .pic{display:block;width:100%;height:100%}
+.scene .pic{object-fit:cover}
+.scene:has(.pic){height:auto;aspect-ratio:1600/480}
+.scene:has(.pic)::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(20,14,8,.78));pointer-events:none}
+.scene .cap{z-index:1}
 .scene .cap{position:absolute;left:18px;bottom:12px;right:18px;color:#f6eedc;text-shadow:0 2px 6px rgba(0,0,0,.8)}
 .scene .cap h2{margin:4px 0 0;font:800 34px/1 "Barlow Condensed";text-transform:uppercase;color:#f6eedc}
 .scene .cap small{font:600 15px "Source Serif 4",Georgia,serif}
@@ -177,6 +181,8 @@ select{flex:1;min-width:120px;min-height:30px;font:500 13px Inter,sans-serif;bac
 .lead p,.col p{font:16px/1.45 "Source Serif 4",Georgia,serif;margin:8px 0 0}
 .photo{filter:grayscale(1) contrast(1.25) sepia(.25);border:1px solid #1c1814}
 .photo svg{display:block;width:100%;height:170px}
+.photo .pic{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.pic{max-width:100%}
 .photo figcaption{font:italic 13px "Source Serif 4",Georgia,serif;padding:3px 0 0}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:12px}
 .col{border-right:1px solid #1c1814;padding-right:14px}.col:last-child{border:0}
@@ -256,11 +262,13 @@ select{flex:1;min-width:120px;min-height:30px;font:500 13px Inter,sans-serif;bac
 .lawc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
 .lawc b{font:700 17px/1.2 "Source Serif 4",Georgia,serif}
 .lawc small{display:block;font:13.5px Inter;color:#4d4333}
+.lawc:has(.log-thumb){grid-template-columns:56px minmax(0,1fr) auto;gap:12px}
+.log-thumb{width:56px;height:56px;object-fit:cover;display:block;border:1px solid rgba(42,35,26,.5);box-shadow:0 1px 3px rgba(0,0,0,.3)}
 #tip{position:fixed;left:0;top:0;z-index:7;pointer-events:none;padding:7px 10px;min-width:140px;max-width:230px}
 #tip b{display:block;font:700 15px "Barlow Condensed",sans-serif;text-transform:uppercase}
 #tip span{display:block;color:#bdb4a0;font-size:13px}#tip em{display:block;font-style:normal;color:var(--brass);margin-top:2px;font-size:14px}
 #loading{position:fixed;inset:0;display:grid;place-items:center;font:700 22px "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--dim);z-index:9;background:#0e1217}
-@media(prefers-reduced-motion:reduce){#dossier{transition:none}.slip.new{animation:none}}
+@media(prefers-reduced-motion:reduce){.udrawer,.ud-body{transition:none!important;animation:none!important}.slip.new{animation:none}}
 @media(max-width:900px){#lens{width:250px}#modes{grid-template-columns:repeat(5,minmax(0,1fr))}#dispatches{width:220px}.stat{padding:0 10px}}
 @media(max-width:640px){
   .nation small,.stats .stat:nth-child(n+4){display:none}

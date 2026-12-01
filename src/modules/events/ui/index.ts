@@ -6,5 +6,4 @@ import { eventsApi } from "../index";
 export { EventFile, eventChoiceOrders, effectChips } from "./EventFile";
 export { EventLogPanel } from "./EventLog";
 export const eventsBadge = (game: GameState) => eventsApi.getPending(game).length;
-export { SceneSvg, sceneKindFor, type SceneKind } from "./Scene";
 export { eventAlerts } from "./alerts";

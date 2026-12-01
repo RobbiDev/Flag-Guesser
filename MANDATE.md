@@ -395,6 +395,16 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [ ] playing a country other than the united states
 - [ ] the 1950, 2001 and 2026 starts
 
+### One drawer, pause glow, press photos (Robby asked)
+
+- [x] no text highlighting anywhere (inputs still select); the map stops panning as soon as no mouse button is held, loses its grip when the window loses focus, and can't start a native drag, so a swallowed right click release no longer leaves the camera stuck
+- [x] one left drawer for everything (places and panels): full height from under the panel strip to the bottom, sliding in from the left, with folder tabs down its right edge. every drawer has an "Overview" tab; a place's file tabs (fileTabs) sit next to it, so the old bottom file folder is gone and "open file" buttons open the drawer on its first file tab. tabs scroll when they don't fit, and the sheet slides when you switch
+- [x] the state file's old "Overview" tab is now "Profile", so it doesn't clash with the drawer's overview
+- [x] paused: a soft pulsing brass glow round the whole game under the top bar
+- [x] art pack 2 (press photos): event cards use the banner, the 1930s paper and the website lead use the rectangle, website cards and the event log use the square. one asset module (src/ui/eventArt.tsx) picks a picture from the event id and words, with a scene's setting or the story kind as fallback; the drawn halftone scenes are gone
+- [ ] photos for the dispatch slips and the news ticker header
+- [ ] more photos per kind, so two strikes in a row don't look the same
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
@@ -1291,6 +1301,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: one left drawer with folder tabs down its right edge for places and panels, no text highlighting, a fix for the camera sticking after right clicks, a brass glow while paused, and Robby's press photos on events, the news and the event log (Robby asked)
 - 2026-12-01: a hoi-style main menu over the world map, a new game page with start dates, flags and pick-on-the-map country select, and a confirm window; the description next to the research slot is gone (Robby asked)
 - 2026-12-01: research slots with a hoi-style tech tree, the research budget moved to the budget, alerts under the panel strip (Robby asked)
 - 2026-12-01: embassies on the map: ours in each capital, theirs on one embassy row in washington with a clickable list (Robby asked)
@@ -1528,6 +1539,8 @@ Calls Claude Code made on its own, each with a one line reason.
 - an embassy is one relation flag in the sim (we have one there, they have one here), so the map draws ours in their capital and theirs in washington from the same flag; capitals with several embassies get one embassy row, so washington doesn't fill up with 58 buildings
 - the menu map is the real game map with labels and cities turned off, so it costs nothing extra to keep in step; countries other than the us can be picked and read about but the confirm window won't start them, and other start dates show but are disabled
 - the menu game seed is random per confirm window; the custom game options moved from the old menu into the confirm window
+- the place file folder at the bottom merged into the left drawer as tabs, so there is one place to look; tabs go down the right edge (Robby asked), and the drawer keeps one width so tabs don't jump
+- press photos are jpg only (the svg copies stay out of the build to keep it small); a picture is picked from the words with a short ordered rule list, specific subjects first
 
 ### Questions for Robby
 

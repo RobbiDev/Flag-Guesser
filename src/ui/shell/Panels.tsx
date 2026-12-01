@@ -1,7 +1,9 @@
 // the panel strip under the top bar, the drawer on the left, and full-screen panels. one panel is
 // open at a time; esc closes it. the "game" panel is the pause menu.
 
+import { useRef } from "react";
 import { useGameStore } from "../store";
+import { Drawer } from "./Drawer";
 import { Icon, PanelHead } from "../kit";
 import { panels } from "../registry";
 import { NationView } from "../../modules/executive/ui";
@@ -39,6 +41,7 @@ export function PanelSlots() {
   const setOpenPanel = useGameStore((s) => s.setOpenPanel);
   const def = panels.find((p) => p.id === openPanel);
   const close = () => setOpenPanel(null);
+  const lastRef = useRef<string | null>(null);
   if (openPanel === "game") return <PauseMenu />;
   // the big screens: over the whole map, which blurs behind them
   if (def?.size === "full") {
@@ -51,16 +54,20 @@ export function PanelSlots() {
       </div>
     );
   }
-  const open = openPanel === "nation" || !!def;
+  // the drawer keeps the last panel while it slides out
+  const open = openPanel === "nation" || (!!def && def.size !== "full");
+  if (open) lastRef.current = openPanel;
+  const shown = open ? openPanel : lastRef.current;
+  const shownDef = panels.find((p) => p.id === shown && p.size !== "full");
   return (
-    <section id="nation" className={`paper ${open ? "open" : ""} ${def ? "wide" : ""}`} aria-label="Panel">
-      {openPanel === "nation" && <NationView />}
-      {def && (
+    <Drawer id="nation" open={open} label={shownDef?.name ?? "Nation"} tabs={[{ id: "overview", label: "Overview" }]} tab="overview">
+      {shown === "nation" && <NationView />}
+      {shownDef && (
         <>
-          <PanelHead title={def.name} lede={def.lede(game)} onClose={close} />
-          <def.component key={def.id} />
+          <PanelHead title={shownDef.name} lede={shownDef.lede(game)} onClose={close} />
+          <shownDef.component key={shownDef.id} />
         </>
       )}
-    </section>
+    </Drawer>
   );
 }

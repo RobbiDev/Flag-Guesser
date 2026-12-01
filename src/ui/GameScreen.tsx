@@ -13,7 +13,7 @@ import { PanelBar, PanelSlots } from "./shell/Panels";
 import { Lens } from "./shell/Lens";
 import { Dispatches } from "./shell/Dispatches";
 import { FieldCard } from "./shell/FieldCard";
-import { Dossier, EventModal, useAutoOpenEvents } from "./shell/Dossier";
+import { EventModal, useAutoOpenEvents } from "./shell/Dossier";
 import { NewsWire, NewsView } from "../modules/news/ui";
 import { BuildMode } from "../modules/tiles/ui";
 import { Alerts } from "./shell/Alerts";
@@ -59,13 +59,13 @@ export function GameScreen() {
       <Dispatches />
       <Lens />
       <FieldCard />
-      <Dossier />
       <BuildMode />
       <WarMap />
       <EmbassyLayer />
       <NewsView />
       <EventModal />
       <SiegeOverlay />
+      {paused && <div className="pause-frame" aria-hidden="true" />}
       {paused && <div className="pause-tag steel">PAUSED</div>}
       {toast && <div className="toast steel">{toast}</div>}
       <DevMenu />

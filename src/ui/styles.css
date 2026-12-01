@@ -224,7 +224,7 @@ header#top{z-index:8}
 @media(prefers-reduced-motion:reduce){.evmodal,.evcard{animation:none}}
 
 /* the event card's layout: banner across the top,the story on the left,the decision on the right */
-.evcard.folder .scene{height:150px;margin:0;border-bottom:3px solid #2a231a}
+.evcard.folder .scene{aspect-ratio:1600/420;height:auto;margin:0;border-bottom:3px solid #2a231a}
 .evcard .scene .cap{left:26px;right:26px;bottom:14px}
 .evcard .close{top:14px;right:16px}
 .evbody{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 28px;padding:18px 26px 24px}
@@ -376,7 +376,8 @@ section#lens{padding:8px}
 .m-breaking b{font:800 11.5px Inter;text-transform:uppercase;letter-spacing:.1em;padding:3px 7px;background:rgba(0,0,0,.22);border-radius:3px}
 .m-main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:22px;padding:14px 18px 0}
 .m-img{position:relative;aspect-ratio:16/6.4;overflow:hidden;border-radius:4px;background:var(--soft)}
-.m-img svg,.m-thumb svg{display:block;width:100%;height:100%}
+.m-img svg,.m-thumb svg,.m-img .pic,.m-thumb .pic{display:block;width:100%;height:100%}
+.m-img .pic,.m-thumb .pic{object-fit:cover}
 .m-img em,.m-card em{font:800 11px Inter;font-style:normal;text-transform:uppercase;letter-spacing:.09em;color:var(--brand)}
 .m-img em{position:absolute;left:10px;top:10px;padding:3px 7px;background:var(--brand);color:#fff;border-radius:3px}
 .m-hero h1{margin:10px 0 5px;font:800 25px/1.15 Inter;letter-spacing:-.02em;text-wrap:balance}
@@ -436,13 +437,16 @@ section#lens{padding:8px}
 #panelbar button:hover::after,#panelbar button:focus-visible::after{opacity:1}
 
 /* every panel opens on the left,under the strip */
-#nation{top:108px;max-height:calc(100% - 120px)}
-#nation.wide{width:min(470px,calc(100% - 20px))}
-#nation .phead h2{margin-top:0}
+.udrawer .phead h2{margin-top:0}
 .left-open #warpanel{opacity:0;pointer-events:none}
 #dispatches{top:124px;right:12px}
 
 .pause-tag{top:108px}
+/* paused: the whole game under the top bar gets a soft brass glow round its edge */
+.pause-frame{position:fixed;left:0;right:0;top:99px;bottom:0;z-index:9;pointer-events:none;box-shadow:inset 0 0 0 2px rgba(214,173,85,.85),inset 0 0 26px 4px rgba(214,173,85,.35);animation:pauseIn .25s ease-out,pauseGlow 2.4s ease-in-out .25s infinite}
+@keyframes pauseIn{from{opacity:0}to{opacity:1}}
+@keyframes pauseGlow{50%{box-shadow:inset 0 0 0 2px rgba(214,173,85,.6),inset 0 0 18px 2px rgba(214,173,85,.22)}}
+@media(prefers-reduced-motion:reduce){.pause-frame{animation:none}}
 
 /* the news view: no header bar{display:none}
 .newsmodal #news{overflow:visible}
@@ -603,20 +607,44 @@ section#lens{width:262px;box-sizing:border-box}
 .fp-body .bar3{grid-template-columns:220px minmax(0,1fr) 80px;font-size:15px}
 
 /* ---------- the inspector: the same paper drawer as the nation view ---------- */
-.drawer{top:108px;max-height:calc(100% - 120px);width:min(440px,calc(100% - 20px))}
-.drawer .phead h2{margin-top:0}
+.udrawer .phead h2{margin-top:0}
+/* ---------- the left drawer: full height under the panel strip, folder tabs on top ---------- */
+.udrawer{position:fixed;left:0;top:100px;bottom:0;width:min(504px,100%);z-index:6;display:flex;flex-direction:row;transform:translateX(-104%);transition:transform .32s cubic-bezier(.2,.8,.25,1);pointer-events:none;filter:drop-shadow(8px 0 18px rgba(0,0,0,.45))}
+.udrawer.open{transform:none}
+.ud-sheet{flex:1;min-width:0;position:relative;overflow:hidden;border-bottom-right-radius:4px;box-shadow:inset 0 0 40px rgba(90,70,40,.25);pointer-events:auto}
+.ud-body{position:absolute;inset:0;overflow:auto;padding:18px 20px 24px}
+.ud-body.fwd{animation:udIn .26s ease-out}
+.ud-body.back{animation:udBack .26s ease-out}
+@keyframes udIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes udBack{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+/* folder tabs down the right edge, sticking out over the map */
+.ud-tabbar{flex:none;width:34px;position:relative;align-self:stretch}
+.ud-tabs{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 0 40px;height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;pointer-events:none}
+.ud-tabs::-webkit-scrollbar{display:none}
+.ud-tabbar.l .ud-tabs{-webkit-mask-image:linear-gradient(transparent 0,#000 34px);mask-image:linear-gradient(transparent 0,#000 34px)}
+.ud-tabbar.r .ud-tabs{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+.ud-tabbar.l.r .ud-tabs{-webkit-mask-image:linear-gradient(transparent 0,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(transparent 0,#000 34px,#000 calc(100% - 34px),transparent)}
+.ud-tabs button{flex:none;position:relative;width:27px;padding:14px 0;margin-left:-1px;border:0;border-radius:0 7px 7px 0;cursor:pointer;pointer-events:auto;writing-mode:vertical-rl;font:700 13px "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;color:#2f281d;background:var(--grain),linear-gradient(90deg,#b1a483,#c3b796);box-shadow:inset 6px 0 8px -6px rgba(0,0,0,.4),inset -1px 0 0 rgba(255,255,255,.2);transition:width .18s ease,background .18s,color .18s}
+.ud-tabs button:hover{color:#1e1912;width:30px}
+.ud-tabs button[aria-selected=true]{width:33px;color:#1e1912;background:var(--grain),linear-gradient(90deg,var(--paper2),#e2d9bf);box-shadow:inset -1px 0 0 rgba(255,255,255,.4);z-index:1}
+.ud-arrow{position:absolute;left:4px;z-index:2;width:24px;height:24px;border:1px solid rgba(214,173,85,.5);border-radius:50%;background:#1a1f26;color:var(--brass);font:700 12px/1 Inter;cursor:pointer;display:grid;place-items:center;padding:0;pointer-events:auto}
+.ud-arrow:hover{background:var(--brass);color:#1a1510}
+.ud-arrow.left{top:2px}.ud-arrow.right{bottom:8px}
+.ud-file{position:relative}
+.ud-file .ud-close{position:absolute;right:0;top:0;border:1.5px solid #2a231a;background:none;cursor:pointer;font:700 12px "Barlow Condensed";text-transform:uppercase;padding:4px 10px;color:#2a231a}
+.ud-file h2{margin:0 0 2px;padding-right:70px;font:800 26px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.ud-file .lede{margin:0 0 12px;color:#4d4333;font:16px/1.45 "Source Serif 4",Georgia,serif}
+.ud-file p{font:16px/1.5 "Source Serif 4",Georgia,serif}
 #inspector .bigflag{width:auto;height:72px;float:right;margin:0 0 8px 12px;max-width:140px;object-fit:contain;box-shadow:none;border:0;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.25))}
 .facts{margin:0 0 6px;clear:both}
 .facts div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid rgba(42,35,26,.18);font:14px Inter}
 .facts dt{color:#5a5040}
 .facts dd{margin:0;font-weight:600;color:#2a231a}
 .facts .tone-red{color:#a3302a}.facts .tone-blue{color:#2f4f7a}
-.drawer .in-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;clear:both}
-.drawer .in-act{min-height:42px;padding:6px 10px;border:1px solid rgba(42,35,26,.55);background:rgba(255,250,235,.35);color:#2a231a;cursor:pointer;font:700 15px/1.15 "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;text-align:center;box-shadow:0 2px 0 rgba(42,35,26,.2)}
-.drawer .in-act:hover:not(:disabled){background:#2a231a;color:#f1ead8}
-.drawer .in-act:disabled{opacity:.4;cursor:not-allowed}
-.drawer .in-file{width:100%;margin-top:10px;height:38px;border:1px solid #2a231a;background:#2a231a;color:#f1ead8;cursor:pointer;font:700 14px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase}
-.drawer .in-file:hover{background:#3d3326}
+.udrawer .in-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;clear:both}
+.udrawer .in-act{min-height:42px;padding:6px 10px;border:1px solid rgba(42,35,26,.55);background:rgba(255,250,235,.35);color:#2a231a;cursor:pointer;font:700 15px/1.15 "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;text-align:center;box-shadow:0 2px 0 rgba(42,35,26,.2)}
+.udrawer .in-act:hover:not(:disabled){background:#2a231a;color:#f1ead8}
+.udrawer .in-act:disabled{opacity:.4;cursor:not-allowed}
 
 /* ---------- confirm: what an action will do, before it happens ---------- */
 .confirm{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:rgba(8,10,14,.45);backdrop-filter:blur(4px);animation:pmfade .12s ease-out}

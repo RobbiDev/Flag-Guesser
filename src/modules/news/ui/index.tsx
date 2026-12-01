@@ -10,7 +10,7 @@ import { addDays, type GameState } from "../../../core";
 import { useGame } from "../../../ui/components";
 import { useGameStore } from "../../../ui/store";
 import { headlineCase } from "../../../ui/format";
-import { SceneSvg, sceneKindFor, type SceneKind } from "../../events/ui";
+import { Photo, pictureFor, type PictureId } from "../../../ui/eventArt";
 
 type Story = ReturnType<typeof newsApi.getStories>[number];
 type Era = "1936" | "2001" | "2026";
@@ -22,8 +22,9 @@ function eraOf(year: number): Era {
   return "2026";
 }
 const OUTLET: Record<Era, string> = { 1936: "", 2001: "NetLedger", 2026: "The news online" };
-const KIND_SCENE: Record<Story["kind"], SceneKind | null> = { event: null, congress: "hall", court: "court", politics: "hall", economy: "bank", world: "war", poll: "hall" };
-const sceneFor = (s: Story): SceneKind => KIND_SCENE[s.kind] ?? sceneKindFor(s.headline);
+// the press photo for a story: courts and polls always get theirs, the rest go by the words
+const KIND_PIC: Record<Story["kind"], PictureId> = { event: "congress_vote", congress: "congress_vote", court: "supreme_court", politics: "radio_address", economy: "bank_run", world: "war_abroad", poll: "election_night" };
+const picFor = (s: Story): PictureId => (s.kind === "court" || s.kind === "poll" ? KIND_PIC[s.kind] : pictureFor(`${s.headline} ${s.body ?? ""}`, undefined, KIND_PIC[s.kind]));
 const sentence = headlineCase;
 
 export function NewsWire() {
@@ -98,7 +99,7 @@ function Front({ era, game, name }: { era: Era; game: GameState; name: string })
             )}
           </div>
           <figure className="photo appear" style={{ ...delay(3), margin: 0 }}>
-            <SceneSvg kind={sceneFor(lead)} id={`news${lead.id}`} />
+            <Photo id={picFor(lead)} size="rect" />
             <figcaption>Staff photograph, {dateOf(lead.day)}.</figcaption>
           </figure>
         </div>
@@ -174,7 +175,7 @@ function ModernSite({ game, stories, ago }: { game: GameState; stories: Story[];
       {!hero ? <p className="m-empty">A quiet news day.</p> : (
         <div className="m-main">
           <article className="m-hero appear">
-            <div className="m-img"><SceneSvg kind={sceneFor(hero)} id={`m${hero.id}`} /><em>{SECTION[hero.kind]}</em></div>
+            <div className="m-img"><Photo id={picFor(hero)} size="rect" /><em>{SECTION[hero.kind]}</em></div>
             <h1>{sentence(hero.headline)}</h1>
             {hero.body && <p>{hero.body}</p>}
             <small>{outlet.name} · {ago(hero.day)}</small>
@@ -193,7 +194,7 @@ function ModernSite({ game, stories, ago }: { game: GameState; stories: Story[];
         <div className="m-cards">
           {cards.map((st, i) => (
             <article key={st.id} className="m-card appear" style={{ animationDelay: `${0.2 + i * 0.15}s` }}>
-              <div className="m-thumb"><SceneSvg kind={sceneFor(st)} id={`mc${st.id}`} /></div>
+              <div className="m-thumb"><Photo id={picFor(st)} size="square" /></div>
               <em>{SECTION[st.kind]}</em>
               <b>{sentence(st.headline)}</b>
             </article>

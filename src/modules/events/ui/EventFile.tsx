@@ -15,7 +15,7 @@ import { useGame } from "../../../ui/components";
 import { useGameStore } from "../../../ui/store";
 import { mapHandle } from "../../../ui/shell/MapStage";
 import { Chips, Portrait, Stamp, type Effect } from "../../../ui/kit";
-import { SceneSvg, sceneKindFor } from "./Scene";
+import { Photo, pictureFor, type PictureId } from "../../../ui/eventArt";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
@@ -85,10 +85,15 @@ export function EventFile({ instanceId, onClose }: { instanceId: string; onClose
   return scene ? <ScenePlay instance={instance} scene={scene} onClose={onClose} /> : <EventCardView instance={instance} onClose={onClose} />;
 }
 
-function Banner({ instance, title, place, kind, date }: { instance: EventInstance; title: string; place: string; kind: ReturnType<typeof sceneKindFor>; date: string }) {
+// an event's press photo: from its id and words (the id says the most: "steel_strike", "bank_panic")
+export function eventPicture(eventId: string, text: string, setting?: string): PictureId {
+  return pictureFor(`${eventId.replace(/_/g, " ")} ${text}`, setting);
+}
+
+function Banner({ title, place, pic, date }: { title: string; place: string; pic: PictureId; date: string }) {
   return (
     <div className="scene">
-      <SceneSvg kind={kind} id={instance.id} />
+      <Photo id={pic} size="banner" />
       <div className="cap">
         <small>{place}, {date}</small>
         <h2>{title}</h2>
@@ -132,7 +137,7 @@ function EventCardView({ instance, onClose }: { instance: EventInstance; onClose
   const orders = eventChoiceOrders(game, instance.id);
   return (
     <div>
-      <Banner instance={instance} title={title} place={place} kind={sceneKindFor(`${def.id} ${kicker} ${title} ${text}`)} date={dateOf(game, instance.day)} />
+      <Banner title={title} place={place} pic={eventPicture(def.id, `${kicker} ${title} ${text}`)} date={dateOf(game, instance.day)} />
       <div className="evbody">
       <div className="evleft">
       {def.important && <Stamp>Urgent</Stamp>}
@@ -188,7 +193,7 @@ function ScenePlay({ instance, scene, onClose }: { instance: EventInstance; scen
   const place = instance.stateId ? territoryApi.getStateName(game, instance.stateId) : fill(def.kicker);
   return (
     <div>
-      <Banner instance={instance} title={title} place={place} kind={sceneKindFor("", scene.setting)} date={dateOf(game, instance.day)} />
+      <Banner title={title} place={place} pic={eventPicture(def.id, `${title} ${fill(def.text)}`, scene.setting)} date={dateOf(game, instance.day)} />
       <div className="evbody">
       <div className="evleft">
       <p className="evtext">{fill(def.text)}</p>

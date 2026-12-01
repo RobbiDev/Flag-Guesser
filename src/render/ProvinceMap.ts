@@ -1194,6 +1194,9 @@ export class ProvinceMap {
     });
     on("pointermove", (e) => {
       this.pointer = [e.offsetX, e.offsetY];
+      // a mouse with no button held isn't dragging, whatever we last heard (a right click's release
+      // can get swallowed by the context menu or a text selection, which left the camera stuck panning)
+      if (e.pointerType === "mouse" && e.buttons === 0 && pts.has(e.pointerId)) { pts.delete(e.pointerId); downAt = null; pinch = 0; }
       const prev = pts.get(e.pointerId);
       if (!prev) {
         let html: string | null = null;
@@ -1226,6 +1229,11 @@ export class ProvinceMap {
     };
     on("pointerup", up);
     on("pointercancel", up);
+    on("lostpointercapture", (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (!pts.size) downAt = null; });
+    on("dragstart", (e) => e.preventDefault());
+    const blur = () => { pts.clear(); downAt = null; pinch = 0; };
+    window.addEventListener("blur", blur);
+    this.cleanup.push(() => window.removeEventListener("blur", blur));
     on("pointerleave", () => { this.pointer = null; if (!pts.size) this.onHover(null, 0, 0, null); });
     on("wheel", (e) => { e.preventDefault(); this.zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
     on("dblclick", (e) => this.zoomAt(e.offsetX, e.offsetY, 2));
