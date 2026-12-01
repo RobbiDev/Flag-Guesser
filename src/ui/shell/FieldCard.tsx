@@ -54,9 +54,14 @@ export function FieldCard() {
       {/* the same paper drawer as the nation view (the flag in the top bar), for whatever you clicked */}
       <section id="inspector" className="paper drawer open" aria-label={header.title}>
         <PanelHead title={header.title} onClose={() => showCard(null)} />
-        {card.kind === "country" ? <Flag id={card.id} className="bigflag" /> : <span className={`bigseal ${card.kind}`}>{header.stamp}</span>}
+        {card.kind === "country" && <Flag id={card.id} className="bigflag" />}
         <p className="gov">{header.sub}</p>
-        {card.kind === "country" && <span className={`relstamp ${header.stampTone}`}>{header.stamp}</span>}
+        {/* plain facts, label and value, so the data is easy to find */}
+        {card.kind === "country" && (
+          <dl className="facts">
+            <div><dt>Stance toward us</dt><dd className={`tone-${header.stampTone}`}>{header.stamp}</dd></div>
+          </dl>
+        )}
         {header.leader && (
           <div className="leader">
             <Portrait name={header.leader} />

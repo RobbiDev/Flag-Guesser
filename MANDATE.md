@@ -364,6 +364,8 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] clicking a country, state, city or province opens the same left paper drawer as the nation view (the flag in the top bar), instead of the paper card pinned to the map: a big flag for countries with their leader (simple 1936 flags for the majors, plain bands in the map color for the rest), a seal for the others, the numbers that matter, and the actions as plain buttons with no description under each
 - [x] actions that do something ask first in a small window that says what will happen (enter does it, esc backs out); buttons that only open things (the full file, a panel, build mode) go straight there
 - [x] a picked state's border is drawn in gold; zoomed in far enough to see province lines, a click picks the province (its own inspector: town, slots, build here, found a town, its state) with its outline in gold; zoom out to pick the state
+- [x] real flags: public/flags holds the svg files Robby supplied (by today's two-letter code) for every country whose flag is the same as in 1936; the ones that changed since (germany, the soviet union, canada, spain, ethiopia, egypt, south africa, iran, iraq, afghanistan, yugoslavia, tibet, newfoundland) are drawn as their 1936 flags, plain, no party emblems. a flag keeps its own shape (switzerland is square, nepal isn't a rectangle)
+- [x] no decorative stamps on data: a country's stance is a plain labelled line, states show no stamp
 - [x] one window at a time: opening a panel, the inspector, a file or the news closes whichever was open, so pop-ups never stack on each other (only the confirm window sits over its own drawer, and the pause menu over everything)
 - [ ] richer "what happens" lines: modules can give actions structured costs and effects instead of the short hint
 
@@ -1263,6 +1265,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: real flags from Robby's svg set (1936 versions drawn where the flag has changed), flags at their own shape, the stance as a plain line instead of a stamp (Robby asked)
 - 2026-12-01: the inspector is the nation view's left drawer (flag, leader, numbers, buttons); only one window open at a time (Robby asked)
 - 2026-12-01: the inspector drawer with flags and confirm windows replaces the pinned field card; states highlight their border; province clicks once province lines show (Robby asked)
 - 2026-12-01: full-screen panels over a blurred map, a research tech tree, and a pause menu in the middle of the screen (Robby asked)
@@ -1497,6 +1500,7 @@ Calls Claude Code made on its own, each with a one line reason.
 
 Things that need Robby's call. Don't block on them: pick a sensible default, log it in the Decision log, keep going.
 
+- where did the flag svgs come from, and under what license? (they look like the flag-icons set, which is MIT.) default: used as given, credited once we know the source
 - the army card cap is 24 divisions like hoi, shown on the card but not enforced yet. enforce it?
 - should foreign capitals show at every zoom (like hoi's world view), or only once state names show (now)?
 - provinces are about half as many as counties (1,493). default: MIN_AREA 0.22. want them bigger still (0.3 gives about 1,200, 0.55 about 700)?

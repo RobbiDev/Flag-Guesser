@@ -589,10 +589,12 @@ section#lens{width:262px;box-sizing:border-box}
 /* ---------- the inspector: the same paper drawer as the nation view ---------- */
 .drawer{top:108px;max-height:calc(100% - 120px);width:min(440px,calc(100% - 20px))}
 .drawer .phead h2{margin-top:0}
-.drawer .bigflag{width:120px;height:80px}
-.bigseal{float:right;display:grid;place-items:center;width:96px;height:64px;margin:0 0 8px 12px;border:2px solid #2a231a;font:800 15px/1.05 "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;color:#2a231a;text-align:center;transform:rotate(-3deg);opacity:.8}
-.relstamp{display:inline-block;font:800 13px "Barlow Condensed";letter-spacing:.12em;text-transform:uppercase;border:2px solid currentColor;padding:1px 8px;transform:rotate(-3deg);margin:0 0 10px;color:#2a231a}
-.relstamp.red{color:#a3302a}.relstamp.blue{color:#2f4f7a}
+#inspector .bigflag{width:auto;height:72px;float:right;margin:0 0 8px 12px;max-width:140px;object-fit:contain;box-shadow:none;border:0;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.25))}
+.facts{margin:0 0 6px;clear:both}
+.facts div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid rgba(42,35,26,.18);font:14px Inter}
+.facts dt{color:#5a5040}
+.facts dd{margin:0;font-weight:600;color:#2a231a}
+.facts .tone-red{color:#a3302a}.facts .tone-blue{color:#2f4f7a}
 .drawer .in-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;clear:both}
 .drawer .in-act{min-height:42px;padding:6px 10px;border:1px solid rgba(42,35,26,.55);background:rgba(255,250,235,.35);color:#2a231a;cursor:pointer;font:700 15px/1.15 "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;text-align:center;box-shadow:0 2px 0 rgba(42,35,26,.2)}
 .drawer .in-act:hover:not(:disabled){background:#2a231a;color:#f1ead8}
