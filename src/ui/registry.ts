@@ -20,7 +20,7 @@ import { ControlPanel, crimeMode, policeCard, policeFileTabs } from "../modules/
 import { ElectionsPanel, electionFileTabs, electionsCard, votesMode, daysToElection } from "../modules/elections/ui";
 import { EventLogPanel, eventsBadge } from "../modules/events/ui";
 import { governorFileTabs, stateCardLocal } from "../modules/localgov/ui";
-import { territoryCard, territoryFileTabs, politicalMode, statesMode, infraMode, terrainMode } from "../modules/territory/ui";
+import { territoryCard, territoryFileTabs, politicalMode, statesMode, terrainMode } from "../modules/territory/ui";
 import { unrestCard, unrestMode } from "../modules/unrest/ui";
 import { cityCard, cityFileTabs, citiesMode } from "../modules/cities/ui";
 import { electionsApi } from "../modules/elections";
@@ -78,7 +78,7 @@ export const fileTabs: FileTab[] = [
 ];
 
 export const mapModes: MapModeDef[] = [
-  politicalMode, statesMode, citiesMode, unrestMode, supportMode, jobsMode, infraMode, armyMode, crimeMode, votesMode, diplomacyMode, intelMode, terrainMode,
+  politicalMode, statesMode, citiesMode, unrestMode, supportMode, jobsMode, armyMode, crimeMode, votesMode, diplomacyMode, intelMode, terrainMode,
 ];
 
 export function topStats(game: GameState): TopStat[] {

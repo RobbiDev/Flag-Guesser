@@ -5,6 +5,7 @@ import { economyApi, type Good } from "../economy";
 import { populationApi } from "../population";
 import type { GroupId } from "../policy";
 import { territoryApi } from "../territory";
+import { diplomacyApi } from "../diplomacy";
 import type { EventEffect } from "./data/schema";
 
 export function applyEffects(ctx: ModuleContext, effects: EventEffect[], stateId: string | undefined, label: string, key: string, vars: Record<string, string> = {}) {
@@ -97,7 +98,12 @@ export function describeEffect(game: GameState, effect: EventEffect, stateId?: s
     case "law": return `Changes a law`;
     case "bill": return `Sends a bill to Congress`;
     case "infrastructure": return `${effect.key ?? "roads"} ${sign}${Math.round(v * 100)}${where}`;
-    case "opinion": return `Their opinion of us ${sign}${v}`;
+    case "opinion": {
+      // name the country: one choice can move several countries' opinions
+      const id = effect.country ?? "";
+      const name = id && !id.includes("{") ? diplomacyApi.getCountryName(game, id) : "";
+      return `${name ? `${name}${name.endsWith("s") ? "'" : "'s"}` : "Their"} opinion of us ${sign}${v}`;
+    }
     case "tension": return `World tension ${sign}${v}`;
     default: return "";
   }

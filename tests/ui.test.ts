@@ -18,9 +18,9 @@ describe("ui layout", () => {
     ]);
   });
 
-  it("has 13 map modes on keys 1 to 0, Q, W and E", () => {
-    expect(mapModes.map((m) => m.key)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Q", "W", "E"]);
-    expect(mapModes.map((m) => m.short)).toEqual(["Borders", "States", "Cities", "Unrest", "Support", "Jobs", "Infra", "Army", "Crime", "Votes", "Diplo", "Intel", "Land"]);
+  it("has 12 map modes on their own keys (infrastructure is part of development)", () => {
+    expect(mapModes.map((m) => m.key)).toEqual(["1", "2", "3", "4", "5", "6", "8", "9", "0", "Q", "W", "E"]);
+    expect(mapModes.map((m) => m.short)).toEqual(["Borders", "States", "Develop", "Unrest", "Support", "Jobs", "Army", "Crime", "Votes", "Diplo", "Intel", "Land"]);
   });
 
   it("every mode, card and stat works on a real game, with no em dashes", () => {

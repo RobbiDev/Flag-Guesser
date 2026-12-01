@@ -1,13 +1,10 @@
-// the map modes territory owns: borders, states, infrastructure and terrain
+// the map modes territory owns: borders, states and terrain (infrastructure is in the development overlay)
 
 import type { MapModeDef } from "../../../ui/contrib";
-import { DIM_LAND, MUTED, fbm, scales } from "../../../render/geo";
+import { MUTED, fbm, scales } from "../../../render/geo";
 import { hashString } from "../../../core";
 import { territoryApi } from "../index";
-import { citiesApi } from "../../cities";
 import { politicalColor, usPolitical } from "../../../ui/mapkit";
-
-const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export const politicalMode: MapModeDef = {
   key: "1", id: "political", name: "Political", terrain: true, short: "Borders", icon: "mflag",
@@ -25,36 +22,6 @@ export const statesMode: MapModeDef = {
   describeState: (ctx, id) => {
     const s = territoryApi.getState(ctx.game, id);
     return s ? `${(s.population / 1e6).toFixed(1)} million people, ${s.houseSeats} House seats` : "";
-  },
-};
-
-export const infraMode: MapModeDef = {
-  key: "7", id: "infra", name: "Infrastructure", short: "Infra", icon: "mtrain",
-  state: (ctx, id) => {
-    const i = territoryApi.getState(ctx.game, id)?.infrastructure;
-    return scales.infra(i ? (i.roads + i.rail + i.power) / 3 : 0);
-  },
-  country: () => DIM_LAND,
-  legend: () => ({ bar: { scale: scales.infra, lo: "Dirt roads", hi: "Rail and power" }, note: "Dashed lines: the main rail links between big cities." }),
-  icons: (ctx) => {
-    // each city links to its two nearest neighbors, the trunk lines of the day
-    const cities = citiesApi.getCities(ctx.game);
-    const seen = new Set<string>();
-    const lines = [];
-    for (const c of cities) {
-      const near = cities.filter((o) => o !== c).map((o) => ({ o, d: Math.hypot(o.lon - c.lon, o.lat - c.lat) })).filter((x) => x.d < 14).sort((a, b) => a.d - b.d).slice(0, 2);
-      for (const { o } of near) {
-        const key = [c.id, o.id].sort().join(":");
-        if (seen.has(key)) continue;
-        seen.add(key);
-        lines.push({ type: "line" as const, from: [c.lon, c.lat] as [number, number], to: [o.lon, o.lat] as [number, number], color: "rgba(25,22,18,.85)", width: 2.4, dash: true });
-      }
-    }
-    return lines;
-  },
-  describeState: (ctx, id) => {
-    const i = territoryApi.getState(ctx.game, id)?.infrastructure;
-    return i ? `Roads ${pct(i.roads)}, rail ${pct(i.rail)}, power ${pct(i.power)}` : "";
   },
 };
 
