@@ -17,6 +17,7 @@
     "maps:lakes": "node tools/map/bake-lakes.mjs",
     "maps:coast": "node tools/map/bake-coast.mjs",
     "maps:cities": "node tools/map/bake-cities.mjs",
+    "maps:hexes": "node tools/map/bake-hexmap.mjs",
     "bench": "vite-node tools/bench-sim.ts"
   },
   "dependencies": {

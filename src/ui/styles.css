@@ -461,31 +461,15 @@ section#lens{padding:8px}
 #buildbtn b{font:800 17px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em}
 #buildbtn small{font:600 11px Inter;color:var(--dim);border:1px solid var(--edge);padding:0 5px}
 #buildbtn[aria-pressed=true]{color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+#zoomlevel{position:fixed;left:12px;bottom:104px;z-index:5;font:700 12px "Barlow Condensed";text-transform:uppercase;letter-spacing:.12em;color:var(--dim);background:rgba(14,18,23,.82);border:1px solid var(--edge);padding:2px 8px;pointer-events:none}
+#zoomlevel.on{color:var(--brass);border-color:rgba(214,173,85,.5)}
+#tip .good{color:#9fd89a}
+#tip .bad{color:#ee9a8a}
 #warpanel{left:12px}
 body.building #warpanel{opacity:0;pointer-events:none}
-#tray{position:fixed;left:106px;bottom:12px;right:470px;z-index:5;padding:10px 12px;clip-path:var(--cut)}
-.trayhead{position:relative;display:flex;align-items:baseline;gap:10px;padding-right:40px;margin-bottom:8px;min-width:0}
-.trayhead .tag{font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.12em;color:var(--brass);border:1px solid rgba(214,173,85,.5);padding:1px 7px;white-space:nowrap}
-.trayhead b{font:800 21px "Barlow Condensed";text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.trayhead small{font:14px Inter;color:var(--dim);white-space:nowrap}
-.trayhead .x{position:absolute;right:0;top:-2px;width:30px;height:30px;border:1px solid var(--edge);background:rgba(0,0,0,.3);cursor:pointer;color:var(--ink);font:700 16px Inter}
-.trayrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
-.trayrow .built{flex:none;display:flex;gap:6px}
 
-.tb{flex:none;width:112px;display:flex;flex-direction:column;align-items:center;padding:4px 4px 7px;border:1px solid var(--edge);background:rgba(0,0,0,.25);cursor:pointer;text-align:center;color:var(--ink)}
-.tb img{width:96px;height:70px;display:block}
-.tb b{font:700 14px/1.1 "Barlow Condensed";text-transform:uppercase}
-.tb small{font:12px Inter;color:var(--dim);margin-top:2px}
-.tb:hover:not(:disabled){border-color:var(--brass);background:rgba(214,173,85,.1)}
-.tb:disabled{opacity:.35;cursor:not-allowed}
-.built .tb{border-color:rgba(214,173,85,.4)}
-.built .tb:hover:not(:disabled){border-color:#d0604f;background:rgba(208,96,79,.12)}
-.built .tb.wip img{opacity:.5}
-.tb.found{border-color:rgba(214,173,85,.6)}
 body.building #dispatches{opacity:.25;pointer-events:none}
 
-.built .tb.base{border-color:rgba(122,184,216,.5)}
-.built .tb.base:hover{border-color:#7ab8d8;background:rgba(122,184,216,.12)}
 /* dispatch slips: the kind of slip is a big faint stamp behind the text,no date */
 .slip{overflow:hidden;padding:9px 14px 11px;opacity:.94}
 .slip:hover{opacity:1}
@@ -495,16 +479,6 @@ body.building #dispatches{opacity:.25;pointer-events:none}
 .slip h4,.slip p{position:relative;z-index:1}
 .slip h4{margin-top:0}
 
-/* build tray tabs */
-.traytabs{display:flex;gap:2px;margin:0 0 8px;flex-wrap:wrap}
-.traytabs button{height:26px;padding:0 10px;border:1px solid var(--edge);background:rgba(0,0,0,.25);color:var(--dim);cursor:pointer;font:700 13px "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase}
-.traytabs button:hover{color:var(--ink)}
-.traytabs button[aria-selected=true]{color:var(--brass);border-color:rgba(214,173,85,.6);background:rgba(214,173,85,.12)}
-.trayempty{margin:6px 2px;color:var(--dim);font:14px Inter;max-width:720px}
-.trayrow .tb.built1{border-color:rgba(214,173,85,.4)}
-.trayrow .tb.built1:hover:not(:disabled){border-color:#d0604f;background:rgba(208,96,79,.12)}
-.trayrow .tb.base{border-color:rgba(122,184,216,.5)}
-.trayrow .tb.wip img{opacity:.5}
 
 /* the army bar: bottom of the military overlay,hoi style */
 #armybar{position:fixed;left:356px;right:476px;bottom:12px;z-index:5;display:flex;gap:6px;align-items:flex-end;padding:6px 4px 2px;pointer-events:none}
@@ -544,7 +518,6 @@ body.building #dispatches{opacity:.25;pointer-events:none}
 #lens .lhead{flex-wrap:wrap;row-gap:6px}
 /* the army bar sits in the middle of the bottom edge,like hoi */
 #armybar{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 720px);justify-content:center}
-#tray{right:300px}
 
 /* the lens: one width for everything,the six columns fill it edge to edge */
 section#lens{width:262px;box-sizing:border-box}

@@ -1,15 +1,18 @@
 // embassies on the map. ours stand in the capital of every country we have one in, with the stars and
 // stripes on the pole; theirs stand in washington. a capital with more than one embassy doesn't get
 // a building each (washington can host seventy): it gets one embassy row, a street of chanceries with
-// a count, and clicking it lists every embassy there by flag. they show up close, with the city art.
+// a count, and clicking it lists every embassy there by flag. each stands on a hex of its own, like
+// any building: washington's row on the hex the tiles module gave it, ours abroad on the hex right
+// after the capital's blocks and houses. they show at the City Level, the same size as the buildings.
 
 import { useEffect } from "react";
 import { diplomacyApi } from "../index";
 import { citiesApi } from "../../cities";
-import { drawTile } from "../../tiles/ui";
+import { drawTile, foreignEmbassySlot, foreignSlots } from "../../tiles/ui";
+import { tilesApi } from "../../tiles";
 import { project, type XY } from "../../../render/geo";
 import type { CardSource } from "../../../ui/contrib";
-import type { MapLayer, ProvinceMap } from "../../../render/ProvinceMap";
+import { ZOOM_LEVELS, type MapLayer, type ProvinceMap } from "../../../render/ProvinceMap";
 import { mapHandle } from "../../../ui/shell/MapStage";
 import { useGameStore } from "../../../ui/store";
 import { useGame } from "../../../ui/components";
@@ -17,21 +20,21 @@ import { Flag, flagImageUrl } from "../../../ui/flags";
 import { politicalColor } from "../../../ui/mapkit";
 import type { GameState } from "../../../core";
 
-const SHOW_K = 12; // embassies show from this zoom (the city art starts at 9)
+const SHOW_K = ZOOM_LEVELS.city; // embassies show at the City Level, with every other building
 
-// every embassy, by the city it's in
-export interface EmbassySite { city: string; lon: number; lat: number; host: string; guests: string[] }
-export function embassySites(game: GameState, capitals: Array<{ name: string; lon: number; lat: number; owner: string; capital: number }>): EmbassySite[] {
+// every embassy, by the city it's in. at: the hex it stands on, in map units
+export interface EmbassySite { city: string; lon: number; lat: number; host: string; guests: string[]; at: XY | null }
+export function embassySites(game: GameState, capitals: Array<{ name: string; lon: number; lat: number; owner: string; capital: number; pop: number }>): EmbassySite[] {
   const open = diplomacyApi.getCountries(game).filter((c) => c.id !== "USA" && c.controller === c.id && diplomacyApi.getRelation(game, c.id)?.embassy);
   const sites: EmbassySite[] = [];
   // ours, abroad: one in each capital
   for (const c of open) {
     const cap = capitals.find((x) => x.capital && x.owner === c.id);
-    if (cap) sites.push({ city: cap.name, lon: cap.lon, lat: cap.lat, host: c.id, guests: ["USA"] });
+    if (cap) sites.push({ city: cap.name, lon: cap.lon, lat: cap.lat, host: c.id, guests: ["USA"], at: (mapHandle.map?.hex ? foreignSlots(mapHandle.map.hex, project([cap.lon, cap.lat]))[foreignEmbassySlot(cap.pop)] : null) ?? null });
   }
   // theirs, in washington
   const dc = citiesApi.getCity(game, "washington");
-  if (dc && open.length) sites.push({ city: "Washington", lon: dc.lon, lat: dc.lat, host: "USA", guests: open.map((c) => c.id) });
+  if (dc && open.length) sites.push({ city: "Washington", lon: dc.lon, lat: dc.lat, host: "USA", guests: open.map((c) => c.id), at: tilesApi.embassyRowSpot(game) });
   return sites;
 }
 
@@ -71,16 +74,17 @@ const layer: MapLayer = {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const vw = map.vw, vh = ctx.canvas.height / dpr;
     for (const site of sites) {
-      const [wx, wy] = project([site.lon, site.lat]);
-      // just east of the city's centre, on its own patch of ground
-      const at: XY = [wx + 0.9, wy + 0.35];
+      // on its own hex (no hex free: it isn't drawn)
+      const at = site.at;
+      if (!at) continue;
       const x = (m.a * at[0] + m.e) / dpr, y = (m.d * at[1] + m.f) / dpr;
       if (x < -120 || y < -160 || x > vw + 120 || y > vh + 120) continue;
       const row = site.guests.length > 1;
-      const px = Math.min(row ? 96 : 70, (row ? 1.1 : 0.85) * k);
+      // the old embassy art, sized so its ground fits the hex
+      const px = ((map.hex?.hw ?? 0.67) * k) / 2.3;
       drawTile(ctx, row ? "embassy_row" : "embassy", x, y, px);
       // flags on the poles: the guest's, or the first few on a row
-      const fw = Math.max(8, px * 0.2);
+      const fw = Math.max(9, px * 0.22);
       const shown = site.guests.slice(0, row ? 3 : 1);
       shown.forEach((id, i) => {
         const fx = x - px * 0.3 + i * px * 0.32, fy = y - px * 0.95;

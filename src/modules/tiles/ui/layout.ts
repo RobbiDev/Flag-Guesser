@@ -1,141 +1,112 @@
-// where things go inside a county, on the map. the city takes its real spot, town blocks and houses
-// sprawl around it on land, and buildings sit on a hex grid of spots inside the county's real shape,
-// just outside the built-up area. never on water, never in the next county. render only.
+// where things go inside a city, on the map. every province is filled with invisible hexes (the
+// tiles module knows where), one building on each. a city covers the hexes nearest its real spot:
+// its downtown on the first, town blocks and houses on the rest. a city too small for a hex of its
+// own (washington) keeps its downtown on its real spot and spreads over the provinces it took in.
+// render only.
 
-import { project, unproject, type XY } from "../../../render/geo";
-import type { County } from "../../../render/ProvinceMap";
-import { RND } from "./art";
-import type { Building } from "../index";
-
-// made on first use, so importing this file works without a browser (tests read the registry)
-let probeCtx: CanvasRenderingContext2D | null = null;
-const probe = () => (probeCtx ??= document.createElement("canvas").getContext("2d")!);
-const inside = (c: County, x: number, y: number) => probe().isPointInPath(c.path, x, y);
+import type { GameState } from "../../../core";
+import { WORLD_W, project, type XY } from "../../../render/geo";
+import type { ProvinceMap } from "../../../render/ProvinceMap";
+import type { HexWorld } from "../../../render/hexmap";
+import { tilesApi, type Building } from "../index";
 
 export interface Placed {
   x: number;
   y: number;
-  size: number; // in map units
   key?: string; // sprawl sprite
-  center?: boolean; // the city itself
+  center?: boolean; // the city's downtown
   item?: Building;
-}
-interface Layout { sig: string; items: Placed[]; home: XY }
-
-const radius = new Map<number, number>();
-const layouts = new Map<number, Layout>();
-const centers = new Map<number, XY>();
-
-export function centerOf(c: County): XY {
-  let p = centers.get(c.index);
-  if (!p) { p = project([c.lon, c.lat]); centers.set(c.index, p); }
-  return p;
+  county: number;
 }
 
-// a rough "how big is this county": the average distance from the middle to the edge
-function countyRadius(c: County): number {
-  let r = radius.get(c.index);
-  if (r !== undefined) return r;
-  const [x, y] = centerOf(c);
-  let sum = 0;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    let d = 0.03;
-    while (d < 5 && inside(c, x + Math.cos(a) * d, y + Math.sin(a) * d)) d += 0.03;
-    sum += d;
-  }
-  r = sum / 12;
-  radius.set(c.index, r);
-  return r;
+// a hex's corners, pointy-top, around its middle
+export function hexCorners([x, y]: XY, r: number): XY[] {
+  const out: XY[] = [];
+  for (let i = 0; i < 6; i++) { const a = ((60 * i - 30) * Math.PI) / 180; out.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
+  return out;
 }
 
-function neighborsOf(all: County[], c: County, span: number) {
-  return all.filter((q) => Math.abs(q.lon - c.lon) < span && Math.abs(q.lat - c.lat) < span);
+// the downtown spot of the city whose home province this is, or null for open land
+export function downtownOf(game: GameState, home: number, cityAt: XY | null): XY | null {
+  const level = tilesApi.city(game, home).level;
+  if (!level) return null;
+  const under = tilesApi.cityHexes(game, home);
+  const own = under.find((s) => s.county === home);
+  if (own) return tilesApi.hexes(game, home)[own.hex];
+  if (cityAt) return cityAt;
+  return under[0] ? tilesApi.hexes(game, under[0].county)[under[0].hex] : null;
 }
 
-// lay out one county. cached until its city level or building count changes
-export function layoutFor(all: County[], c: County, level: number, items: Building[], cityAt: XY | null, water: (id: string) => boolean): Layout {
-  const sig = `${level}:${items.map((b) => b.id).join(",")}`;
-  const cached = layouts.get(c.index);
-  if (cached && cached.sig === sig) {
-    // same spots, fresh building state (weeks left)
-    let n = 0;
-    for (const it of cached.items) if (it.item) it.item = items[n++];
-    return cached;
-  }
-  const rad = countyRadius(c);
-  const home = cityAt && inside(c, cityAt[0], cityAt[1]) ? cityAt : centerOf(c);
-  const [hx, hy] = home;
-  const bW = Math.max(0.12, Math.min(0.55, rad * 0.45));
-  const cW = [0, 0.5, 0.6, 0.72, 0.85, 1.0][level] ?? 0;
-  const sprawl = level ? cW * (1.1 + level * 0.22) : 0;
-  const gap = bW * 2.3;
-  const near = neighborsOf(all, c, 2.5);
-  const onLand = (x: number, y: number) => near.some((q) => inside(q, x, y));
+// everything on one city's (or one open province's) hexes
+export function layoutFor(game: GameState, home: number, cityAt: XY | null, fallback: XY): { home: XY; items: Placed[] } {
   const out: Placed[] = [];
-  if (level) {
-    out.push({ center: true, x: hx, y: hy, size: cW });
-    // the city spreads out: town blocks close in, houses further out, only on land
-    const rnd = RND(Math.round(hx * 100) + level), nb = [0, 0, 2, 4, 6, 7][level], nh = [0, 3, 4, 6, 8, 10][level];
-    const ring = (n: number, r: number, key: (i: number) => string, size: number) => {
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + rnd() * 0.5, rr = r * (0.9 + rnd() * 0.25);
-        const x = hx + Math.cos(a) * rr, y = hy + Math.sin(a) * rr * 0.7;
-        if (onLand(x, y)) out.push({ key: key(i), x, y, size });
-      }
-    };
-    ring(nb, cW * 1.05, (i) => `blocks${level}${i % 3}`, cW * 0.62);
-    ring(nh, cW * (nb ? 1.75 : 1.15), (i) => `houses${(i + level) % 4}`, cW * 0.55);
-  }
-  // spots on a hex grid inside the county, nearest to the middle first
-  const spots: Array<{ x: number; y: number; d: number }> = [];
-  for (let q = -14; q <= 14; q++) for (let r = -14; r <= 14; r++) {
-    const x = hx + gap * (q + r / 2), y = hy + gap * 0.62 * r, d = Math.hypot(x - hx, (y - hy) * 1.4);
-    if (d > Math.max(rad * 2.5, sprawl + gap * 3)) continue;
-    if (level && d < sprawl + bW * 0.4) continue; // districts sit just outside the built-up area
-    if (!inside(c, x, y)) continue;
-    const roomy = inside(c, x - bW * 0.8, y) && inside(c, x + bW * 0.8, y) && inside(c, x, y + bW * 0.45);
-    spots.push({ x, y, d: d + (roomy ? 0 : 50) });
-  }
-  spots.sort((p, q) => p.d - q.d);
-  const taken = new Set<(typeof spots)[number]>();
-  const shore = spots.filter((p) => !onLand(p.x + gap * 0.9, p.y) || !onLand(p.x - gap * 0.9, p.y) || !onLand(p.x, p.y + gap * 0.6) || !onLand(p.x, p.y - gap * 0.6));
-  let si = 0;
-  items.forEach((item, i) => {
-    let spot: { x: number; y: number } | undefined;
-    if (water(item.kind) && level) {
-      // a harbor goes on the city's own waterfront first
-      for (let r = sprawl * 0.8; r < sprawl + bW * 3 && !spot; r += bW * 0.4) for (let a = 0; a < 6.28 && !spot; a += 0.26) {
-        const x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r * 0.7;
-        if (onLand(x, y) && !onLand(x + Math.cos(a) * bW * 1.4, y + Math.sin(a) * bW)) spot = { x, y };
-      }
-    }
-    if (!spot && water(item.kind)) { const s = shore.find((p) => !taken.has(p)); if (s) { taken.add(s); spot = s; } }
-    if (!spot) {
-      while (spots[si] && taken.has(spots[si])) si++;
-      if (spots[si]) { taken.add(spots[si]); spot = spots[si]; }
-    }
-    if (spot) { out.push({ item, x: spot.x, y: spot.y, size: bW * 1.2 }); return; }
-    // out of room: just outside the city, a bit smaller
-    const a = i * 2.4;
-    out.push({ item, x: hx + Math.cos(a) * (sprawl + bW), y: hy + Math.sin(a) * (sprawl + bW) * 0.7, size: bW * 0.9 });
+  const level = tilesApi.city(game, home).level;
+  const down = downtownOf(game, home, cityAt);
+  if (down) out.push({ center: true, x: down[0], y: down[1], county: home });
+  // the rest of the city's hexes: blocks near the middle, houses further out
+  tilesApi.cityHexes(game, home).forEach((s, i) => {
+    const [x, y] = tilesApi.hexes(game, s.county)[s.hex];
+    if (down && x === down[0] && y === down[1]) return;
+    const key = i < 4 && level > 1 ? `blocks${level}${i % 3}` : `houses${(i + level) % 4}`;
+    out.push({ key, x, y, county: s.county });
   });
-  const lay = { sig, items: out, home };
-  layouts.set(c.index, lay);
-  return lay;
+  const at = down ?? fallback;
+  for (const county of tilesApi.cityCounties(game, home)) {
+    const tile = tilesApi.getTile(game, county);
+    if (!tile) continue;
+    const spots = tilesApi.hexes(game, county);
+    tile.items.forEach((item, i) => {
+      const spot = item.hex !== undefined ? spots[item.hex] : undefined;
+      if (spot) { out.push({ item, x: spot[0], y: spot[1], county }); return; }
+      // no hex for it (a base in a full province): just outside town
+      const a = i * 2.4, r = tilesApi.hexSize(game) * 2.2;
+      out.push({ item, x: at[0] + Math.cos(a) * r, y: at[1] + Math.sin(a) * r * 0.7, county });
+    });
+  }
+  return { home: at, items: out };
+}
+
+// the spot a lon/lat stands on, in map units
+export const spotOf = (lon: number, lat: number): XY => project([lon, lat]);
+
+// the hex under a map point in a province, if any
+export function hexAt(game: GameState, county: number, [x, y]: XY): number | null {
+  const r = tilesApi.hexSize(game);
+  let best: number | null = null, bestD = r * 0.95;
+  tilesApi.hexes(game, county).forEach(([hx, hy], i) => { const d = Math.hypot(hx - x, hy - y); if (d < bestD) { bestD = d; best = i; } });
+  return best;
 }
 
 // does a straight road between two points stay on land? checked once per pair and remembered
 const landLine = new Map<string, boolean>();
-export function overLand(all: County[], a: XY, b: XY): boolean {
+export function overLand(map: ProvinceMap, a: XY, b: XY): boolean {
+  if (!map.hex) return true;
   const key = `${a.join()}:${b.join()}`;
   const known = landLine.get(key);
   if (known !== undefined) return known;
   let ok = true;
-  for (let i = 1; i < 20 && ok; i++) {
-    const x = a[0] + (b[0] - a[0]) * (i / 20), y = a[1] + (b[1] - a[1]) * (i / 20), [lon, lat] = unproject([x, y]);
-    ok = all.some((q) => Math.abs(q.lon - lon) < 1.2 && Math.abs(q.lat - lat) < 1.2 && inside(q, x, y));
-  }
+  for (let i = 1; i < 20 && ok; i++) ok = map.landAt(a[0] + (b[0] - a[0]) * (i / 20), a[1] + (b[1] - a[1]) * (i / 20));
   landLine.set(key, ok);
   return ok;
 }
+
+// how big the art is on screen, at every zoom: a building's ground fits inside its hex at the City
+// Level (drawTile's size; the ground of a tile is about 2.3 times this wide)
+export const TILE_PX = 54;
+
+// a city abroad: its downtown on the hex it stands on, then the six hexes around that, then the twelve
+// around those (on the world grid). its blocks and houses take the first few, the embassy the next,
+// and (with a spy network) its army base and airfield the two after that
+export function foreignSlots(world: HexWorld, at: XY): XY[] {
+  const i = world.hexAt(at[0], at[1]);
+  if (i < 0) return [];
+  // in the same world copy as the city
+  const near = (j: number): XY => { const [x, y] = world.center(j); return [x + Math.round((at[0] - x) / WORLD_W) * WORLD_W, y]; };
+  const ring: number[] = [];
+  for (let k = 0; k < 6; k++) ring.push(world.neighbor(i, k));
+  for (let k = 0; k < 6; k++) { const a = world.neighbor(i, k); ring.push(world.neighbor(a, k), world.neighbor(a, (k + 1) % 6)); }
+  return ring.filter((j) => j >= 0).map(near);
+}
+export const foreignLevel = (pop: number) => (pop >= 5 ? 5 : pop >= 1.5 ? 4 : pop >= 0.6 ? 3 : pop >= 0.25 ? 2 : 1);
+// which of a foreign city's slots its embassy takes: right after its blocks and houses
+export const foreignEmbassySlot = (pop: number) => tilesApi.footprintFor(foreignLevel(pop)) - 1;

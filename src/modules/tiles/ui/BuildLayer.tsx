@@ -1,6 +1,6 @@
-// building on the map: cities and buildings stand right on their counties, and build mode (the Build
-// button or B) lets you pick a county and add to it from the tray along the bottom. every order is a
-// real tiles order: the treasury pays, the clock builds.
+// building on the map: cities and buildings stand on their hexes as the art pack's sprites (the hex
+// painter draws them), and build mode (the Build button or B) lets you pick a county and a hex and add
+// to it from the drawer. every order is a real tiles order: the treasury pays, the clock builds.
 
 import { useEffect, useState } from "react";
 import { create } from "zustand";
@@ -8,20 +8,25 @@ import { citiesApi } from "../../cities";
 import { intelApi } from "../../intel";
 import { tilesApi, type BuildKind } from "../index";
 import { project, type XY } from "../../../render/geo";
-import type { County, MapLayer, ProvinceMap } from "../../../render/ProvinceMap";
+import { ZOOM_LEVELS, zoomLevelName, type County, type MapLayer, type ProvinceMap } from "../../../render/ProvinceMap";
 import { mapHandle } from "../../../ui/shell/MapStage";
 import { buildHook } from "../../../ui/shell/FieldCard";
 import { useGameStore } from "../../../ui/store";
-import type { Order } from "../../../core";
+import type { GameState } from "../../../core";
 import { Icon } from "../../../ui/kit";
-import { drawTile, thumb } from "./art";
-import { layoutFor, overLand } from "./layout";
+import { drawTile } from "./art";
+import { BuildDrawer } from "./BuildDrawer";
+import { downtownOf, foreignEmbassySlot, foreignLevel, foreignSlots, hexAt, hexCorners, layoutFor, overLand } from "./layout";
+import type { HexSprites, HexWorld } from "../../../render/hexmap";
 
-const CITY_K = 9; // cities and buildings show from this zoom
-const BUILD_K = 55; // build mode flies in this close
+const CITY_K = 9; // cities show from this zoom (the County Level)
+const LEVEL_K = ZOOM_LEVELS.city; // the City Level: the hexes, and every building on its own hex
+// further out, at the County Level, only each city's downtown shows, small
+const MARKER_PX = [0, 20, 24, 28, 34, 40];
 
-interface BuildUi { on: boolean; sel: number | null; hover: number | null; set: (p: Partial<BuildUi>) => void }
-export const useBuildUi = create<BuildUi>((set) => ({ on: false, sel: null, hover: null, set: (p) => set(p) }));
+// sel: the picked province; hex: the picked hex in it (City Level); hoverHex: the hex under the mouse
+interface BuildUi { on: boolean; sel: number | null; hex: number | null; hover: number | null; hoverHex: number | null; set: (p: Partial<BuildUi>) => void }
+export const useBuildUi = create<BuildUi>((set) => ({ on: false, sel: null, hex: null, hover: null, hoverHex: null, set: (p) => set(p) }));
 
 // the big rail lines, drawn as soft roads between cities (skipped where the line would cross water)
 const ROADS: Array<[string, string]> = [
@@ -42,12 +47,127 @@ function game() {
   return useGameStore.getState().game;
 }
 
+// the hexes, only in build mode at the City Level (they're invisible otherwise): open ones outlined,
+// the city's tinted, the one under the mouse white, the picked one gold
+function drawHexes(map: ProvinceMap, ctx: CanvasRenderingContext2D, k: number, g: GameState) {
+  const ui = useBuildUi.getState(), r = tilesApi.hexSize(g);
+  const [x0, y0] = map.toWorld(-80, -80), [x1, y1] = map.toWorld(map.vw + 80, map.canvas.clientHeight + 80);
+  const tiles = tilesApi.getTiles(g);
+  const open = new Path2D(), taken = new Path2D(), city = new Path2D();
+  const add = (p: Path2D, at: XY) => { const cs = hexCorners(at, r * 0.94); p.moveTo(cs[0][0], cs[0][1]); for (const c of cs.slice(1)) p.lineTo(c[0], c[1]); p.closePath(); };
+  const cityHex = new Map<number, Set<number>>();
+  for (const key of Object.keys(tiles)) {
+    const home = Number(key);
+    if (tiles[key].annexedBy !== undefined) continue;
+    for (const s of tilesApi.cityHexes(g, home)) { const set = cityHex.get(s.county) ?? new Set<number>(); set.add(s.hex); cityHex.set(s.county, set); }
+  }
+  for (const c of map.counties) {
+    const spots = tilesApi.hexes(g, c.index);
+    if (!spots.length) continue;
+    const used = new Set((tiles[c.index]?.items ?? []).map((b) => b.hex));
+    const mine = cityHex.get(c.index);
+    spots.forEach((at, i) => {
+      if (at[0] < x0 || at[0] > x1 || at[1] < y0 || at[1] > y1) return;
+      add(mine?.has(i) ? city : used.has(i) ? taken : open, at);
+    });
+  }
+  ctx.save();
+  ctx.lineWidth = 1.1 / k;
+  ctx.fillStyle = "rgba(120,160,200,.12)"; ctx.fill(city);
+  ctx.fillStyle = "rgba(214,173,85,.10)"; ctx.fill(taken);
+  ctx.strokeStyle = "rgba(242,234,214,.32)"; ctx.stroke(open); ctx.stroke(taken); ctx.stroke(city);
+  const one = (county: number | null, hex: number | null, fill: string, line: string, w: number) => {
+    if (county === null || hex === null) return;
+    const at = tilesApi.hexes(g, county)[hex];
+    if (!at) return;
+    const p = new Path2D(); add(p, at);
+    ctx.fillStyle = fill; ctx.fill(p); ctx.strokeStyle = line; ctx.lineWidth = w / k; ctx.stroke(p);
+  };
+  if (ui.hover !== ui.sel || ui.hoverHex !== ui.hex) one(ui.hover, ui.hoverHex, "rgba(255,255,255,.12)", "rgba(242,234,214,.9)", 1.6);
+  one(ui.sel, ui.hex, "rgba(214,173,85,.22)", "#d6ad55", 2.4);
+  ctx.restore();
+}
+
+// ---------- the art pack's sprites (public/art/hex), one per hex ----------
+// our building kinds as the pack names them, with the sizes it has (2 and 3)
+const SPRITE: Partial<Record<BuildKind, [string, number[]]>> = {
+  suburb: ["suburb", [2, 3]], industry: ["industrial", [2, 3]], power: ["power_plant", [2, 3]], rail: ["rail_yard", [2, 3]],
+  airport: ["jet_airport", [2]], university: ["university", [3]], hospital: ["hospital", [3]], police: ["police_hq", [2]],
+  stadium: ["stadium", [2, 3]], park: ["park", [3]], military: ["army_base", [2, 3]], airfield: ["airfield", [2, 3]],
+  bunker: ["bunker_line", [2]], farm: ["farmland", [2, 3]], mine: ["quarry", [2, 3]], steel_mill: ["steel_mill", [2, 3]],
+  research_lab: ["research_lab", [2, 3]], nuclear_center: ["nuclear_center", [2, 3]], proving_ground: ["proving_ground", [2, 3]],
+};
+// the ones that stand on the shore, facing the sea (def_c_<id>_<size>_<direction>)
+const COAST: Partial<Record<BuildKind, string>> = { port: "harbor", shipyard: "shipyard", coastal_battery: "coastal_battery" };
+// the lot under a building (grass needs none: the hex is the grass)
+const GROUND: Record<string, string> = { suburb: "grass", industrial: "yard", power_plant: "yard", rail_yard: "yard", jet_airport: "grass", university: "grass", hospital: "paved", police_hq: "paved", stadium: "paved", park: "grass", army_base: "dirt", airfield: "grass", bunker_line: "dirt", farmland: "field", quarry: "dirt", steel_mill: "yard", research_lab: "grass", nuclear_center: "paved", proving_ground: "dirt" };
+const pick = (i: number, n: number) => ((Math.imul(i ^ 0x9e3779b9, 0x85ebca6b) >>> 0) % n);
+// what stands on a hex, as sprite names, bottom first
+function spritesFor(world: HexWorld, i: number, kind: BuildKind, big: boolean, building: boolean): string[] {
+  if (building) return ["ground_dirt"];
+  const coast = COAST[kind];
+  if (coast) { const dir = Math.max(0, world.seaDir(i)); return [`def_c_${coast}_${big ? 3 : 2}_${dir}`]; }
+  const def = SPRITE[kind];
+  if (!def) return [];
+  const [id, sizes] = def, size = sizes.includes(big ? 3 : 2) ? (big ? 3 : 2) : sizes[0];
+  const ground = GROUND[id];
+  return [...(ground && ground !== "grass" ? [`ground_${ground}`] : []), `${id}_${size}`];
+}
+const block = (i: number, level: number) => `def_t_${level >= 2 ? "city" : "town"}_${"abc"[pick(i, 3)]}`;
+
+// the sprites of every city and building on screen, by hex. cities abroad too (with a spy network we
+// also see their bases)
+function placeSprites(map: ProvinceMap, g: GameState): HexSprites {
+  const out: HexSprites = new Map(), world = map.hex;
+  if (!world) return out;
+  const tiles = tilesApi.getTiles(g);
+  const cityXY = new Map<string, XY>();
+  for (const c of citiesApi.getCities(g)) cityXY.set(c.id, project([c.lon, c.lat]));
+  for (const [key, tile] of Object.entries(tiles)) {
+    if (tile.annexedBy !== undefined) continue;
+    const home = Number(key), c = map.counties[home];
+    if (!c) continue;
+    const city = tilesApi.city(g, home), at = tile.cityId ? cityXY.get(tile.cityId) ?? null : null;
+    const lay = layoutFor(g, home, at, project([c.lon, c.lat]));
+    for (const it of lay.items) {
+      const i = world.hexAt(it.x, it.y);
+      if (i < 0 || !world.isLand(i)) continue;
+      if (it.center || it.key) { out.set(i, [block(i, it.center ? city.level : Math.max(1, city.level - 1))]); continue; }
+      const item = it.item;
+      if (!item || item.kind === "embassy_row") continue;
+      out.set(i, spritesFor(world, i, item.kind, city.level >= 3 || !!item.baseId, !!(item.weeks || item.razing)));
+    }
+    if (city.building) { const i = world.hexAt(lay.home[0], lay.home[1]); if (i >= 0) out.set(i, ["ground_dirt"]); }
+  }
+  for (const c of map.worldCities) {
+    if (c.owner === "USA") continue;
+    const level = foreignLevel(c.pop), slots = foreignSlots(world, project([c.lon, c.lat]));
+    const center = world.hexAt(...project([c.lon, c.lat]));
+    if (center < 0 || !world.isLand(center)) continue;
+    out.set(center, [block(center, level)]);
+    const blocks = tilesApi.footprintFor(level) - 1;
+    for (let n = 0; n < blocks; n++) { const i = world.hexAt(...slots[n]); if (i >= 0 && world.isLand(i)) out.set(i, [block(i, level - 1)]); }
+    const net = intelApi.getNetwork(g, c.owner);
+    if (net && !net.building && (c.capital || c.pop >= 1)) {
+      const first = foreignEmbassySlot(c.pop) + 1;
+      ([[0, "military"], [1, "airfield"]] as const).forEach(([n, kind]) => { const i = world.hexAt(...slots[first + n]); if (i >= 0 && world.isLand(i)) out.set(i, spritesFor(world, i, kind, false, false)); });
+    }
+  }
+  return out;
+}
+
 const layer: MapLayer = {
+  beforeDraw(map, k) {
+    const g = game();
+    if (!g || !tilesApi.isActive(g) || !map.hex || map.hex.hw * k < 30) { if (map.hexSprites.size) map.hexSprites = new Map(); return; }
+    map.hexSprites = placeSprites(map, g);
+  },
   drawWorld(map, ctx, k) {
     const g = game();
     if (!g || !tilesApi.isActive(g)) return;
     const ui = useBuildUi.getState();
     const tiles = tilesApi.getTiles(g);
+    const close = k >= LEVEL_K;
     // build mode: gold outlines on counties with something built, white on the hovered one, gold fill on the picked one
     if (ui.on) {
       ctx.save();
@@ -55,102 +175,119 @@ const layer: MapLayer = {
       ctx.lineWidth = 1.2 / k;
       for (const key of Object.keys(tiles)) { const o = map.outlineOf(Number(key)); if (o) ctx.stroke(o); }
       const hover = ui.hover !== null ? map.counties[ui.hover] : null;
-      if (hover && ui.hover !== ui.sel) { ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fill(hover.path); ctx.strokeStyle = "rgba(242,234,214,.85)"; ctx.lineWidth = 1.6 / k; ctx.stroke(map.outlineOf(hover.index) ?? hover.path); }
+      if (hover && ui.hover !== ui.sel) { ctx.fillStyle = close ? "rgba(255,255,255,.03)" : "rgba(255,255,255,.08)"; ctx.fill(hover.path); ctx.strokeStyle = "rgba(242,234,214,.85)"; ctx.lineWidth = 1.6 / k; ctx.stroke(map.outlineOf(hover.index) ?? hover.path); }
       const sel = ui.sel !== null ? map.counties[ui.sel] : null;
-      if (sel) { ctx.fillStyle = "rgba(214,173,85,.16)"; ctx.fill(sel.path); ctx.strokeStyle = "#d6ad55"; ctx.lineWidth = 2.6 / k; ctx.stroke(map.outlineOf(sel.index) ?? sel.path); }
+      if (sel) {
+        // the whole city is picked with it: its home and every province it took in
+        for (const c of tilesApi.cityCounties(g, tilesApi.homeOf(g, sel.index))) {
+          const q = map.counties[c];
+          if (!q) continue;
+          ctx.fillStyle = close ? "rgba(214,173,85,.06)" : c === sel.index ? "rgba(214,173,85,.16)" : "rgba(214,173,85,.08)";
+          ctx.fill(q.path);
+          ctx.strokeStyle = "#d6ad55"; ctx.lineWidth = (c === sel.index ? 2.6 : 1.4) / k; ctx.stroke(map.outlineOf(q.index) ?? q.path);
+        }
+      }
       ctx.restore();
+      if (close) drawHexes(map, ctx, k, g);
     }
     if (k < CITY_K) return;
-    // the art goes on in screen pixels so it stays sharp
+    // labels and markers go on in screen pixels so they stay sharp
     const m = ctx.getTransform(), dpr = m.a / k;
     const toS = (p: XY): XY => [(m.a * p[0] + m.e) / dpr, (m.d * p[1] + m.f) / dpr];
     const vw = map.vw, vh = ctx.canvas.height / dpr;
+    const onScreen = ([x, y]: XY, pad: number) => x > -pad && y > -pad * 1.4 && x < vw + pad && y < vh + pad;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.lineCap = "round";
-    const road = (a: XY, b: XY, w: number, col: string) => {
-      const [x0, y0] = toS(a), [x1, y1] = toS(b);
-      if (Math.max(x0, x1) < -50 || Math.min(x0, x1) > vw + 50 || Math.max(y0, y1) < -50 || Math.min(y0, y1) > vh + 50) return;
-      const mx = (x0 + x1) / 2 + (y1 - y0) * 0.06, my = (y0 + y1) / 2 - (x1 - x0) * 0.06;
-      ctx.strokeStyle = col; ctx.lineWidth = w;
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
-    };
     const cityXY = new Map<string, XY>();
     for (const c of citiesApi.getCities(g)) cityXY.set(c.id, project([c.lon, c.lat]));
-    for (const [a, b] of ROADS) {
-      const pa = cityXY.get(a), pb = cityXY.get(b);
-      if (!pa || !pb || !overLand(map.counties, pa, pb)) continue;
-      road(pa, pb, Math.min(4.5, 1 + k * 0.03), "rgba(52,44,34,.42)");
-      road(pa, pb, Math.min(2.2, 0.5 + k * 0.012), "rgba(196,182,150,.5)");
+    if (!close) {
+      // the County Level: the rail lines between the big cities, and each city small on its real spot
+      const road = (a: XY, b: XY, w: number, col: string) => {
+        const [x0, y0] = toS(a), [x1, y1] = toS(b);
+        if (Math.max(x0, x1) < -50 || Math.min(x0, x1) > vw + 50 || Math.max(y0, y1) < -50 || Math.min(y0, y1) > vh + 50) return;
+        const mx = (x0 + x1) / 2 + (y1 - y0) * 0.06, my = (y0 + y1) / 2 - (x1 - x0) * 0.06;
+        ctx.strokeStyle = col; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+      };
+      for (const [a, b] of ROADS) {
+        const pa = cityXY.get(a), pb = cityXY.get(b);
+        if (!pa || !pb || !overLand(map, pa, pb)) continue;
+        road(pa, pb, Math.min(4.5, 1 + k * 0.03), "rgba(52,44,34,.42)");
+        road(pa, pb, Math.min(2.2, 0.5 + k * 0.012), "rgba(196,182,150,.5)");
+      }
+      const list: Array<{ x: number; y: number; px: number; key: string }> = [];
+      for (const [key, tile] of Object.entries(tiles)) {
+        if (tile.annexedBy !== undefined) continue;
+        const home = Number(key), c = map.counties[home];
+        if (!c) continue;
+        const city = tilesApi.city(g, home), at = tile.cityId ? cityXY.get(tile.cityId) ?? null : null;
+        const spot = toS(at ?? downtownOf(g, home, null) ?? project([c.lon, c.lat]));
+        if (city.building) list.push({ x: spot[0], y: spot[1], px: MARKER_PX[1], key: "construction" });
+        else if (city.level && onScreen(spot, 60)) list.push({ x: spot[0], y: spot[1], px: MARKER_PX[city.level], key: `level${city.level}` });
+      }
+      for (const c of map.worldCities) {
+        if (c.owner === "USA") continue;
+        const [x, y] = toS(project([c.lon, c.lat]));
+        if (onScreen([x, y], 60)) list.push({ x, y, px: MARKER_PX[foreignLevel(c.pop)], key: `level${foreignLevel(c.pop)}` });
+      }
+      list.sort((p, q) => p.y - q.y);
+      for (const it of list) drawTile(ctx, it.key, it.x, it.y, it.px);
+      ctx.restore();
+      return;
     }
-    const water = (kind: string) => !!tilesApi.builds[kind as BuildKind]?.water;
-    const list: Array<{ x: number; y: number; px: number; key: string; weeks: number }> = [];
+    // the City Level: the hex painter drew the sprites; here go the sites going up and the chips
+    const hexPx = (map.hex?.hw ?? 0.67) * k;
     for (const [key, tile] of Object.entries(tiles)) {
-      const c = map.counties[Number(key)];
+      if (tile.annexedBy !== undefined) continue;
+      const home = Number(key), c = map.counties[home];
       if (!c) continue;
-      const city = tilesApi.city(g, c.index);
-      const at = tile.cityId ? cityXY.get(tile.cityId) ?? null : null;
-      const lay = layoutFor(map.counties, c, city.level, tile.items, at, water);
-      for (const it of lay.items) if (it.item) road(lay.home, [it.x, it.y], Math.min(2.4, 0.5 + k * 0.015), "rgba(70,60,46,.32)");
-      if (city.building) list.push({ ...pos(toS(lay.home)), px: Math.min(52, 0.5 * k), key: "construction", weeks: tile.town?.weeks ?? 0 });
+      const city = tilesApi.city(g, home), at = tile.cityId ? cityXY.get(tile.cityId) ?? null : null;
+      const lay = layoutFor(g, home, at, project([c.lon, c.lat]));
+      const marks: Array<{ x: number; y: number; weeks: number; chip: string; bad: boolean; site: boolean }> = [];
+      if (city.building) { const [x, y] = toS(lay.home); marks.push({ x, y, weeks: tile.town?.weeks ?? 0, chip: "", bad: false, site: true }); }
       for (const it of lay.items) {
-        const [x, y] = toS([it.x, it.y]);
-        if (x < -150 || y < -200 || x > vw + 150 || y > vh + 150) continue;
-        const px = Math.min(it.center ? 110 : it.key ? 62 : 52, it.size * k);
-        if (px < 6) continue;
         const item = it.item;
-        const sprite = it.key ?? (it.center ? `level${city.level}` : item && (item.weeks || item.razing) ? "construction" : item!.kind);
-        list.push({ x, y, px, key: sprite, weeks: item ? item.weeks || item.razing || 0 : 0 });
+        if (!item || item.kind === "embassy_row") continue;
+        const [x, y] = toS([it.x, it.y]);
+        if (!onScreen([x, y], 120)) continue;
+        // in build mode, what its neighbors add (green) or take away (red)
+        const plus = ui.on && !item.seed ? tilesApi.bonus(g, it.county, item.hex, item.kind, item.id) : null;
+        marks.push({ x, y, weeks: item.weeks || item.razing || 0, chip: plus?.notes.length ? plus.notes.map((n) => n.text).join(", ") : "", bad: !!plus && plus.jobs + plus.housing + plus.fun < 0, site: !!(item.weeks || item.razing) });
       }
-    }
-    // cities abroad: the town itself and its houses for everyone; with a spy network in that country
-    // we also see what matters, its army base and airfield
-    for (const c of map.worldCities) {
-      if (c.owner === "USA") continue;
-      const at = project([c.lon, c.lat]);
-      const [x, y] = toS(at);
-      if (x < -200 || y < -200 || x > vw + 200 || y > vh + 200) continue;
-      const level = c.pop >= 5 ? 5 : c.pop >= 1.5 ? 4 : c.pop >= 0.6 ? 3 : c.pop >= 0.25 ? 2 : 1;
-      const cw = [0, 0.5, 0.6, 0.72, 0.85, 1.0][level];
-      list.push({ x, y, px: Math.min(110, cw * k), key: `level${level}`, weeks: 0 });
-      const seed = Math.abs(Math.round(c.lon * 97 + c.lat * 31));
-      for (let i = 0; i < 2 + level; i++) {
-        const a = (i / (2 + level)) * Math.PI * 2 + (seed % 7) * 0.3, r = cw * (1.4 + (i % 2) * 0.4);
-        const [hx, hy] = toS([at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r * 0.7]);
-        list.push({ x: hx, y: hy, px: Math.min(62, cw * 0.55 * k), key: `houses${(seed + i) % 4}`, weeks: 0 });
-      }
-      const net = intelApi.getNetwork(g, c.owner);
-      if (net && !net.building && (c.capital || c.pop >= 1)) {
-        const spot = (n: number): XY => [at[0] + Math.cos(seed + n * 2.1) * cw * 2.4, at[1] + Math.sin(seed + n * 2.1) * cw * 1.7];
-        for (const [n, kind] of [[0, "military"], [1, "airfield"]] as const) {
-          const [bx, by] = toS(spot(n));
-          list.push({ x: bx, y: by, px: Math.min(52, 0.5 * k), key: kind, weeks: 0 });
+      for (const it of marks) {
+        // a site going up: scaffolding on its dirt lot
+        if (it.site) drawTile(ctx, "construction", it.x, it.y, hexPx / 2.3);
+        const below = it.y + hexPx * 0.32;
+        if (it.weeks) {
+          ctx.font = '700 11px "Barlow Condensed", sans-serif';
+          ctx.textAlign = "center";
+          const label = `${it.weeks} WK`, w = ctx.measureText(label).width + 8;
+          ctx.fillStyle = "rgba(14,18,23,.9)";
+          ctx.fillRect(it.x - w / 2, below, w, 15);
+          ctx.fillStyle = "#d6ad55";
+          ctx.fillText(label, it.x, below + 11);
+        }
+        if (it.chip) {
+          ctx.font = '600 10px Inter, sans-serif';
+          ctx.textAlign = "center";
+          const w = ctx.measureText(it.chip).width + 8, cy = below + (it.weeks ? 17 : 0);
+          ctx.fillStyle = it.bad ? "rgba(90,24,18,.92)" : "rgba(22,52,28,.92)";
+          ctx.fillRect(it.x - w / 2, cy, w, 14);
+          ctx.fillStyle = it.bad ? "#f0a090" : "#a8e0a0";
+          ctx.fillText(it.chip, it.x, cy + 10.5);
         }
       }
     }
-    // back to front over the whole screen, so neighbors from other counties layer right too
-    list.sort((p, q) => p.y - q.y);
-    let moving = false;
-    for (const it of list) {
-      if (drawTile(ctx, it.key, it.x, it.y, it.px)) moving = true;
-      if (it.weeks && it.px > 16) {
-        ctx.font = '700 11px "Barlow Condensed", sans-serif';
-        ctx.textAlign = "center";
-        const label = `${it.weeks} WK`, w = ctx.measureText(label).width + 8;
-        ctx.fillStyle = "rgba(14,18,23,.9)";
-        ctx.fillRect(it.x - w / 2, it.y + it.px * 0.5, w, 15);
-        ctx.fillStyle = "#d6ad55";
-        ctx.fillText(label, it.x, it.y + it.px * 0.5 + 11);
-      }
-    }
     ctx.restore();
-    if (moving) map.keepAnimating(120); // keep the smoke moving, a few times a second
   },
   hit(map, x, y) {
     if (!useBuildUi.getState().on) return false;
-    const c = countyAt(map, x, y);
-    if (!c) return false;
-    useBuildUi.getState().set({ sel: c.index });
+    const c = countyAt(map, x, y), g = game();
+    if (!c || !g) return false;
+    // at the City Level a click picks the hex too
+    const hex = map.cam.k >= LEVEL_K ? hexAt(g, c.index, map.toWorld(x, y)) : null;
+    useBuildUi.getState().set({ sel: c.index, hex });
     map.schedule();
     return true;
   },
@@ -158,17 +295,28 @@ const layer: MapLayer = {
     const ui = useBuildUi.getState(), g = game();
     if (!ui.on || !g) return null;
     const c = countyAt(map, x, y);
-    if ((c?.index ?? null) !== ui.hover) { ui.set({ hover: c?.index ?? null }); map.schedule(); }
+    const hex = c && map.cam.k >= LEVEL_K ? hexAt(g, c.index, map.toWorld(x, y)) : null;
+    if ((c?.index ?? null) !== ui.hover || hex !== ui.hoverHex) { ui.set({ hover: c?.index ?? null, hoverHex: hex }); map.schedule(); }
     if (!c) return null;
     const tile = tilesApi.getTile(g, c.index), city = tilesApi.city(g, c.index);
-    const what = city.level ? `${city.name}, ${tilesApi.levelNames[city.level]}` : city.building ? `${city.name}, a town going up` : tile?.items.map((b) => tilesApi.builds[b.kind].name).join(", ") || "Empty land";
-    return `<b>${esc(c.name)}, ${esc(c.state)}</b><span>${esc(what)}</span><span>${tile?.items.length ?? 0} of ${tilesApi.slots(g, c.index)} slots used${tilesApi.coastal(g, c.index) ? ", on the water" : ""}</span><em>Click to build here</em>`;
+    const home = tilesApi.homeOf(g, c.index);
+    const what = city.level ? `${city.name}, ${tilesApi.levelNames[city.level]}${home !== c.index ? " (annexed)" : ""}` : city.building ? `${city.name}, a town going up` : tile?.annexing ? "Being annexed" : tile?.items.map((b) => tilesApi.builds[b.kind].name).join(", ") || "Empty land";
+    const slots = tilesApi.slots(g, c.index);
+    const room = tilesApi.hexCount(g, c.index) ? `${tilesApi.used(g, c.index)} of ${slots} spots used` : "Too small for a building";
+    const onHex = hex === null ? "" : (() => {
+      const b = tile?.items.find((it) => it.hex === hex);
+      if (b) {
+        const plus = tilesApi.bonus(g, c.index, b.hex, b.kind, b.id).notes.map((n) => `<span class="${n.bad ? "bad" : "good"}">${esc(n.text)}: ${esc(n.why.toLowerCase())}</span>`).join("");
+        return `<span>This spot: ${esc(b.baseId ? tilesApi.baseName(g, b.baseId) || tilesApi.builds[b.kind].name : tilesApi.builds[b.kind].name)}</span>${plus}`;
+      }
+      if (tilesApi.cityHexes(g, home).some((s) => s.county === c.index && s.hex === hex)) return `<span>This spot: part of ${esc(city.name)}</span>`;
+      return "<span>This spot: open</span>";
+    })();
+    const hint = map.cam.k >= LEVEL_K ? "Click a spot to build on it" : "Click to build here. Zoom in to the City Level to pick a spot";
+    return `<b>${esc(c.name)}, ${esc(c.state)}</b><span>${esc(what)}</span><span>${room}${tilesApi.coastal(g, c.index) ? ", on the water" : ""}</span>${onHex}<em>${hint}</em>`;
   },
 };
 
-function pos([x, y]: XY) {
-  return { x, y };
-}
 
 // build mode lives in the cities overlay: turning one on turns on the other
 const CITIES = "cities";
@@ -177,12 +325,14 @@ let before = "political"; // the overlay to go back to when build mode ends
 // the overlay from the lens doesn't move the map)
 export function setBuild(on: boolean, county: number | null = null, fly = true) {
   const map = mapHandle.map, store = useGameStore.getState();
-  useBuildUi.getState().set({ on, hover: null, sel: on ? county : null });
+  useBuildUi.getState().set({ on, hover: null, hoverHex: null, hex: null, sel: on ? county : null });
   document.body.classList.toggle("building", on);
   store.showCard(null);
+  if (on && store.openPanel && store.openPanel !== "game") store.setOpenPanel(null);
   if (on && store.mapMode !== CITIES) { before = store.mapMode; store.setMapMode(CITIES); }
   if (!on && store.mapMode === CITIES) store.setMapMode(before === CITIES ? "political" : before);
-  if (map && on && fly && county === null && map.cam.k < 40) map.flyToWorld(map.toWorld(map.vw / 2, map.canvas.clientHeight / 2), BUILD_K);
+  // build mode flies in to the City Level, where every building has its spot
+  if (map && on && fly && county === null && map.cam.k < LEVEL_K / 2) map.flyToWorld(map.toWorld(map.vw / 2, map.canvas.clientHeight / 2), LEVEL_K);
   map?.schedule();
 }
 
@@ -193,14 +343,21 @@ function buildHere(lon: number, lat: number, picked?: number) {
   const city = citiesApi.getCities(g).find((c) => Math.abs(c.lon - lon) < 0.01 && Math.abs(c.lat - lat) < 0.01);
   const county = picked ?? (city ? tilesApi.countyOfCity(g, city.id) : -1);
   setBuild(true, county >= 0 ? county : null);
-  map.flyToWorld(project([lon, lat]), 70);
+  map.flyToWorld(project([lon, lat]), LEVEL_K);
 }
 
 export function BuildMode() {
   const ui = useBuildUi();
   const g = useGameStore((s) => s.game)!;
-  const order = useGameStore((s) => s.order);
+  const leftBusy = useGameStore((s) => !!s.card || (!!s.openPanel && s.openPanel !== "game"));
   const [, force] = useState(0);
+  // which zoom level the map is at, for the chip by the build button
+  const [level, setLevel] = useState("");
+  useEffect(() => {
+    const f = () => { const m = mapHandle.map; const name = m ? zoomLevelName(m.cam.k) : ""; setLevel((was) => (was === name ? was : name)); };
+    mapHandle.afterDraw.add(f);
+    return () => { mapHandle.afterDraw.delete(f); };
+  }, []);
   useEffect(() => {
     let added: ProvinceMap | null = null;
     const attach = () => { const m = mapHandle.map; if (m && added !== m) { m.layers.push(layer); added = m; } };
@@ -212,7 +369,8 @@ export function BuildMode() {
       const s = useBuildUi.getState();
       if (e.key === "b" || e.key === "B") { setBuild(!s.on); force((n) => n + 1); e.preventDefault(); }
       if (e.key === "Escape" && s.on) {
-        if (s.sel !== null) s.set({ sel: null });
+        if (s.hex !== null) s.set({ hex: null });
+        else if (s.sel !== null) s.set({ sel: null });
         else setBuild(false);
         mapHandle.map?.schedule();
         e.stopImmediatePropagation();
@@ -231,7 +389,7 @@ export function BuildMode() {
   useEffect(() => {
     const on = useBuildUi.getState().on;
     if (mapMode === CITIES && !on) setBuild(true, null, false);
-    if (mapMode !== CITIES && on) { useBuildUi.getState().set({ on: false, sel: null, hover: null }); document.body.classList.remove("building"); mapHandle.map?.schedule(); }
+    if (mapMode !== CITIES && on) { useBuildUi.getState().set({ on: false, sel: null, hex: null, hover: null, hoverHex: null }); document.body.classList.remove("building"); mapHandle.map?.schedule(); }
   }, [mapMode]);
   // redraw only when something on the tiles changed (a week passing, an order), not every sim day
   const tilesSig = tilesApi.isActive(g) ? JSON.stringify(tilesApi.getTiles(g)) : "";
@@ -246,82 +404,9 @@ export function BuildMode() {
         <b>Build</b>
         <small>B</small>
       </button>}
-      {ui.on && <Tray county={ui.sel} order={order} />}
+      {mapMode === CITIES && level && <span id="zoomlevel" className={level === "City Level" ? "on" : ""} title="Buildings stand on their own hexes at the City Level">{level}</span>}
+      {/* the build menu is the left drawer; it steps aside while a panel or a card has the left side */}
+      <BuildDrawer open={ui.on && !leftBusy} county={ui.sel} hex={ui.hex} done={() => { useBuildUi.getState().set({ sel: null, hex: null }); mapHandle.map?.schedule(); }} />
     </>
   );
 }
-
-function Tray({ county, order }: { county: number | null; order: (o: Order, text: string) => void }) {
-  const g = useGameStore((s) => s.game)!;
-  const [tab, setTab] = useState<string>("");
-  const map = mapHandle.map;
-  const c = county !== null ? map?.counties[county] : undefined;
-  if (!c) {
-    return (
-      <section id="tray" className="steel" aria-label="Build">
-        <div className="trayhead"><span className="tag">Build</span><b>Pick a province</b><small>Every province is a tile; gold outlines already have something built. Esc to stop.</small></div>
-      </section>
-    );
-  }
-  const tile = tilesApi.getTile(g, c.index), city = tilesApi.city(g, c.index), slots = tilesApi.slots(g, c.index);
-  const used = tilesApi.used(g, c.index);
-  const stateSlots = tilesApi.stateSlots(g, c.state);
-  const place = city.name ? `${city.name}` : `${c.name}`;
-  const money = (n: number) => `$${n}M`;
-  const items = tile?.items ?? [];
-  const tabs = [{ id: "built", name: `Built${items.length ? ` ${items.length}` : ""}`, note: "What stands here" }, ...tilesApi.categories];
-  const current = tabs.some((t) => t.id === tab) ? tab : items.length ? "built" : city.level ? "housing" : "military";
-  const options = tilesApi.kinds.filter((kind) => tilesApi.builds[kind].cat === current).map((kind) => ({ kind, def: tilesApi.builds[kind], why: tilesApi.whyNot(g, c.index, kind) }));
-  const needsTown = options.some((o) => o.why === "Needs a town first");
-  const canFound = tilesApi.canFound(g, c.index);
-  return (
-    <section id="tray" className="steel" aria-label="Build">
-      <div className="trayhead">
-        <span className="tag">{city.level ? tilesApi.levelNames[city.level] : city.building ? "New town" : "Province"}</span>
-        <b>{city.name ? `${city.name}, ` : ""}{c.name}</b>
-        <small>{c.state} · {used} of {slots} slots · state {stateSlots.used} of {stateSlots.total}{tilesApi.coastal(g, c.index) ? " · on the water" : ""}</small>
-        <button className="x" aria-label="Done" onClick={() => { useBuildUi.getState().set({ sel: null }); map?.schedule(); }}>×</button>
-      </div>
-      <div className="traytabs" role="tablist">
-        {tabs.map((t) => (
-          <button key={t.id} role="tab" aria-selected={t.id === current} title={t.note} onClick={() => setTab(t.id)}>{t.name}</button>
-        ))}
-      </div>
-      <div className="trayrow">
-        {current === "built" && !items.length && <p className="trayempty">Nothing here yet. {city.level ? "Pick a tab to build." : "Found a town to build homes, factories and services. Military bases, airfields, defenses and farms need no town."}</p>}
-        {current === "built" && items.map((b) => b.baseId ? (
-          // a real base: the war department opens and closes it, from the military panel
-          <button key={b.id} className="tb base" title="Opened and closed by the War Department (Military panel)" onClick={() => useGameStore.getState().setOpenPanel("military")}>
-            <img src={thumb(b.kind)} alt="" />
-            <b>{tilesApi.baseName(g, b.baseId) || tilesApi.builds[b.kind].name}</b>
-            <small>{tilesApi.builds[b.kind].name} · War Dept.</small>
-          </button>
-        ) : (
-          <button key={b.id} className={`tb built1 ${b.weeks || b.razing ? "wip" : ""}`} disabled={!!b.razing}
-            title={b.weeks ? "Stop building it" : `Tear it down: ${money(Math.round(tilesApi.builds[b.kind].cost * tilesApi.raze.share * 100) / 100)}, ${tilesApi.raze.weeks} weeks`}
-            onClick={() => order({ type: "tiles/raze", county: c.index, buildingId: b.id }, b.weeks ? `Stopped the ${tilesApi.builds[b.kind].name.toLowerCase()} in ${place}` : `Tearing down a ${tilesApi.builds[b.kind].name.toLowerCase()} in ${place}`)}>
-            <img src={thumb(b.kind)} alt="" />
-            <b>{tilesApi.builds[b.kind].name}</b>
-            <small>{b.razing ? `Down in ${b.razing} wk` : b.weeks ? `${b.weeks} weeks left` : "Tear down"}</small>
-          </button>
-        ))}
-        {current !== "built" && canFound && (needsTown || current === "housing") && (
-          <button className="tb found" onClick={() => order({ type: "tiles/found", county: c.index }, `New town going up in ${c.name}, ${c.state}`)}>
-            <img src={thumb("level1")} alt="" />
-            <b>Found a town</b>
-            <small>{money(tilesApi.foundTown.cost)} · {tilesApi.foundTown.weeks} weeks</small>
-          </button>
-        )}
-        {current !== "built" && options.map(({ kind, def, why }) => (
-          <button key={kind} className="tb" disabled={!!why} title={why || def.note}
-            onClick={() => order({ type: "tiles/build", county: c.index, kind }, `${def.name} going up in ${place}, ${money(def.cost)}, ${def.weeks} weeks`)}>
-            <img src={thumb(kind)} alt="" />
-            <b>{def.name}</b>
-            <small>{why || (def.scope === "nation" ? `${money(def.cost)} · ${def.weeks} wks · ${tilesApi.nationCount(g, kind)}/${def.limit ?? 1}` : `${money(def.cost)} · ${def.weeks} wks`)}</small>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-

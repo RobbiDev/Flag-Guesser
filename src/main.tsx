@@ -16,6 +16,8 @@ import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/barlow-condensed/800.css";
 import "./ui/styles.css";
 import "./ui/shell.css";
+import "./ui/topbar.css";
+import "./ui/build.css";
 import { App } from "./ui/App";
 import { useGameStore } from "./ui/store";
 

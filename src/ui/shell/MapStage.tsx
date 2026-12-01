@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 import { ProvinceMap, type MapHit, type MapPaint, type ProvinceFile, type RegionData, type StateShape } from "../../render/ProvinceMap";
 import { hash, shade } from "../../render/geo";
+import { HexWorld } from "../../render/hexmap";
 import { territoryApi } from "../../modules/territory";
 import { diplomacyApi } from "../../modules/diplomacy";
 import { citiesApi } from "../../modules/cities";
@@ -20,6 +21,14 @@ export const mapHandle: { map: ProvinceMap | null; afterDraw: Set<() => void> } 
 let dataPromise: Promise<[ProvinceFile, RegionData[], StateShape[]]> | null = null;
 // from this zoom the city art shows (the tiles layer's CITY_K)
 const CITY_VIEW_K = 9;
+
+// the world's hex grid (tools/map/bake-hexmap.mjs): the ground the map draws. loaded once, shared by
+// the main menu and the game
+let hexPromise: Promise<HexWorld> | null = null;
+export function loadHexWorld() {
+  hexPromise ??= HexWorld.load(import.meta.env.BASE_URL);
+  return hexPromise;
+}
 
 export function loadMapData() {
   if (!dataPromise) {
@@ -160,7 +169,7 @@ export function MapStage() {
       map.load(file, regions, states, (owner) => (game ? diplomacyApi.getCountryName(game, owner) : owner));
       repaint();
       // the provinces abroad are big; they come in after the map is up
-      fetch(`${import.meta.env.BASE_URL}maps/lakes.json`).then((r) => r.json()).then((f) => { if (!cancelled) map.loadLakes(f); }).catch(() => undefined);
+      loadHexWorld().then((w) => { if (!cancelled) map.loadHexes(w); }).catch((e) => console.error("hex map failed to load", e));
       // capitals and big cities abroad (our own cities come from the cities module)
       fetch(`${import.meta.env.BASE_URL}maps/world-cities.json`).then((r) => r.json()).then((f: { cities: ProvinceMap["worldCities"] }) => { if (!cancelled) { map.worldCities = f.cities.filter((c) => c.owner !== "USA" || c.capital); map.schedule(); } }).catch(() => undefined);
       fetch(`${import.meta.env.BASE_URL}maps/world-provinces.json`).then((r) => r.json()).then((f) => { if (!cancelled) map.loadForeign(f); }).catch(() => undefined);

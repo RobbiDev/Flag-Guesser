@@ -4,6 +4,7 @@
 import type { Scenario } from "../../core";
 import geo from "./geo.json";
 import theater from "./theater.json";
+import hexes from "./hexes.json";
 import { STATE_SEEDS } from "./states";
 import { courts1936, departments1936, executive1936 } from "./government";
 import { congress1936 } from "./congress";
@@ -39,6 +40,10 @@ export const scenario1936: Scenario = {
     cities: { cities: CITIES_1936 },
     // the province graph for the ground war (tools/map/bake-world.mjs)
     theater,
+    // the us provinces' hexes on the world grid (tools/map/bake-hexmap.mjs), and the provinces small cities
+    // start out holding: washington is too small for a whole hex, so it holds the virginia side to
+    // its west and prince george's to its east
+    tiles: { hexes, annex: { washington: ["Fauquier", "Prince George's"] } },
     territory: { states: STATE_SEEDS, neighbors: geo.stateNeighbors, centroids: geo.stateCentroids },
   },
 };
