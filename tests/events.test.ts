@@ -1,8 +1,7 @@
 // event text: no option shows a raw {placeholder}
 
 import { describe, expect, it } from "vitest";
-import { EVENTS } from "../src/modules/events/data/events";
-import { describeEffect, fillText } from "../src/modules/events";
+import { EVENTS, describeEffect, fillText } from "../src/modules/events";
 import { startGame } from "./helpers";
 
 const holes = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
