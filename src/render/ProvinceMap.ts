@@ -1,16 +1,15 @@
 // the province map. canvas 2d, no game logic: colors, icons and labels are handed in from outside.
 //
 // how it works:
-// 1. us counties (topology, shared arcs) and 1938 world regions are projected once into cached Path2Ds
-// 2. a map mode is a color per county and per country, plus optional icons
-// 3. hover and clicks test the real shapes under the cursor (bounding box, then point in path)
+// 1. the ground is the world's hex grid (src/render/hexmap.ts): every hex belongs to a province of the
+//    war graph, and the hex painter draws the land, the sea and the borders from it
+// 2. a map mode is a color per county and per country, plus optional icons; each hex takes its
+//    province's color
+// 3. hover and clicks look up the hex under the cursor
 // 4. the world is drawn in copies east to west so it wraps; up and down stop at the poles
-//
-// canvas 2d instead of pixi: ~3,300 static filled paths redraw faster as cached Path2Ds than as pixi
-// graphics, curved per-letter labels and paper grain are all plain canvas calls.
+// the county shapes (us-atlas) are still loaded for the state labels and a few land checks.
 
-import { Terrain, politicalAlpha } from "./terrain";
-import { BakedTiles } from "./bakedTiles";
+import { HexPainter, rgbOf, type HexSprites, type HexWorld } from "./hexmap";
 import { WORLD_LEFT, WORLD_W, clamp01, fbm, hash, project, unproject, type LonLat, type XY } from "./geo";
 import { buildCountryLabels, type CountryLabel } from "./labels";
 
@@ -127,6 +126,8 @@ export type MapHit =
 
 // extra drawing (the city editor) plugs in here
 export interface MapLayer {
+  // before the ground is painted: put sprites on hexes (map.hexSprites)
+  beforeDraw?(map: ProvinceMap, k: number): void;
   drawWorld?(map: ProvinceMap, ctx: CanvasRenderingContext2D, k: number): void;
   suppressLabels?(map: ProvinceMap): boolean;
   hit?(map: ProvinceMap, x: number, y: number, e?: { shift: boolean }): boolean; // true = the layer took the click
@@ -153,6 +154,10 @@ const sameList = (a: string[], b: string[]) => a.length === b.length && a.every(
 
 // counties show (their lines and their shading) only from this zoom in
 const COUNTY_K = 6;
+// the zoom levels. the County Level starts where province lines show; the City Level is where the
+// hexes get their terrain and buildings (a hex 34px across); the zoom stops at hexes of 200px
+export const ZOOM_LEVELS = { county: COUNTY_K, city: 51, max: 300 };
+export const zoomLevelName = (k: number) => (k >= ZOOM_LEVELS.city ? "City Level" : k >= ZOOM_LEVELS.county ? "County Level" : "National Level");
 const BLANK: MapPaint = { id: "blank", county: () => "#5e86ae", country: () => "#3c424b" };
 
 export class ProvinceMap {
@@ -163,37 +168,25 @@ export class ProvinceMap {
   countries: Country[] = [];
   private byPickId = new Map<number, Province>();
   foreign: Foreign[] = [];
-  // lakes painted over the land: the 1938 shapes and provinces abroad run straight across them
-  private lakes: { path: Path2D; box: Box }[] = [];
-  private flatFill: { color: string; path: Path2D }[] = [];
-  private flatColors: string[] = [];
+  // the hex grid and its painter, once loaded
+  hex: HexWorld | null = null;
+  private painter: HexPainter | null = null;
+  // what layers put on hexes instead of their terrain (cities, buildings), by hex
+  get hexSprites(): HexSprites { return this.painter?.sprites ?? new Map(); }
+  set hexSprites(m: HexSprites) { if (this.painter) this.painter.sprites = m; }
   // capitals and big cities abroad (world-cities.json), and the names of provinces abroad we hold
   worldCities: Array<{ name: string; lon: number; lat: number; pop: number; owner: string; capital: number }> = [];
   heldLabels: Array<{ name: string; lon: number; lat: number }> = [];
-  private waves: CanvasPattern | null = null;
-  private usShape: Path2D | null = null;
-  private shelfTiles: BakedTiles | null = null;
-  private glowTiles: BakedTiles | null = null;
-  private terrain: Terrain | null = null;
-  private overlay = document.createElement("canvas").getContext("2d")!;
   // mexico and canada as one shape each, built from their provinces so the border meets the counties
   private borderShape = new Map<string, Path2D>();
   // the 1938 shape of the us itself: the counties draw it, so its rough outline is never shown
   private homeRegion: Country | null = null;
-  private covered(c: Country) {
-    return c === this.homeRegion || this.borderShape.has(c.owner);
-  }
   private foreignOffset = 0;
   private boxes = new Map<number, Box>(); // world-space bounds per province, to skip what's off screen
   private view: Box = [0, 0, 0, 0];
   private arcs: LonLat[][] = [];
   private countyArcs: number[][] = []; // arc indexes per county
-  private outlines = new Map<number, Path2D>();
   private arcUsers: number[][] = [];
-  private meshCounty = new Path2D();
-  private meshState = new Path2D();
-  private meshNation = new Path2D();
-  private graticule = new Path2D();
   private paper: CanvasPattern | null = null;
   private countryLabels: CountryLabel[] = [];
   private stateLabels: Array<{ id: string; xy: XY; room: number; size: number }> = [];
@@ -308,9 +301,6 @@ export class ProvinceMap {
       this.byPickId.set(pickId++, county);
     });
 
-    this.meshNation = this.mesh((users) => users.length === 1);
-    this.rebuildStateMesh();
-    this.graticule = gratPath();
 
     // state labels sit at the deepest spot inside each state's biggest piece
     for (const s of states) {
@@ -340,198 +330,42 @@ export class ProvinceMap {
     return pts;
   }
 
-  // arcs whose users pass the filter, as one path (like topojson.mesh)
-  // the outer border of a province only: a province is several old counties, and the lines between
-  // them are used twice by the same province
+  // the outer border of a province, along its hexes
   outlineOf(index: number): Path2D | null {
-    const have = this.outlines.get(index);
-    if (have) return have;
-    const arcs = this.countyArcs[index];
-    if (!arcs) return null;
-    const p = new Path2D();
-    for (const k of new Set(arcs)) {
-      if (this.arcUsers[k].filter((u) => u === index).length > 1) continue;
-      this.arcs[k].forEach((pt, i) => { const [x, y] = project(pt); if (i) p.lineTo(x, y); else p.moveTo(x, y); });
-    }
-    this.outlines.set(index, p);
-    return p;
-  }
-  private mesh(filter: (users: number[]) => boolean): Path2D {
-    const p = new Path2D();
-    this.arcUsers.forEach((users, k) => {
-      if (!users.length || !filter(users)) return;
-      this.arcs[k].forEach((pt, i) => { const [x, y] = project(pt); if (i) p.lineTo(x, y); else p.moveTo(x, y); });
-    });
-    return p;
+    return this.hex ? this.hex.outline(index) : null;
   }
 
-  // states can merge and split, so the state lines are rebuilt from who owns each county
-  private rebuildStateMesh() {
-    this.stateOutlineFor = null;
-    const owner = (i: number) => this.stateOf(this.counties[i].state);
-    this.meshState = this.mesh((u) => u.length === 2 && owner(u[0]) !== owner(u[1]));
-    this.meshCounty = this.mesh((u) => u.length === 2 && u[0] !== u[1] && owner(u[0]) === owner(u[1]));
-  }
-
-  // the provinces abroad come in a second file, after the base map is up
-  loadLakes(file: { lakes: { polygons: number[][] }[] }) {
-    if (this.lakes.length) return;
-    for (const l of file.lakes) {
-      const box = emptyBox();
-      const rings = l.polygons.map((flat) => { const out: LonLat[] = []; for (let j = 0; j < flat.length; j += 2) out.push([flat[j], flat[j + 1]]); return out; });
-      this.lakes.push({ path: ringsPath(rings, box), box });
-    }
+  // the hex grid arrived: draw from it, and give every province its shape in hexes
+  loadHexes(world: HexWorld) {
+    if (this.hex) return;
+    this.hex = world;
+    this.painter = new HexPainter(world, import.meta.env.BASE_URL, () => this.schedule(), this.stateList());
+    const shapeOf = (p: number) => () => world.path(p);
+    for (const c of this.counties) Object.defineProperty(c, "path", { get: shapeOf(c.index), configurable: true });
+    for (const f of this.foreign) Object.defineProperty(f, "path", { get: shapeOf(f.index), configurable: true });
+    this.applyColors();
     this.schedule(true);
   }
-  private fillCounties(g: CanvasRenderingContext2D, k: number, seen: (pickId: number) => boolean) {
-    if (k < COUNTY_K && this.flatFill.length) for (const f of this.flatFill) { g.fillStyle = f.color; g.fill(f.path); }
-    else this.counties.forEach((c, i) => { if (seen(c.pickId)) { g.fillStyle = this.countyFill[i] ?? "#5e86ae"; g.fill(c.path); } });
+  // the us state of every province (resolved by the shell), "" abroad
+  private stateList(): string[] {
+    const n = this.hex?.provinces ?? this.counties.length;
+    return Array.from({ length: n }, (_, p) => (p < this.counties.length ? this.stateOf(this.counties[p].state) : ""));
   }
-  // the land as one path: counties (so the great lakes stay water), mexico and canada from their
-  // provinces, and every other country
-  private terrainMask() {
-    const mask = new Path2D();
-    for (const c of this.counties) mask.addPath(c.path);
-    for (const shape of this.borderShape.values()) mask.addPath(shape);
-    for (const c of this.countries) if (!this.covered(c)) mask.addPath(c.path);
-    return mask;
-  }
-  private drawTerrainUnder(ctx: CanvasRenderingContext2D, k: number, seen: (pickId: number) => boolean) {
-    if (!this.counties.length) return;
-    if (!this.terrain) this.terrain = new Terrain(this.terrainMask(), () => this.schedule());
-    this.terrain.draw(ctx, k, this.dpr, this.view); // the workers redraw the map when tiles come back
-    // the colors over the land go through a layer of their own, so overlapping edges don't double up
-    const o = this.overlay;
-    // half resolution: the colors are see-through washes and the borders are drawn sharp on top later
-    const half = 0.5, w = Math.ceil(this.canvas.width * half), h = Math.ceil(this.canvas.height * half);
-    if (o.canvas.width !== w || o.canvas.height !== h) { o.canvas.width = w; o.canvas.height = h; }
-    o.setTransform(1, 0, 0, 1, 0, 0);
-    o.clearRect(0, 0, w, h);
-    o.setTransform(new DOMMatrix().scale(half).multiply(ctx.getTransform()));
-    this.countries.forEach((c, i) => { if (!this.covered(c) && seen(c.pickId)) { o.fillStyle = this.countryFill[i] ?? "#3c424b"; o.fill(c.path); } });
-    const ownerFill = new Map<string, string>();
-    this.countries.forEach((c, i) => { if (this.borderShape.has(c.owner) && !ownerFill.has(c.owner)) ownerFill.set(c.owner, this.countryFill[i] ?? "#3c424b"); });
-    for (const [owner, shape] of this.borderShape) { o.fillStyle = o.strokeStyle = ownerFill.get(owner) ?? "#3c424b"; o.lineWidth = 1.5 / k; o.fill(shape); o.stroke(shape); }
-    this.fillCounties(o, k, seen);
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = politicalAlpha(k);
-    ctx.drawImage(o.canvas, 0, 0, this.canvas.width, this.canvas.height);
-    ctx.restore();
-  }
-  // a light glow just inside every country's edge, like hoi. baked into world tiles: the shapes never change
-  private drawGlow(ctx: CanvasRenderingContext2D, k: number) {
-    if (!this.glowTiles) this.glowTiles = new BakedTiles((g, box, s) => this.paintGlow(g, box, s), this.worldBounds());
-    this.bake(this.glowTiles, ctx, k);
-  }
-  private paintGlow(g: CanvasRenderingContext2D, box: Box, s: number) {
-    const wide = Math.min(1.6, 14 / s), thin = Math.min(0.5, 3.5 / s);
-    const near = (b: Box | undefined, pad: number) => !b || (b[2] >= box[0] - pad && b[0] <= box[2] + pad && b[3] >= box[1] - pad && b[1] <= box[3] + pad);
-    g.lineJoin = "round";
-    for (const c of this.countries) {
-      if (this.covered(c) || !near(this.boxes.get(c.pickId), wide)) continue;
-      g.save();
-      g.clip(c.path);
-      g.strokeStyle = "rgba(236,240,244,.2)";
-      g.lineWidth = wide * 2;
-      g.stroke(c.path);
-      g.strokeStyle = "rgba(240,244,246,.32)";
-      g.lineWidth = thin * 2;
-      g.stroke(c.path);
-      g.restore();
-    }
-    // the us, mexico and canada are made of many provinces: a soft shadow cast inward from outside
-    // the whole shape, so the lines between provinces don't glow
-    if (!this.usShape) { this.usShape = new Path2D(); for (const c of this.counties) this.usShape.addPath(c.path); }
-    for (const shape of [this.usShape, ...this.borderShape.values()]) {
-      const outside = new Path2D();
-      outside.rect(box[0] - 50, box[1] - 50, box[2] - box[0] + 100, box[3] - box[1] + 100);
-      outside.addPath(shape);
-      g.save();
-      g.clip(shape);
-      g.shadowColor = "rgba(236,240,244,.55)";
-      g.shadowBlur = wide * s * 1.2;
-      g.fillStyle = "#000";
-      g.fill(outside, "evenodd");
-      g.restore();
-    }
-  }
-  // draw a baked layer; new tiles are only made once the camera has stopped, one per frame
-  private bake(tiles: BakedTiles, ctx: CanvasRenderingContext2D, k: number) {
-    const busy = performance.now() - this.lastMove < 180;
-    if (!tiles.draw(ctx, k, this.dpr, this.view, busy ? 0 : 1)) this.keepAnimating(busy ? 200 : 16);
-  }
-  private worldBounds(): Box {
-    const [, top] = project([0, 85]), [, bottom] = project([0, -62]);
-    return [WORLD_LEFT - 60, top, WORLD_LEFT + WORLD_W + 60, bottom];
-  }
-  // the sea: soft swells in world space, then shallow water glowing out from every coast (baked)
-  private drawWater(ctx: CanvasRenderingContext2D, k: number) {
-    if (!this.waves) this.waves = this.buildWaves(ctx);
-    if (this.waves) {
-      const v = this.view;
-      ctx.save();
-      ctx.fillStyle = this.waves;
-      ctx.globalAlpha = 0.6;
-      ctx.fillRect(v[0], v[1], v[2] - v[0], v[3] - v[1]);
-      ctx.restore();
-    }
-    if (!this.shelfTiles) this.shelfTiles = new BakedTiles((g, box, s) => this.paintShelf(g, box, s), this.worldBounds());
-    this.bake(this.shelfTiles, ctx, k);
-  }
-  private paintShelf(g: CanvasRenderingContext2D, box: Box, s: number) {
-    const near = (b: Box | undefined) => !b || (b[2] >= box[0] - 9 && b[0] <= box[2] + 9 && b[3] >= box[1] - 9 && b[1] <= box[3] + 9);
-    this.shelf(g, s, (q) => {
-      for (const c of this.countries) if (!this.covered(c) && near(this.boxes.get(c.pickId))) q.stroke(c.path);
-      for (const shape of this.borderShape.values()) q.stroke(shape);
-      q.stroke(this.meshNation);
+  // each hex takes its province's color: a county its own, a province abroad its 1938 country's
+  private applyColors() {
+    const w = this.hex, painter = this.painter;
+    if (!w || !painter) return;
+    const byRegion = new Map<number, string>();
+    this.countries.forEach((c, i) => byRegion.set(c.index, this.countryFill[i] ?? "#3c424b"));
+    const colors = Array.from({ length: w.provinces }, (_, p) => {
+      if (p < w.counties) return rgbOf(this.countyFill[p] ?? "#5e86ae");
+      return rgbOf(byRegion.get(w.regionOf[p - w.counties]) ?? "#3c424b");
     });
+    painter.setColors(colors);
   }
-  // stacked wide strokes in a light sea green: the land covers the inner half, the outer half is the shelf.
-  // widths are map units, capped to a number of pixels at scale s (pixels per map unit)
-  private shelf(ctx: CanvasRenderingContext2D, s: number, stroke: (g: CanvasRenderingContext2D) => void) {
-    const bands: Array<[number, number, string]> = [[8, 80, "rgba(80,132,152,.05)"], [5.5, 56, "rgba(86,140,158,.06)"], [3.6, 38, "rgba(92,148,164,.07)"], [2.2, 24, "rgba(100,156,170,.08)"], [1.2, 13, "rgba(114,168,180,.09)"], [0.5, 6, "rgba(146,194,202,.13)"]];
-    ctx.save();
-    ctx.lineJoin = "round";
-    for (const [units, px, color] of bands) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = Math.min(units, px / s);
-      stroke(ctx);
-    }
-    ctx.restore();
-  }
-  private buildWaves(ctx: CanvasRenderingContext2D): CanvasPattern | null {
-    const n = 256, t = document.createElement("canvas");
-    t.width = t.height = n;
-    const g = t.getContext("2d")!, img = g.createImageData(n, n);
-    // value noise that wraps every `per` cells, so the pattern tiles without seams
-    const wrapNoise = (x: number, y: number, per: number, seed: number) => {
-      const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
-      const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-      const h = (a: number, b: number) => hash(((a % per) + per) % per, ((b % per) + per) % per, seed);
-      const c00 = h(ix, iy), c10 = h(ix + 1, iy), c01 = h(ix, iy + 1), c11 = h(ix + 1, iy + 1);
-      return c00 + (c10 - c00) * u + (c01 - c00) * v + (c00 - c10 - c01 + c11) * u * v;
-    };
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      // long swells across, broken up by noise
-      const u = i / n, w = j / n;
-      const warp = wrapNoise(u * 4, w * 4, 4, 71);
-      const swell = Math.sin((u * 6 + w * 2 + warp * 2.5) * Math.PI * 2) * 0.5 + 0.5;
-      const rough = wrapNoise(u * 8, w * 8, 8, 73) * 0.6 + wrapNoise(u * 16, w * 16, 16, 74) * 0.4;
-      const v = (rough - 0.5) * 0.7 + (swell - 0.5) * 0.25;
-      const p = (j * n + i) * 4;
-      if (v > 0) { img.data[p] = 120; img.data[p + 1] = 170; img.data[p + 2] = 190; img.data[p + 3] = Math.min(255, v * 90); }
-      else { img.data[p] = 4; img.data[p + 1] = 10; img.data[p + 2] = 18; img.data[p + 3] = Math.min(255, -v * 120); }
-    }
-    g.putImageData(img, 0, 0);
-    const pattern = ctx.createPattern(t, "repeat");
-    // 256 pixels of pattern over 40 map units, so the swells stay put as you pan and zoom
-    pattern?.setTransform(new DOMMatrix().scale(40 / n));
-    return pattern;
-  }
-  private lakeSeen(b: Box, v: Box) {
-    return b[2] >= v[0] && b[0] <= v[2] && b[3] >= v[1] && b[1] <= v[3];
-  }
+
+  // the big lakes are water hexes now; kept so callers don't change
+  loadLakes(_file: { lakes: { polygons: number[][] }[] }) {}
   loadForeign(file: ForeignFile) {
     if (this.foreign.length) return;
     this.foreignOffset = file.offset;
@@ -550,20 +384,19 @@ export class ProvinceMap {
         shape.addPath(path);
       }
     });
-    this.terrain?.dispose();
-    this.terrain = null; // mexico and canada changed shape: cut the land again, redo the coasts and glow
-    this.shelfTiles = null;
-    this.glowTiles = null;
+    if (this.hex) for (const f of this.foreign) Object.defineProperty(f, "path", { get: () => this.hex!.path(f.index), configurable: true });
     this.schedule(true);
   }
 
   // the shape of a war-graph province (a county or a province abroad)
   pathOf(index: number): Path2D | null {
+    if (this.hex) return this.hex.path(index);
     if (index < this.counties.length) return this.counties[index]?.path ?? null;
     return this.foreign[index - this.foreignOffset]?.path ?? null;
   }
   // world-space bounds of a war-graph province
   boxOf(index: number): [number, number, number, number] | null {
+    if (this.hex) return this.hex.box(index);
     const p = index < this.counties.length ? this.counties[index] : this.foreign[index - this.foreignOffset];
     return (p && this.boxes.get(p.pickId)) ?? null;
   }
@@ -578,7 +411,7 @@ export class ProvinceMap {
     const changed = this.counties.some((c) => resolve(c.state) !== this.stateOf(c.state));
     this.stateOf = resolve;
     this.stateName = name;
-    if (changed && this.ready) { this.rebuildStateMesh(); this.schedule(); }
+    if (changed && this.ready) { this.stateOutlineFor = null; this.painter?.setStates(this.stateList()); this.schedule(); }
   }
 
   setPaint(paint: MapPaint, fade = false) {
@@ -592,25 +425,14 @@ export class ProvinceMap {
     }
     const countyFill = this.counties.map((c) => paint.county(c));
     const countryFill = this.countries.map((c) => paint.country(c));
-    const flat = paint.countyFlat ? this.counties.map((c) => paint.countyFlat!(c)) : [];
     const iconsSame = !paint.icons?.length && !this.paint.icons?.length;
     // the sim recolors the map a few times a second while it runs; most of the time nothing changed
-    const same = !modeChanged && iconsSame && !!paint.terrain === !!this.paint.terrain && sameList(countyFill, this.countyFill) && sameList(countryFill, this.countryFill) && sameList(flat, this.flatColors);
+    const same = !modeChanged && iconsSame && !!paint.terrain === !!this.paint.terrain && sameList(countyFill, this.countyFill) && sameList(countryFill, this.countryFill);
     this.paint = paint;
     if (same) return;
     this.countyFill = countyFill;
     this.countryFill = countryFill;
-    if (!sameList(flat, this.flatColors)) {
-      this.flatColors = flat;
-      // one path per color: adjacent counties fill as one shape, so no hairline seams between them
-      const groups = new Map<string, Path2D>();
-      flat.forEach((color, i) => {
-        let g = groups.get(color);
-        if (!g) groups.set(color, (g = new Path2D()));
-        g.addPath(this.counties[i].path);
-      });
-      this.flatFill = [...groups].map(([color, path]) => ({ color, path }));
-    }
+    this.applyColors();
     if (modeChanged && paint.world && this.cam.k > 2) this.flyTo(-45, 35, 1.05);
     this.schedule();
   }
@@ -639,6 +461,7 @@ export class ProvinceMap {
   }
   // fly to a world point at an absolute zoom, with the point at yShare of the screen height
   flyToWorld([wx, wy]: XY, k: number, yShare = 0.5) {
+    k = Math.min(ZOOM_LEVELS.max, k);
     this.cam.k = k;
     this.cam.x = this.vw / 2 - wx * k;
     this.cam.y = this.vh * yShare - wy * k;
@@ -662,7 +485,7 @@ export class ProvinceMap {
     return [x, wy * this.cam.k + this.cam.y];
   }
   zoomAt(sx: number, sy: number, f: number) {
-    const k = Math.max(0.5, Math.min(1400, this.cam.k * f));
+    const k = Math.max(0.5, Math.min(ZOOM_LEVELS.max, this.cam.k * f));
     const [wx, wy] = this.toWorld(sx, sy);
     this.cam.k = k;
     this.cam.x = sx - wx * k;
@@ -732,53 +555,11 @@ export class ProvinceMap {
       ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * (this.cam.x + this.ox), dpr * this.cam.y);
       this.view = [(-this.cam.x - this.ox) / k, -this.cam.y / k, (this.vw - this.cam.x - this.ox) / k, (this.vh - this.cam.y) / k];
     };
-    const seen = (pickId: number) => {
-      const b = this.boxes.get(pickId), v = this.view;
-      return !b || (b[2] >= v[0] && b[0] <= v[2] && b[3] >= v[1] && b[1] <= v[3]);
-    };
+    const busy = performance.now() - this.lastMove < 180;
+    for (const l of this.layers) l.beforeDraw?.(this, k);
     for (const n of copies) {
       world(n);
-      ctx.strokeStyle = "rgba(160,190,210,.06)";
-      ctx.lineWidth = 1 / k;
-      ctx.stroke(this.graticule);
-      if (!this.showIds) this.drawWater(ctx, k);
-      if (this.showIds) {
-        for (const p of this.byPickId.values()) { ctx.fillStyle = `hsl(${(p.pickId * 137.5) % 360},70%,${45 + (p.pickId % 3) * 8}%)`; ctx.fill(p.path); }
-      } else {
-        const ownerFill = new Map<string, string>();
-        this.countries.forEach((c, i) => {
-          if (c === this.homeRegion) return;
-          if (this.borderShape.has(c.owner)) { if (!ownerFill.has(c.owner)) ownerFill.set(c.owner, this.countryFill[i] ?? "#3c424b"); return; }
-          if (seen(c.pickId)) { ctx.fillStyle = this.countryFill[i] ?? "#3c424b"; ctx.fill(c.path); }
-        });
-        for (const [owner, shape] of this.borderShape) {
-          // a stroke in the same color closes the hairline gaps the simplified provinces leave between them
-          ctx.fillStyle = ctx.strokeStyle = ownerFill.get(owner) ?? "#3c424b";
-          ctx.lineWidth = 1.5 / k;
-          ctx.fill(shape);
-          ctx.stroke(shape);
-        }
-        this.fillCounties(ctx, k, seen);
-        // political and states modes: painted land under the world, the colors go on see-through
-        if (this.paint.terrain) this.drawTerrainUnder(ctx, k, seen);
-        this.drawGlow(ctx, k);
-      }
-      if (this.lakes.length) {
-        for (const l of this.lakes) {
-          if (!this.lakeSeen(l.box, this.view)) continue;
-          ctx.fillStyle = "#1a2d3e";
-          ctx.fill(l.path, "evenodd");
-          // shallow water along the shore, inside the lake only
-          ctx.save();
-          ctx.clip(l.path, "evenodd");
-          if (this.waves) { ctx.fillStyle = this.waves; ctx.globalAlpha = 0.5; ctx.fill(l.path, "evenodd"); ctx.globalAlpha = 1; }
-          this.shelf(ctx, k, (g) => g.stroke(l.path));
-          ctx.restore();
-          ctx.strokeStyle = "rgba(220,232,236,.35)";
-          ctx.lineWidth = 0.8 / k;
-          ctx.stroke(l.path);
-        }
-      }
+      if (this.painter && this.painter.draw(ctx, this.view, k, dpr, !!this.paint.terrain, busy)) this.keepAnimating(busy ? 200 : 16);
     }
     if (!this.showIds && this.paper) {
       ctx.save();
@@ -793,39 +574,6 @@ export class ProvinceMap {
     for (const n of copies) {
       if (this.showIds) break;
       world(n);
-      if (k > COUNTY_K) {
-        ctx.strokeStyle = `rgba(15,18,22,${Math.min(0.35, (k - COUNTY_K) * 0.08)})`;
-        ctx.lineWidth = 0.5 / k;
-        ctx.stroke(this.meshCounty);
-      }
-      if (k > 2.2 && !this.paint.world) {
-        ctx.strokeStyle = `rgba(15,18,22,${Math.min(0.35, (k - 2.2) * 0.12)})`;
-        ctx.lineWidth = 0.5 / k;
-        for (const f of this.foreign) if (seen(f.pickId)) ctx.stroke(f.path);
-      }
-      ctx.strokeStyle = "rgba(15,18,22,.55)";
-      ctx.lineWidth = 0.9 / k;
-      for (const c of this.countries) if (seen(c.pickId) && !this.covered(c)) ctx.stroke(c.path);
-      // only the outline of each merged shape: stroke it twice as wide, clipped to the outside
-      for (const shape of this.borderShape.values()) {
-        const outside = new Path2D();
-        outside.rect(-WORLD_W * 3, -1e5, WORLD_W * 7, 2e5);
-        outside.addPath(shape);
-        ctx.save();
-        ctx.clip(outside, "evenodd");
-        ctx.lineWidth *= 2;
-        ctx.stroke(shape);
-        ctx.restore();
-      }
-      ctx.strokeStyle = "rgba(15,18,22,.6)";
-      ctx.lineWidth = Math.max(0.6, Math.min(1.6, k / 3)) / k;
-      ctx.stroke(this.meshState);
-      ctx.strokeStyle = "rgba(10,12,16,.35)";
-      ctx.lineWidth = 5 / k;
-      ctx.stroke(this.meshNation);
-      ctx.strokeStyle = "rgba(230,225,205,.55)";
-      ctx.lineWidth = 1.2 / k;
-      ctx.stroke(this.meshNation);
       if (this.highlightState || this.highlightCounty !== null) this.drawHighlight();
       if (this.paint.icons) this.drawIcons(this.paint.icons, k);
       if (!suppress) this.drawCountryLabels(k);
@@ -863,20 +611,19 @@ export class ProvinceMap {
     if (this.highlightCounty !== null) {
       const c = this.counties[this.highlightCounty], o = c ? this.outlineOf(c.index) : null;
       if (c && o) {
-        ctx.fillStyle = "rgba(214,173,85,.14)"; ctx.fill(c.path);
+        ctx.fillStyle = "rgba(214,173,85,.14)"; ctx.fill(this.pathOf(c.index) ?? c.path);
         ctx.strokeStyle = "rgba(10,12,16,.6)"; ctx.lineWidth = 5 / k; ctx.stroke(o);
         ctx.strokeStyle = "#f0c45a"; ctx.lineWidth = 2.2 / k; ctx.stroke(o);
       }
     } else if (this.highlightState) {
       const id = this.highlightState;
       if (this.stateOutlineFor !== id) {
-        // the state's outline: arcs with one side in the state and the other outside it
-        const inState = (u: number) => this.stateOf(this.counties[u]?.state ?? "") === id;
-        this.stateOutline = this.mesh((u) => (u.length === 1 ? inState(u[0]) : inState(u[0]) !== inState(u[1])));
+        // the state's outline: hex edges with the state on one side only
+        this.stateOutline = this.stateEdges(id);
         this.stateOutlineFor = id;
       }
       ctx.fillStyle = "rgba(214,173,85,.1)";
-      for (const c of this.counties) if (this.stateOf(c.state) === id) ctx.fill(c.path);
+      for (const c of this.counties) if (this.stateOf(c.state) === id) ctx.fill(this.pathOf(c.index) ?? c.path);
       ctx.strokeStyle = "rgba(10,12,16,.6)"; ctx.lineWidth = 5 / k; ctx.stroke(this.stateOutline);
       ctx.strokeStyle = "#f0c45a"; ctx.lineWidth = 2.4 / k; ctx.stroke(this.stateOutline);
     }
@@ -884,6 +631,24 @@ export class ProvinceMap {
   }
   private stateOutline = new Path2D();
   private stateOutlineFor: string | null = null;
+  private stateEdges(id: string): Path2D {
+    const out = new Path2D(), w = this.hex;
+    if (!w) return out;
+    const inState = (p: number) => p < this.counties.length && this.stateOf(this.counties[p].state) === id;
+    for (const c of this.counties) {
+      if (!inState(c.index)) continue;
+      for (const i of w.hexesOf(c.index)) {
+        const [x, y] = w.center(i);
+        for (let k = 0; k < 6; k++) {
+          const j = w.neighbor(i, k);
+          if (j >= 0 && w.own[j] !== 0xffff && inState(w.own[j])) continue;
+          const a = w.corner(x, y, k), b = w.corner(x, y, k + 1);
+          out.moveTo(a[0], a[1]); out.lineTo(b[0], b[1]);
+        }
+      }
+    }
+    return out;
+  }
   // province lines show from this zoom: clicks pick a province instead of its state
   provincesShown() {
     return this.cam.k >= COUNTY_K && !this.paint.world;
@@ -1094,69 +859,14 @@ export class ProvinceMap {
   }
 
   // ---------- picking ----------
-  // exact picking: test the real shapes under the point. (a color pick buffer blended colors on
-  // edges into the ids of provinces far away.)
-  private probe = document.createElement("canvas").getContext("2d")!;
-  // a coarse grid over the world: each cell lists the provinces whose box touches it, in draw order
-  // (counties, then provinces abroad, then country shapes), so a pick tests a handful, not thousands
-  private pickGrid: Map<number, Province[]> | null = null;
-  private pickGridSize = 0;
-  private buildPickGrid() {
-    const cell = 24, grid = new Map<number, Province[]>();
-    const add = (p: Province) => {
-      const b = this.boxes.get(p.pickId);
-      if (!b) return;
-      for (let gy = Math.floor(b[1] / cell); gy <= Math.floor(b[3] / cell); gy++) for (let gx = Math.floor(b[0] / cell); gx <= Math.floor(b[2] / cell); gx++) {
-        const key = gy * 100000 + gx;
-        let list = grid.get(key);
-        if (!list) grid.set(key, (list = []));
-        list.push(p);
-      }
-    };
-    for (const c of this.counties) add(c);
-    for (const f of this.foreign) add(f);
-    for (const c of [...this.countries].reverse()) if (!this.covered(c)) add(c);
-    this.pickGrid = grid;
-    this.pickGridSize = this.counties.length + this.foreign.length;
-  }
-  private pickAtWorld(wx: number, wy: number): Province | undefined {
-    if (!this.pickGrid || this.pickGridSize !== this.counties.length + this.foreign.length) this.buildPickGrid();
-    const list = this.pickGrid!.get(Math.floor(wy / 24) * 100000 + Math.floor(wx / 24));
-    if (!list) return undefined;
-    for (const p of list) {
-      const b = this.boxes.get(p.pickId);
-      if (b && (wx < b[0] || wx > b[2] || wy < b[1] || wy > b[3])) continue;
-      if (this.probe.isPointInPath(p.path, wx, wy)) return p;
-    }
-    return undefined;
-  }
-  private inLakeAt(wx: number, wy: number) {
-    return this.lakes.some((l) => wx >= l.box[0] && wx <= l.box[2] && wy >= l.box[1] && wy <= l.box[3] && this.probe.isPointInPath(l.path, wx, wy, "evenodd"));
-  }
+  // the hex under a screen point, and its province (a county or a province abroad)
   provinceAt(x: number, y: number): Province | undefined {
-    if (!this.ready) return undefined;
-    const [wx0, wy] = this.toWorld(x, y);
-    for (const wx of [wx0, wx0 - WORLD_W, wx0 + WORLD_W]) {
-      if (this.inLakeAt(wx, wy)) {
-        // right on the shore: a few pixels of grace onto the land, so the edge of a lake city still picks it
-        const r = 6 / this.cam.k;
-        for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
-          if (this.inLakeAt(wx + dx, wy + dy)) continue;
-          const near = this.pickAtWorld(wx + dx, wy + dy);
-          if (near) return near;
-        }
-        return undefined;
-      }
-      const hit = this.pickAtWorld(wx, wy);
-      if (hit) return hit;
-    }
-    // the thin strip between a county's coast and the water outline: a few pixels of grace as well
-    const r = 4 / this.cam.k;
-    for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
-      const near = this.pickAtWorld(wx0 + dx, wy + dy);
-      if (near && near.kind === "county") return near;
-    }
-    return undefined;
+    if (!this.ready || !this.hex) return undefined;
+    const [wx, wy] = this.toWorld(x, y);
+    const p = this.hex.provinceAt(wx, wy);
+    if (p < 0) return undefined;
+    if (p < this.counties.length) return this.counties[p];
+    return this.foreign[p - this.foreignOffset];
   }
   hitAt(x: number, y: number): MapHit | null {
     for (const m of this.markers) { const [sx, sy] = this.screenOf([m.lon, m.lat]); if (Math.hypot(sx - x, sy - y) < 14) return { kind: "marker", marker: m }; }
@@ -1168,9 +878,9 @@ export class ProvinceMap {
     if (p.kind === "foreign") return { kind: "foreign", province: p };
     return p.kind === "county" ? { kind: "county", county: p } : { kind: "country", country: p };
   }
-  // is a world point on land (used by the city editor to stop at the coast)
-  landAt(wx: number, wy: number, near: County[]): boolean {
-    return near.some((c) => this.ctx.isPointInPath(c.path, wx, wy));
+  // is a world point on land
+  landAt(wx: number, wy: number): boolean {
+    return !!this.hex && this.hex.provinceAt(wx, wy) >= 0;
   }
   countiesNear(lon: number, lat: number, r: number): County[] {
     return this.counties.filter((c) => Math.hypot(c.lon - lon, c.lat - lat) < r);
@@ -1302,19 +1012,6 @@ function meanLL(ring: LonLat[]): LonLat {
   let x = 0, y = 0;
   for (const [a, b] of ring) { x += a; y += b; }
   return [x / ring.length, y / ring.length];
-}
-function gratPath(): Path2D {
-  const p = new Path2D();
-  for (let lon = -180; lon <= 180; lon += 10) for (let lat = -80; lat <= 80; lat += 2) {
-    const [x, y] = project([lon, lat]);
-    if (lat === -80) p.moveTo(x, y); else p.lineTo(x, y);
-  }
-  for (let lat = -80; lat <= 80; lat += 10) {
-    const [x0, y0] = project([-180, lat]), [x1, y1] = project([180, lat]);
-    p.moveTo(x0, y0);
-    p.lineTo(x1, y1);
-  }
-  return p;
 }
 // the point deepest inside a ring (like polylabel), and how much room it has
 export function spotIn(ring: XY[]) {

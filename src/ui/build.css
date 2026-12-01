@@ -1,0 +1,64 @@
+/* build mode's drawer (src/modules/tiles/ui/BuildDrawer.tsx): the paper sheet of the left drawer,
+   with the place on top, its numbers, then rows of what can go up */
+.bd{color:#2a231a}
+.bd-head{position:relative;padding:0 72px 12px 0;border-bottom:2px solid rgba(42,35,26,.75);margin-bottom:12px}
+.bd-tag{display:inline-block;font:700 12px "Barlow Condensed";letter-spacing:.14em;text-transform:uppercase;color:#a3352a;border:1.5px solid rgba(163,53,42,.7);padding:1px 7px;transform:rotate(-1deg)}
+.bd-head h2{margin:6px 0 2px;font:800 30px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.bd-head p{margin:0;font:15px/1.4 "Source Serif 4",Georgia,serif;color:#4d4333}
+.bd-close{position:absolute;right:0;top:2px;border:1.5px solid #2a231a;background:none;cursor:pointer;font:700 12px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;padding:4px 12px;color:#2a231a}
+.bd-close:hover{background:#2a231a;color:#f1ead8}
+
+/* the place's numbers */
+.bd-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.bd-fact{position:relative;padding:7px 10px 9px;border:1px solid rgba(42,35,26,.3);background:rgba(255,250,235,.32)}
+.bd-fact b{display:block;font:800 21px/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.bd-fact b.full{color:#a3352a}
+.bd-fact span{display:block;margin-top:2px;font:600 11px Inter;letter-spacing:.06em;text-transform:uppercase;color:#6a5d47}
+.bd-bar{position:absolute;left:10px;right:10px;bottom:4px;height:3px;background:rgba(42,35,26,.15)}
+.bd-bar i{display:block;height:100%;background:#2a231a}.bd-bar i.full{background:#a3352a}
+.bd-spot{margin:8px 0 0;padding:6px 10px;font:13px/1.4 Inter;color:#4d4333;border-left:3px solid rgba(42,35,26,.25);background:rgba(255,250,235,.22)}
+.bd-spot.on{border-left-color:#b08a2e;color:#2a231a;background:rgba(214,173,85,.18)}
+
+/* a section: a ruled heading, then its rows */
+.bd-sec{margin-top:16px}
+.bd-sec h3{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;padding-bottom:4px;border-bottom:1px solid rgba(42,35,26,.35);font:800 17px/1 "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase}
+.bd-sec h3 small{font:400 13px/1.2 "Source Serif 4",Georgia,serif;letter-spacing:0;text-transform:none;color:#6a5d47}
+.bd-rows{display:flex;flex-direction:column;gap:6px}
+.bd-empty{margin:4px 0;font:15px/1.45 "Source Serif 4",Georgia,serif;color:#4d4333}
+
+/* a row: picture in a dark plate, what it is, cost and the button */
+.bd-row{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:6px 10px 6px 6px;border:1px solid rgba(42,35,26,.35);background:rgba(255,250,235,.38);color:#2a231a;text-align:left;cursor:pointer;box-shadow:0 2px 0 rgba(42,35,26,.15);transition:background .12s,border-color .12s,transform .12s}
+.bd-row:hover:not(:disabled){background:rgba(255,250,235,.7);border-color:#2a231a;transform:translateX(2px)}
+.bd-row:disabled{cursor:not-allowed;opacity:.55}
+.bd-row:disabled .bd-art img{filter:grayscale(1)}
+.bd-row.feat{border:1.5px solid #b08a2e;background:rgba(214,173,85,.2)}
+.bd-row.here{border:1.5px solid #b08a2e;box-shadow:0 0 0 2px rgba(214,173,85,.35)}
+.bd-art{width:84px;height:60px;display:grid;place-items:center;border-radius:2px;background:radial-gradient(ellipse at 50% 70%,#3b4048,#1b1f25);box-shadow:inset 0 0 0 1px #000,inset 0 2px 6px rgba(0,0,0,.6)}
+.bd-art img{width:82px;height:60px;object-fit:contain}
+.bd-row.wip .bd-art img{opacity:.75}
+.bd-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.bd-text b{font:700 17px/1.1 "Barlow Condensed";letter-spacing:.03em;text-transform:uppercase}
+.bd-text small{font:13px/1.3 Inter;color:#5a4e3b}
+.bd-text small.busy{color:#8a5a14;font-weight:600}
+.bd-why{font:600 12px Inter;font-style:normal;color:#a3352a;margin-top:2px}
+.bd-bonus{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.bd-bonus em{font:600 11px/1.2 Inter;font-style:normal;color:#24521e;background:rgba(90,150,70,.16);border:1px solid rgba(60,110,45,.35);padding:2px 6px}
+.bd-bonus em.bad{color:#8a2418;background:rgba(190,70,50,.12);border-color:rgba(160,50,40,.35)}
+.bd-cost{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+.bd-cost small{font:600 12px Inter;font-variant-numeric:tabular-nums;color:#4d4333}
+.bd-go{display:inline-block;min-width:74px;padding:5px 10px;text-align:center;font:700 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:#f1ead8;background:#2a231a;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.bd-row:hover .bd-go{background:#b08a2e;color:#1a1510}
+.bd-go.danger{background:none;color:#a3352a;border:1.5px solid #a3352a;box-shadow:none}
+.bd-row:hover .bd-go.danger{background:#a3352a;color:#f6eedc}
+.bd-go.ghost{background:none;color:#2a231a;border:1.5px solid #2a231a;box-shadow:none}
+.bd-row:hover .bd-go.ghost{background:#2a231a;color:#f1ead8}
+.bd-row.gov{border-style:dashed}
+
+/* the how-to before a province is picked */
+.bd-steps{margin:4px 0 14px;padding:0;list-style:none;counter-reset:s}
+.bd-steps li{position:relative;padding:8px 0 8px 40px;border-bottom:1px dashed rgba(42,35,26,.3);font:15px/1.45 "Source Serif 4",Georgia,serif;counter-increment:s}
+.bd-steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:26px;height:26px;display:grid;place-items:center;background:#2a231a;color:#f1ead8;font:800 15px "Barlow Condensed"}
+.bd-steps b{font-weight:600}
+
+/* the build button and the zoom chip step out from under the drawer while it's open */
+body.building #buildbtn,body.building #zoomlevel{left:calc(min(504px,100%) + 12px)}

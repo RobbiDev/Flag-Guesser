@@ -13,7 +13,7 @@ import { useGameStore } from "./store";
 import { listSaves, loadFromSlot, importSaveFile } from "./saves";
 import { setupCustomGame, type Difficulty } from "./customGame";
 import { advisorEnabled, setAdvisorEnabled } from "./Advisor";
-import { loadMapData } from "./shell/MapStage";
+import { loadHexWorld, loadMapData } from "./shell/MapStage";
 import { politicalColor, usPolitical } from "./mapkit";
 import { Flag } from "./flags";
 import { Icon } from "./kit";
@@ -114,7 +114,7 @@ function MenuMap({ sharp, selected, clickable, onPick }: { sharp: boolean; selec
       map.load(file, regions, states, (owner) => COUNTRY_SEEDS.find((c) => c.id === owner)?.name ?? owner);
       map.setPaint(paintFor(null));
       map.flyTo(-20, 32, 1.05);
-      fetch(`${import.meta.env.BASE_URL}maps/lakes.json`).then((r) => r.json()).then((f) => alive && map.loadLakes(f)).catch(() => undefined);
+      loadHexWorld().then((w) => alive && map.loadHexes(w)).catch(() => undefined);
       fetch(`${import.meta.env.BASE_URL}maps/world-provinces.json`).then((r) => r.json()).then((f) => alive && map.loadForeign(f)).catch(() => undefined);
     });
     return () => { alive = false; map.destroy(); mapRef.current = null; };

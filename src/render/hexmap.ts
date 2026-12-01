@@ -1,0 +1,488 @@
+// the world on one hex grid (robby's full map, baked by tools/map/bake-hexmap.mjs). pointy-top hexes in
+// map units, odd rows shifted half a hex, wrapping east to west with no seam. every land hex belongs
+// to one province of the war graph (a us county or a state or province abroad).
+//
+// how it draws (after the full map demo):
+// - the ground and the sea are small images, 2 pixels per hex, scaled up smoothly so the colors blend
+//   (land colors spill a few hexes into the sea and back, so the coast never shows a seam). they're
+//   made per chunk of the grid when first seen and kept
+// - zoomed out: those images, with coast, state and country lines baked into tiles
+// - from 16px hexes: the land is clipped to its hexes, with a beach and foam on the coast and grid,
+//   county, state and country lines along the hex edges; the political tint fades as you zoom in
+// - from 34px hexes: terrain and building sprites on every hex
+
+import { BakedTiles } from "./bakedTiles";
+import { WORLD_W, type XY } from "./geo";
+
+export interface HexMeta {
+  cols: number;
+  rows: number;
+  hw: number; // hex width (map units)
+  x0: number;
+  y0: number;
+  counties: number; // the first provinces are us counties
+  provinces: number;
+  ter: string[];
+  regionOf: number[]; // per province abroad: its 1938 country region, for its color
+  owner: string[]; // per province: who owned it at the start
+}
+type RGB = [number, number, number];
+export const WATER = 0xffff;
+// neighbors e, se, sw, w, nw, ne
+const NBE = [[1, 0], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]], NBO = [[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]];
+const TC: Record<string, RGB> = { grass: [98, 126, 62], forest: [62, 98, 50], pine: [50, 86, 58], hills: [106, 122, 68], mountain: [84, 102, 62], fields: [142, 140, 74], marsh: [80, 114, 100], desert: [186, 156, 104], scrub: [142, 136, 84], peaks: [124, 118, 106], tundra: [136, 140, 112], jungle: [50, 104, 54], ice: [226, 232, 236] };
+// terrain sprites: tundra reads as scrub, jungle as forest, ice has none
+const TSPR: Record<string, string | null> = { tundra: "scrub", jungle: "forest", ice: null };
+const hsh = (i: number) => { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; return ((h >>> 0) % 1000) / 1000; };
+
+async function bytes(url: string): Promise<Uint8Array> {
+  const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
+  // a server may have unzipped it already
+  if (buf[0] !== 0x1f || buf[1] !== 0x8b) return buf;
+  return new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+}
+
+// ---------- the grid ----------
+export class HexWorld {
+  readonly cols: number;
+  readonly rows: number;
+  readonly hw: number;
+  readonly r: number;
+  readonly rh: number;
+  readonly x0: number;
+  readonly y0: number;
+  readonly n: number;
+  readonly counties: number;
+  readonly provinces: number;
+  readonly ter: string[];
+  readonly regionOf: number[];
+  readonly owner: string[];
+  readonly own: Uint16Array;
+  readonly aux: Uint8Array; // land: terrain << 2 | variant; sea: depth (1 at the shore to 12)
+  readonly shade: Uint8Array;
+  private start: Uint32Array;
+  private list: Uint32Array;
+  private paths = new Map<number, Path2D>();
+  private outlines = new Map<number, Path2D>();
+  private boxes = new Map<number, [number, number, number, number]>();
+
+  constructor(meta: HexMeta, own: Uint16Array, aux: Uint8Array, shade: Uint8Array) {
+    this.cols = meta.cols; this.rows = meta.rows; this.hw = meta.hw; this.x0 = meta.x0; this.y0 = meta.y0;
+    this.r = meta.hw / Math.sqrt(3); this.rh = this.r * 1.5; this.n = meta.cols * meta.rows;
+    this.counties = meta.counties; this.provinces = meta.provinces; this.ter = meta.ter; this.regionOf = meta.regionOf; this.owner = meta.owner;
+    this.own = own; this.aux = aux; this.shade = shade;
+    // every province's hexes, in one list (a counting sort)
+    const count = new Uint32Array(this.provinces + 1);
+    for (let i = 0; i < this.n; i++) if (own[i] !== WATER) count[own[i] + 1]++;
+    for (let p = 0; p < this.provinces; p++) count[p + 1] += count[p];
+    this.start = count;
+    const fill = count.slice(0, this.provinces);
+    this.list = new Uint32Array(count[this.provinces]);
+    for (let i = 0; i < this.n; i++) if (own[i] !== WATER) this.list[fill[own[i]]++] = i;
+  }
+
+  static async load(base: string): Promise<HexWorld> {
+    const [meta, own, aux, shade] = await Promise.all([
+      fetch(`${base}maps/hexmap.json`).then((r) => r.json() as Promise<HexMeta>),
+      bytes(`${base}maps/hexmap-own.bin.gz`), bytes(`${base}maps/hexmap-aux.bin.gz`), bytes(`${base}maps/hexmap-shade.bin.gz`),
+    ]);
+    return new HexWorld(meta, new Uint16Array(own.buffer, own.byteOffset, own.byteLength / 2), aux, shade);
+  }
+
+  wrap = (c: number) => ((c % this.cols) + this.cols) % this.cols;
+  index = (c: number, r: number) => r * this.cols + this.wrap(c);
+  cx = (c: number, r: number) => this.x0 + this.hw * (c + 0.5 + (r & 1) * 0.5);
+  cy = (r: number) => this.y0 + this.r + r * this.rh;
+  center(i: number): XY { const r = (i / this.cols) | 0; return [this.cx(i - r * this.cols, r), this.cy(r)]; }
+  neighbor(i: number, k: number): number {
+    const r = (i / this.cols) | 0, c = i - r * this.cols, d = (r & 1 ? NBO : NBE)[k], rr = r + d[1];
+    return rr < 0 || rr >= this.rows ? -1 : rr * this.cols + this.wrap(c + d[0]);
+  }
+  isLand = (i: number) => i >= 0 && this.own[i] !== WATER;
+  terrain = (i: number) => this.ter[this.aux[i] >> 2] ?? "grass";
+  // the hex a map point falls in (any world copy), or -1 off the top or bottom
+  hexAt(wx: number, wy: number): number {
+    const r0 = Math.round((wy - this.y0 - this.r) / this.rh);
+    let best = -1, bd = Infinity;
+    for (let r = r0 - 1; r <= r0 + 1; r++) {
+      if (r < 0 || r >= this.rows) continue;
+      const c0 = Math.round((wx - this.x0) / this.hw - 0.5 - (r & 1) * 0.5);
+      for (let c = c0 - 1; c <= c0 + 1; c++) {
+        const d = (this.cx(c, r) - wx) ** 2 + (this.cy(r) - wy) ** 2;
+        if (d < bd) { bd = d; best = this.index(c, r); }
+      }
+    }
+    return best;
+  }
+  provinceAt(wx: number, wy: number): number {
+    const i = this.hexAt(wx, wy);
+    return i < 0 || this.own[i] === WATER ? -1 : this.own[i];
+  }
+  hexesOf(p: number): Uint32Array { return this.list.subarray(this.start[p] ?? 0, this.start[p + 1] ?? 0); }
+
+  // a hex's six corners as a subpath
+  private hexInto(path: Path2D, x: number, y: number, s = 1) {
+    for (let k = 0; k < 6; k++) { const a = -Math.PI / 6 + (k * Math.PI) / 3, px = x + Math.cos(a) * this.r * s, py = y + Math.sin(a) * this.r * s; if (k) path.lineTo(px, py); else path.moveTo(px, py); }
+  }
+  corner(x: number, y: number, k: number): XY { const a = -Math.PI / 6 + (k * Math.PI) / 3; return [x + Math.cos(a) * this.r, y + Math.sin(a) * this.r]; }
+  // where a province's hexes are drawn: next to its first hex, so one that crosses the date line stays whole
+  private near(p: number, i: number): XY {
+    const [x, y] = this.center(i), first = this.hexesOf(p)[0];
+    if (first === undefined) return [x, y];
+    const fx = this.center(first)[0];
+    return [x + Math.round((fx - x) / WORLD_W) * WORLD_W, y];
+  }
+  // the whole province as one shape, its outline, and its bounds (map units)
+  path(p: number): Path2D {
+    let out = this.paths.get(p);
+    if (out) return out;
+    out = new Path2D();
+    for (const i of this.hexesOf(p)) { const [x, y] = this.near(p, i); this.hexInto(out, x, y, 1.02); }
+    this.paths.set(p, out);
+    return out;
+  }
+  outline(p: number): Path2D {
+    let out = this.outlines.get(p);
+    if (out) return out;
+    out = new Path2D();
+    for (const i of this.hexesOf(p)) {
+      const [x, y] = this.near(p, i);
+      for (let k = 0; k < 6; k++) {
+        const j = this.neighbor(i, k);
+        if (j >= 0 && this.own[j] === p) continue;
+        const a = this.corner(x, y, k), b = this.corner(x, y, k + 1);
+        out.moveTo(a[0], a[1]); out.lineTo(b[0], b[1]);
+      }
+    }
+    this.outlines.set(p, out);
+    return out;
+  }
+  box(p: number): [number, number, number, number] | null {
+    let b = this.boxes.get(p);
+    if (b) return b;
+    const list = this.hexesOf(p);
+    if (!list.length) return null;
+    b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const i of list) { const [x, y] = this.near(p, i); b[0] = Math.min(b[0], x - this.r); b[1] = Math.min(b[1], y - this.r); b[2] = Math.max(b[2], x + this.r); b[3] = Math.max(b[3], y + this.r); }
+    this.boxes.set(p, b);
+    return b;
+  }
+  // the sea side of a coastal hex (0 to 5 = e, se, sw, w, nw, ne), or -1: open water two hexes out first
+  seaDir(i: number): number {
+    for (let k = 0; k < 6; k++) { const j = this.neighbor(i, k); if (j >= 0 && this.own[j] === WATER) { const j2 = this.neighbor(j, k); if (j2 < 0 || this.own[j2] === WATER) return k; } }
+    for (let k = 0; k < 6; k++) { const j = this.neighbor(i, k); if (j >= 0 && this.own[j] === WATER) return k; }
+    return -1;
+  }
+}
+
+// ---------- sprites ----------
+// 512 x 704 images, a hex 480 wide anchored at (256, 419). kept at three sizes so they scale down clean
+const SPR = { w: 512, h: 704, cx: 256, cy: 419, hexW: 480 };
+type Sprite = [HTMLCanvasElement, HTMLCanvasElement, HTMLImageElement];
+const sprites = new Map<string, Sprite | null>();
+function sprite(name: string, base: string, onLoad: () => void): Sprite | null {
+  if (sprites.has(name)) return sprites.get(name)!;
+  sprites.set(name, null);
+  const img = new Image();
+  img.onload = () => {
+    const mk = (w: number) => { const c = document.createElement("canvas"), k = w / SPR.hexW; c.width = Math.ceil(SPR.w * k); c.height = Math.ceil(SPR.h * k); const g = c.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, c.width, c.height); return c; };
+    sprites.set(name, [mk(72), mk(200), img]);
+    onLoad();
+  };
+  img.src = `${base}art/hex/${name}.png`;
+  return null;
+}
+
+// what a layer puts on a hex instead of its terrain (a city block, a building): sprite names, drawn in order
+export type HexSprites = Map<number, string[]>;
+
+// ---------- the painter ----------
+const CH = 64; // hexes per near chunk side (2 px per hex)
+const FAR = 128; // hexes per far chunk side (1 px per hex)
+const SPILL = 3;
+
+export class HexPainter {
+  private landT: Uint8ClampedArray; // terrain color per hex, shaded
+  private pol = new Uint8ClampedArray(0); // political color per province
+  private polVersion = 0;
+  private chunks = new Map<string, { img: HTMLCanvasElement; v: number }>();
+  private borders: BakedTiles;
+  private grain: CanvasPattern | null = null;
+  private stateOf: Uint16Array; // per province, a number per us state (0 abroad)
+  private nationOf: Uint16Array; // per province, a number per owner
+  sprites: HexSprites = new Map();
+
+  constructor(readonly w: HexWorld, private base: string, private redraw: () => void, usStates: string[]) {
+    const n = w.n, t = new Uint8ClampedArray(n * 3);
+    for (let i = 0; i < n; i++) {
+      if (w.own[i] === WATER) continue;
+      const c = TC[w.terrain(i)] ?? TC.grass, sh = (0.72 + (w.shade[i] / 255) * 0.56) * (1 + (hsh(i) - 0.5) * 0.05);
+      t[i * 3] = c[0] * sh; t[i * 3 + 1] = c[1] * sh; t[i * 3 + 2] = c[2] * sh;
+    }
+    this.landT = t;
+    this.stateOf = new Uint16Array(w.provinces);
+    this.nationOf = new Uint16Array(w.provinces);
+    this.setStates(usStates);
+    const owners = new Map<string, number>();
+    w.owner.forEach((o, p) => { if (!owners.has(o)) owners.set(o, owners.size + 1); this.nationOf[p] = owners.get(o)!; });
+    this.borders = new BakedTiles((g, box, s) => this.paintBorders(g, box, s), [w.x0 - 40, w.y0 - 10, w.x0 + WORLD_W + 40, w.y0 + w.rows * w.rh + 10]);
+  }
+
+  // the us state each county counts toward (merges resolved by the shell)
+  setStates(states: string[]) {
+    const ids = new Map<string, number>();
+    states.forEach((s, p) => { if (!ids.has(s)) ids.set(s, ids.size + 1); this.stateOf[p] = ids.get(s)!; });
+    this.borders?.clear();
+  }
+
+  // the color of every province for the current map mode
+  setColors(colors: RGB[]) {
+    const pol = new Uint8ClampedArray(this.w.provinces * 3);
+    colors.forEach((c, p) => { pol[p * 3] = c[0]; pol[p * 3 + 1] = c[1]; pol[p * 3 + 2] = c[2]; });
+    this.pol = pol;
+    this.polVersion++;
+  }
+
+  // ---------- the smooth color images, per chunk ----------
+  // kind: "lt" land in terrain colors, "lp" land in map mode colors, "wt" and "wp" the sea, "far" the
+  // whole picture zoomed out (1 px per hex)
+  private chunk(kind: string, cx: number, cy: number, mix: number): HTMLCanvasElement {
+    const far = kind === "far", size = far ? FAR : CH, key = `${kind}:${cx}:${cy}`;
+    const political = kind === "lp" || kind === "wp" || far, v = political ? this.polVersion * 100 + Math.round(mix * 100) : 0;
+    const hit = this.chunks.get(key);
+    if (hit && hit.v === v) { this.chunks.delete(key); this.chunks.set(key, hit); return hit.img; }
+    const img = this.makeChunk(kind, cx * size, cy * size, size, mix);
+    this.chunks.set(key, { img, v });
+    if (this.chunks.size > 900) for (const k of [...this.chunks.keys()].slice(0, 120)) this.chunks.delete(k);
+    return img;
+  }
+  private makeChunk(kind: string, c0: number, r0: number, size: number, mix: number): HTMLCanvasElement {
+    const w = this.w, far = kind === "far", M = SPILL + 1, cols = size + M * 2, rows = size + M * 2;
+    const col = new Float32Array(cols * rows * 3), has = new Uint8Array(cols * rows);
+    const land = kind === "lt" || kind === "lp";
+    for (let y = 0; y < rows; y++) {
+      const r = r0 + y - M;
+      if (r < 0 || r >= w.rows) continue;
+      for (let x = 0; x < cols; x++) {
+        const i = w.index(c0 + x - M, r), o = (y * cols + x) * 3, isLand = w.own[i] !== WATER;
+        let rgb: RGB | null = null;
+        if (far) rgb = isLand ? this.landColor(i, mix) : this.waterColor(i, true);
+        else if (land && isLand) rgb = kind === "lp" ? this.landColor(i, mix) : [this.landT[i * 3], this.landT[i * 3 + 1], this.landT[i * 3 + 2]];
+        else if (!land && !isLand) rgb = this.waterColor(i, kind === "wp");
+        if (!rgb) continue;
+        col[o] = rgb[0]; col[o + 1] = rgb[1]; col[o + 2] = rgb[2]; has[y * cols + x] = 1;
+      }
+    }
+    // spill into the other side a few hexes, so the scaled-up image never shows a seam at the coast
+    if (!far) for (let pass = 0; pass < SPILL; pass++) {
+      const next = has.slice();
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const q = y * cols + x;
+        if (has[q]) continue;
+        const d = (r0 + y - M) & 1 ? NBO : NBE;
+        let k = 0, R = 0, G = 0, B = 0;
+        for (const [dx, dy] of d) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= cols || yy >= rows) continue; const j = yy * cols + xx; if (has[j]) { k++; R += col[j * 3]; G += col[j * 3 + 1]; B += col[j * 3 + 2]; } }
+        if (k) { col[q * 3] = R / k; col[q * 3 + 1] = G / k; col[q * 3 + 2] = B / k; next[q] = 1; }
+      }
+      has.set(next);
+    }
+    // 2 px per hex (odd rows shifted a pixel), 1 hex of margin all round so smoothing doesn't seam
+    const W = far ? size + 2 : size * 2 + 1 + 4, H = size + 2;
+    const cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    const g = cv.getContext("2d")!, id = g.createImageData(W, H), d = id.data;
+    for (let y = 0; y < H; y++) {
+      const ly = y - 1 + M, r = r0 + y - 1;
+      for (let x = 0; x < W; x++) {
+        const lx = far ? x - 1 + M : ((x - 2 - (r & 1)) >> 1) + M, cell = ly * cols + Math.max(0, Math.min(cols - 1, lx)), q = cell * 3, o = (y * W + x) * 4;
+        // past the spill there's nothing: see-through, so the land image doesn't cover the sea
+        d[o] = col[q]; d[o + 1] = col[q + 1]; d[o + 2] = col[q + 2]; d[o + 3] = has[cell] ? 255 : 0;
+      }
+    }
+    g.putImageData(id, 0, 0);
+    return cv;
+  }
+  private landColor(i: number, mix: number): RGB {
+    const p = this.w.own[i], t = this.landT, o = i * 3, q = p * 3, sh = 0.72 + (this.w.shade[i] / 255) * 0.56;
+    return [t[o] + (this.pol[q] * sh - t[o]) * mix, t[o + 1] + (this.pol[q + 1] * sh - t[o + 1]) * mix, t[o + 2] + (this.pol[q + 2] * sh - t[o + 2]) * mix];
+  }
+  private waterColor(i: number, political: boolean): RGB {
+    const d = this.w.aux[i], j = 1 + (hsh(i) - 0.5) * 0.03;
+    const a = political ? [44, 76, 112] : [64, 128, 164], b = political ? [12, 23, 40] : [20, 54, 92], t = Math.min(1, (d - 1) / (political ? 8 : 7));
+    return [(a[0] + (b[0] - a[0]) * t) * j, (a[1] + (b[1] - a[1]) * t) * j, (a[2] + (b[2] - a[2]) * t) * j];
+  }
+  // draw one kind of image over the view, chunk by chunk (in map units, this world copy)
+  private images(ctx: CanvasRenderingContext2D, view: number[], kind: string, mix: number, alpha = 1) {
+    const w = this.w, far = kind === "far", size = far ? FAR : CH;
+    const c0 = Math.max(0, Math.floor((view[0] - w.x0) / w.hw / size)), c1 = Math.min(Math.ceil(w.cols / size) - 1, Math.floor((view[2] - w.x0) / w.hw / size));
+    const r0 = Math.max(0, Math.floor((view[1] - w.y0) / w.rh / size)), r1 = Math.min(Math.ceil(w.rows / size) - 1, Math.floor((view[3] - w.y0) / w.rh / size));
+    ctx.globalAlpha = alpha;
+    for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
+      const img = this.chunk(kind, cx, cy, mix), y = w.y0 + w.r - w.rh / 2 + cy * size * w.rh;
+      if (far) ctx.drawImage(img, 1, 1, size, size, w.x0 + cx * size * w.hw, y, size * w.hw, size * w.rh);
+      else ctx.drawImage(img, 2, 1, size * 2 + 1, size, w.x0 + cx * size * w.hw, y, (size + 0.5) * w.hw, size * w.rh);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- borders zoomed out, baked ----------
+  private paintBorders(g: CanvasRenderingContext2D, box: [number, number, number, number], s: number) {
+    const w = this.w;
+    const r0 = Math.max(0, Math.floor((box[1] - w.y0) / w.rh) - 1), r1 = Math.min(w.rows - 1, Math.ceil((box[3] - w.y0) / w.rh) + 1);
+    const coast = new Path2D(), state = new Path2D(), nation = new Path2D(), prov = new Path2D();
+    const showProv = s > 3.5;
+    for (let r = r0; r <= r1; r++) {
+      const ca = Math.floor((box[0] - w.x0) / w.hw) - 1, cb = Math.ceil((box[2] - w.x0) / w.hw) + 1;
+      for (let c = ca; c <= cb; c++) {
+        const i = w.index(c, r), p = w.own[i];
+        if (p === WATER) continue;
+        const x = w.cx(c, r), y = w.cy(r);
+        for (let k = 0; k < 6; k++) {
+          const j = w.neighbor(i, k);
+          if (j < 0) continue;
+          const q = w.own[j];
+          let path: Path2D | null = null;
+          if (q === WATER) path = coast;
+          else if (k < 3 && q !== p) path = this.nationOf[q] !== this.nationOf[p] ? nation : this.stateOf[q] !== this.stateOf[p] ? state : showProv ? prov : null;
+          if (!path) continue;
+          const a = w.corner(x, y, k), b = w.corner(x, y, k + 1);
+          path.moveTo(a[0], a[1]); path.lineTo(b[0], b[1]);
+        }
+      }
+    }
+    g.lineCap = "round"; g.lineJoin = "round";
+    g.strokeStyle = "rgba(140,185,220,.16)"; g.lineWidth = 7 / s + 0.5 * w.r; g.stroke(coast);
+    g.strokeStyle = "rgba(205,222,235,.55)"; g.lineWidth = 1 / s; g.stroke(coast);
+    if (showProv) { g.strokeStyle = "rgba(20,30,48,.22)"; g.lineWidth = 0.7 / s; g.stroke(prov); }
+    g.strokeStyle = "rgba(20,30,48,.5)"; g.lineWidth = 1 / s; g.stroke(state);
+    g.strokeStyle = "rgba(16,18,24,.85)"; g.lineWidth = 2 / s; g.stroke(nation);
+  }
+
+  // ---------- one frame, in map units (the context is already set to this world copy) ----------
+  // k: pixels per map unit. terrain: the political modes, whose colors fade to the land up close
+  // returns true while baked tiles are still filling in (draw again soon)
+  draw(ctx: CanvasRenderingContext2D, view: number[], k: number, dpr: number, terrain: boolean, busy: boolean): boolean {
+    const w = this.w, hexPx = w.hw * k;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    const mix = terrain ? 0.8 : 0.9;
+    if (!this.grain) this.grain = makeGrain(ctx);
+    if (hexPx < 6) {
+      this.images(ctx, view, "far", mix);
+      return !this.borders.draw(ctx, k, dpr, view as [number, number, number, number], busy ? 0 : 2);
+    }
+    if (hexPx < 16) {
+      // the near images, blended into the political ones
+      this.images(ctx, view, "wp", mix);
+      this.images(ctx, view, "lp", mix);
+      this.overlay(ctx, view, 0.55);
+      return !this.borders.draw(ctx, k, dpr, view as [number, number, number, number], busy ? 0 : 2);
+    }
+    // close: live hexes
+    const tint = terrain ? Math.max(0, Math.min(1, (46 - hexPx) / 28)) : 0.75, u = Math.min(1, hexPx / 84);
+    const rr0 = Math.max(0, Math.floor((view[1] - w.y0) / w.rh) - 1), rr1 = Math.min(w.rows - 1, Math.ceil((view[3] - w.y0) / w.rh) + 1);
+    const cc0 = Math.floor((view[0] - w.x0) / w.hw) - 1, cc1 = Math.ceil((view[2] - w.x0) / w.hw) + 1;
+    const landP = new Path2D(), coast = new Path2D(), grid = new Path2D(), prov = new Path2D(), state = new Path2D(), nation = new Path2D();
+    const g = 1.01;
+    for (let r = rr0; r <= rr1; r++) for (let c = cc0; c <= cc1; c++) {
+      const i = w.index(c, r), p = w.own[i];
+      if (p === WATER) continue;
+      const x = w.cx(c, r), y = w.cy(r);
+      for (let q = 0; q < 6; q++) { const a = -Math.PI / 6 + (q * Math.PI) / 3, px = x + Math.cos(a) * w.r * g, py = y + Math.sin(a) * w.r * g; if (q) landP.lineTo(px, py); else landP.moveTo(px, py); }
+      for (let q = 0; q < 6; q++) {
+        const j = w.neighbor(i, q);
+        if (j < 0) continue;
+        const o = w.own[j];
+        let path: Path2D | null = null;
+        if (o === WATER) path = coast;
+        else if (q < 3) path = o === p ? grid : this.nationOf[o] !== this.nationOf[p] ? nation : this.stateOf[o] !== this.stateOf[p] ? state : prov;
+        if (!path) continue;
+        const a = w.corner(x, y, q), b = w.corner(x, y, q + 1);
+        path.moveTo(a[0], a[1]); path.lineTo(b[0], b[1]);
+      }
+    }
+    // the sea: smooth depth, then wave marks
+    this.images(ctx, view, "wt", mix);
+    if (tint > 0) this.images(ctx, view, "wp", mix, tint);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(150,205,225,.28)"; ctx.lineWidth = (16 * u + 3) / k; ctx.stroke(coast); // shallows glow under the land edge
+    // the land, clipped to its hexes
+    ctx.save(); ctx.clip(landP);
+    this.images(ctx, view, "lt", mix);
+    if (tint > 0) this.images(ctx, view, "lp", mix, tint);
+    this.overlay(ctx, view, 0.85);
+    ctx.strokeStyle = `rgba(${(196 + 9 * tint) | 0},${(178 + 44 * tint) | 0},${(128 + 107 * tint) | 0},.9)`; ctx.lineWidth = (9 * u + 2) / k; ctx.stroke(coast); // beach, only on the land side
+    ctx.restore();
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = (1.4 * u + 0.5) / k; ctx.stroke(coast);
+    if (hexPx >= 26) { ctx.strokeStyle = `rgba(20,30,10,${0.05 + 0.09 * u})`; ctx.lineWidth = 1 / k; ctx.stroke(grid); }
+    ctx.strokeStyle = `rgba(30,26,12,${0.3 + 0.25 * u})`; ctx.lineWidth = (1 + 1.4 * u) / k; ctx.stroke(prov);
+    ctx.strokeStyle = "rgba(20,16,8,.8)"; ctx.lineWidth = (2 + 3.4 * u) / k; ctx.stroke(state); ctx.strokeStyle = "rgba(232,210,140,.8)"; ctx.lineWidth = (0.6 + 1.1 * u) / k; ctx.stroke(state);
+    ctx.strokeStyle = "rgba(14,12,10,.92)"; ctx.lineWidth = (3 + 5 * u) / k; ctx.stroke(nation); ctx.strokeStyle = "rgba(255,236,170,.9)"; ctx.lineWidth = (1 + 1.4 * u) / k; ctx.stroke(nation);
+    // sprites: terrain on every land hex, or what a layer put there
+    if (hexPx >= 34) {
+      ctx.globalAlpha = Math.min(1, (hexPx - 34) / 14 + 0.25);
+      for (let r = rr0; r <= rr1; r++) for (let c = cc0; c <= cc1; c++) {
+        const i = w.index(c, r);
+        if (w.own[i] === WATER) continue;
+        const x = w.cx(c, r), y = w.cy(r), mine = this.sprites.get(i);
+        if (mine) { for (const s of mine) this.drawSprite(ctx, s, x, y, hexPx); continue; }
+        const t = w.terrain(i), sp = t in TSPR ? TSPR[t] : t;
+        if (sp) this.drawSprite(ctx, `def_t_${sp}_${"abc"[w.aux[i] & 3] ?? "a"}`, x, y, hexPx);
+      }
+      ctx.globalAlpha = 1;
+    }
+    return false;
+  }
+  // a sprite on a hex middle, scaled so its hex is the grid's hex
+  drawSprite(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, hexPx: number) {
+    const s = sprite(name, this.base, this.redraw);
+    if (!s) return;
+    const src = hexPx <= 80 ? s[0] : hexPx <= 220 ? s[1] : s[2], q = this.w.hw / SPR.hexW;
+    ctx.drawImage(src, x - SPR.cx * q, y - SPR.cy * q, SPR.w * q, SPR.h * q);
+  }
+  // paper grain, so flat color never looks flat (256 px over 8 hexes, in map units)
+  private overlay(ctx: CanvasRenderingContext2D, view: number[], alpha: number) {
+    if (!this.grain) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "soft-light";
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = this.grain;
+    ctx.fillRect(view[0], view[1], view[2] - view[0], view[3] - view[1]);
+    ctx.restore();
+  }
+}
+
+function makeGrain(ctx: CanvasRenderingContext2D): CanvasPattern | null {
+  const s = 256, c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d")!;
+  let seed = 5;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = "#808080"; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 2600; i++) {
+    const v = rnd(), x = rnd() * s, y = rnd() * s, r = 1 + rnd() * 5;
+    g.fillStyle = v < 0.5 ? `rgba(0,0,0,${0.03 + rnd() * 0.05})` : `rgba(255,255,255,${0.03 + rnd() * 0.05})`;
+    const rot = rnd() * 3;
+    for (const [dx, dy] of [[0, 0], [s, 0], [0, s], [-s, 0], [0, -s]]) { g.beginPath(); g.ellipse(x + dx, y + dy, r * 1.6, r, rot, 0, 7); g.fill(); }
+  }
+  const pat = ctx.createPattern(c, "repeat");
+  pat?.setTransform(new DOMMatrix().scale(6 / s));
+  return pat;
+}
+
+// "#rrggbb", "rgb(...)" or any css color to rgb, through a canvas (remembered)
+const parsed = new Map<string, RGB>();
+let probe: CanvasRenderingContext2D | null = null;
+export function rgbOf(css: string): RGB {
+  const hit = parsed.get(css);
+  if (hit) return hit;
+  probe ??= document.createElement("canvas").getContext("2d")!;
+  probe.fillStyle = "#000";
+  probe.fillStyle = css;
+  const v = String(probe.fillStyle);
+  let out: RGB = [94, 134, 174];
+  if (v.startsWith("#")) out = [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16)];
+  else { const m = v.match(/[\d.]+/g); if (m) out = [+m[0], +m[1], +m[2]]; }
+  parsed.set(css, out);
+  return out;
+}

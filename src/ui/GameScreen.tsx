@@ -9,7 +9,7 @@ import { saveToSlot } from "./saves";
 import { clockApi } from "../modules/clock";
 import { MapStage } from "./shell/MapStage";
 import { TopBar } from "./shell/TopBar";
-import { PanelBar, PanelSlots } from "./shell/Panels";
+import { PanelSlots } from "./shell/Panels";
 import { Lens } from "./shell/Lens";
 import { Dispatches } from "./shell/Dispatches";
 import { FieldCard } from "./shell/FieldCard";
@@ -50,8 +50,8 @@ export function GameScreen() {
     <div className={`app ${leftOpen ? "left-open" : ""}`}>
       <MapStage />
       <TopBar />
+      {/* the news wire runs in a thin strip under the bar (the panel keys are in the bar now) */}
       <div id="subbar">
-        <PanelBar />
         <NewsWire />
       </div>
       <Alerts />
