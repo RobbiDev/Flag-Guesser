@@ -242,7 +242,8 @@ export class ProvinceMap {
     // itself isn't redrawn 25 times a second just for them
     this.fx = document.createElement("canvas");
     this.fx.setAttribute("aria-hidden", "true");
-    this.fx.style.cssText = "position:fixed;pointer-events:none;z-index:1";
+    // the vignette is css on this canvas: the browser composites it, no canvas work per frame
+    this.fx.style.cssText = "position:fixed;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.45) 100%)";
     canvas.after(this.fx);
     this.fxCtx = this.fx.getContext("2d")!;
     this.observer = new ResizeObserver(() => this.resize());
@@ -343,18 +344,34 @@ export class ProvinceMap {
     const shapeOf = (p: number) => () => world.path(p);
     for (const c of this.counties) Object.defineProperty(c, "path", { get: shapeOf(c.index), configurable: true });
     for (const f of this.foreign) Object.defineProperty(f, "path", { get: shapeOf(f.index), configurable: true });
-    this.applyColors();
+    this.applyColors(true);
     this.schedule(true);
+    painter_warm(this);
   }
   // the us state of every province (resolved by the shell), "" abroad
   private stateList(): string[] {
     const n = this.hex?.provinces ?? this.counties.length;
     return Array.from({ length: n }, (_, p) => (p < this.counties.length ? this.stateOf(this.counties[p].state) : ""));
   }
-  // each hex takes its province's color: a county its own, a province abroad its 1938 country's
-  private applyColors() {
+  // each hex takes its province's color: a county its own, a province abroad its 1938 country's.
+  // a new color means new ground images and a repaint, so while the game runs the colors catch up at
+  // most a couple of times a second (a new mode applies at once), and nothing happens if none changed
+  private colorsKey = "";
+  private colorsAt = 0;
+  private colorsTimer = 0;
+  private applyColors(now = false) {
     const w = this.hex, painter = this.painter;
     if (!w || !painter) return;
+    const key = this.countyFill.join() + "|" + this.countryFill.join();
+    if (key === this.colorsKey) return;
+    const wait = 600 - (performance.now() - this.colorsAt);
+    if (!now && wait > 0) {
+      clearTimeout(this.colorsTimer);
+      this.colorsTimer = window.setTimeout(() => this.applyColors(true), wait);
+      return;
+    }
+    this.colorsKey = key;
+    this.colorsAt = performance.now();
     const byRegion = new Map<number, string>();
     this.countries.forEach((c, i) => byRegion.set(c.index, this.countryFill[i] ?? "#3c424b"));
     const colors = Array.from({ length: w.provinces }, (_, p) => {
@@ -362,6 +379,7 @@ export class ProvinceMap {
       return rgbOf(byRegion.get(w.regionOf[p - w.counties]) ?? "#3c424b");
     });
     painter.setColors(colors);
+    this.schedule();
   }
 
   // the big lakes are water hexes now; kept so callers don't change
@@ -432,7 +450,7 @@ export class ProvinceMap {
     if (same) return;
     this.countyFill = countyFill;
     this.countryFill = countryFill;
-    this.applyColors();
+    this.applyColors(modeChanged);
     if (modeChanged && paint.world && this.cam.k > 2) this.flyTo(-45, 35, 1.05);
     this.schedule();
   }
@@ -557,19 +575,7 @@ export class ProvinceMap {
     };
     const busy = performance.now() - this.lastMove < 180;
     for (const l of this.layers) l.beforeDraw?.(this, k);
-    for (const n of copies) {
-      world(n);
-      if (this.painter && this.painter.draw(ctx, this.view, k, dpr, !!this.paint.terrain, busy)) this.keepAnimating(busy ? 200 : 16);
-    }
-    if (!this.showIds && this.paper) {
-      ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalCompositeOperation = "overlay";
-      ctx.globalAlpha = 0.22;
-      ctx.fillStyle = this.paper;
-      ctx.fillRect(0, 0, this.vw, this.vh);
-      ctx.restore();
-    }
+    this.drawGround(busy);
     const suppress = this.layers.some((l) => l.suppressLabels?.(this));
     for (const n of copies) {
       if (this.showIds) break;
@@ -587,11 +593,6 @@ export class ProvinceMap {
     this.ox = 0;
     this.markersHidden = suppress;
     this.drawFx();
-    const v = ctx.createRadialGradient(this.vw / 2, this.vh / 2, Math.min(this.vw, this.vh) * 0.35, this.vw / 2, this.vh / 2, Math.max(this.vw, this.vh) * 0.75);
-    v.addColorStop(0, "rgba(0,0,0,0)");
-    v.addColorStop(1, "rgba(0,0,0,.45)");
-    ctx.fillStyle = v;
-    ctx.fillRect(0, 0, this.vw, this.vh);
     if (this.fade) {
       const t = (performance.now() - this.fade.start) / 220;
       if (t < 1) { ctx.globalAlpha = 1 - t; ctx.drawImage(this.fade.img, 0, 0, this.vw, this.vh); ctx.globalAlpha = 1; this.keepAnimating(); }
@@ -601,6 +602,71 @@ export class ProvinceMap {
     this.onZoom(this.cam.k);
     // pulsing markers and perimeters keep the map moving, at a gentler rate than full speed
     if (this.animating) window.setTimeout(() => this.schedule(), this.animating);
+  }
+
+  // make a few of the zoomed out ground images ahead of time; false when they're all made
+  warmGround(from: number, count: number): boolean {
+    return this.painter ? this.painter.warm(from, count, !!this.paint.terrain) : false;
+  }
+
+  // ---------- the ground, cached ----------
+  // the hex ground is painted into a buffer bigger than the screen. panning slides the buffer; it's
+  // repainted only when the camera runs off its edge, the zoom changes (while zooming the old one is
+  // scaled as a stand-in), or something it shows changed
+  private ground = { cv: document.createElement("canvas"), k: 0, x: 0, y: 0, mx: 0, my: 0, key: "", stale: false };
+  private drawGround(busy: boolean) {
+    const painter = this.painter, ctx = this.ctx, dpr = this.dpr, k = this.cam.k, gr = this.ground;
+    if (!painter) return;
+    const key = `${painter.version}:${!!this.paint.terrain}:${this.vw}x${this.vh}:${dpr}`;
+    // stale: baked borders were still filling in. it waits until the camera stops
+    const fits = gr.k === k && gr.key === key && !(gr.stale && !busy) && Math.abs(this.cam.x - gr.x) <= gr.mx && Math.abs(this.cam.y - gr.y) <= gr.my;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!fits && gr.k && gr.k !== k && busy && gr.key === key) {
+      // zooming: the last picture scaled, until the wheel stops
+      const sc = k / gr.k;
+      ctx.drawImage(gr.cv, dpr * (this.cam.x - (gr.x + gr.mx) * sc), dpr * (this.cam.y - (gr.y + gr.my) * sc), gr.cv.width * sc, gr.cv.height * sc);
+      ctx.restore();
+      this.keepAnimating(120);
+      return;
+    }
+    if (!fits) {
+      const mx = Math.round(this.vw * 0.3), my = Math.round(this.vh * 0.3);
+      const W = Math.ceil((this.vw + mx * 2) * dpr), H = Math.ceil((this.vh + my * 2) * dpr);
+      if (gr.cv.width !== W || gr.cv.height !== H) { gr.cv.width = W; gr.cv.height = H; }
+      const g = gr.cv.getContext("2d")!;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, W, H);
+      const lap = WORLD_W * k, left = WORLD_LEFT * k + this.cam.x + mx;
+      let more = false;
+      for (let n = Math.floor(-left / lap) - 1; left + n * lap < this.vw + mx * 2; n++) {
+        if (left + (n + 1) * lap <= 0) continue;
+        const ox = n * WORLD_W * k;
+        g.setTransform(dpr * k, 0, 0, dpr * k, dpr * (this.cam.x + mx + ox), dpr * (this.cam.y + my));
+        const view = [(-this.cam.x - mx - ox) / k, (-this.cam.y - my) / k, (this.vw + mx - this.cam.x - ox) / k, (this.vh + my - this.cam.y) / k];
+        if (painter.draw(g, view, k, dpr, !!this.paint.terrain, busy)) more = true;
+      }
+      // the paper grain goes on the ground once, here, not over the whole screen every frame
+      if (this.paper) {
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.globalCompositeOperation = "overlay";
+        g.globalAlpha = 0.22;
+        g.fillStyle = this.paper;
+        // anchored to the map, so it doesn't jump when the buffer repaints
+        g.save(); g.translate(((this.cam.x + mx) % 256) - 256, ((this.cam.y + my) % 256) - 256); g.fillRect(0, 0, this.vw + mx * 2 + 512, this.vh + my * 2 + 512); g.restore();
+        g.globalCompositeOperation = "source-over";
+        g.globalAlpha = 1;
+      }
+      Object.assign(gr, { k, x: this.cam.x, y: this.cam.y, mx, my, key, stale: more });
+      // baked borders still filling in: paint again soon
+      if (more) this.keepAnimating(busy ? 200 : 30);
+    }
+    // a straight copy of the part on screen: whole pixels, no smoothing
+    const sx = Math.round(dpr * (gr.x + gr.mx - this.cam.x)), sy = Math.round(dpr * (gr.y + gr.my - this.cam.y));
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(gr.cv, sx, sy, this.canvas.width, this.canvas.height, 0, 0, this.canvas.width, this.canvas.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.restore();
   }
 
   // the picked state or province: its border drawn bright, a faint wash inside
@@ -1047,4 +1113,17 @@ export function spotIn(ring: XY[]) {
   scan(mx, my, x1 - x0, y1 - y0, 20);
   scan(best.x, best.y, (x1 - x0) / 10, (y1 - y0) / 10, 10);
   return best;
+}
+
+// after the hex grid loads: make the zoomed out ground images in idle time, a few at a time, so the
+// first zoom out to the whole world doesn't stall
+function painter_warm(map: ProvinceMap) {
+  const idle = (fn: () => void) => ("requestIdleCallback" in window ? window.requestIdleCallback(fn, { timeout: 500 }) : globalThis.setTimeout(fn, 30));
+  let i = 0;
+  const step = () => {
+    const more = map.warmGround(i, 6);
+    i += 6;
+    if (more) idle(step);
+  };
+  idle(step);
 }
