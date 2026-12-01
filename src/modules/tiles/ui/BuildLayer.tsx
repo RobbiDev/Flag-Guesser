@@ -144,13 +144,19 @@ function pos([x, y]: XY) {
   return { x, y };
 }
 
-// turn build mode on or off. on flies in close if you're far out
-export function setBuild(on: boolean, county: number | null = null) {
-  const map = mapHandle.map;
+// build mode lives in the cities overlay: turning one on turns on the other
+const CITIES = "cities";
+let before = "political"; // the overlay to go back to when build mode ends
+// turn build mode on or off. fly = zoom in if you're far out (the Build button and B do; picking
+// the overlay from the lens doesn't move the map)
+export function setBuild(on: boolean, county: number | null = null, fly = true) {
+  const map = mapHandle.map, store = useGameStore.getState();
   useBuildUi.getState().set({ on, hover: null, sel: on ? county : null });
   document.body.classList.toggle("building", on);
-  useGameStore.getState().showCard(null);
-  if (map && on && county === null && map.cam.k < 40) map.flyToWorld(map.toWorld(map.vw / 2, map.canvas.clientHeight / 2), BUILD_K);
+  store.showCard(null);
+  if (on && store.mapMode !== CITIES) { before = store.mapMode; store.setMapMode(CITIES); }
+  if (!on && store.mapMode === CITIES) store.setMapMode(before === CITIES ? "political" : before);
+  if (map && on && fly && county === null && map.cam.k < 40) map.flyToWorld(map.toWorld(map.vw / 2, map.canvas.clientHeight / 2), BUILD_K);
   map?.schedule();
 }
 
@@ -194,6 +200,13 @@ export function BuildMode() {
       buildHook.enter = null;
     };
   }, []);
+  // picking the cities overlay from the lens opens build mode; picking another one closes it
+  const mapMode = useGameStore((s) => s.mapMode);
+  useEffect(() => {
+    const on = useBuildUi.getState().on;
+    if (mapMode === CITIES && !on) setBuild(true, null, false);
+    if (mapMode !== CITIES && on) { useBuildUi.getState().set({ on: false, sel: null, hover: null }); document.body.classList.remove("building"); mapHandle.map?.schedule(); }
+  }, [mapMode]);
   // redraw only when something on the tiles changed (a week passing, an order), not every sim day
   const tilesSig = tilesApi.isActive(g) ? JSON.stringify(tilesApi.getTiles(g)) : "";
   useEffect(() => { mapHandle.map?.schedule(); }, [tilesSig]);
@@ -241,7 +254,14 @@ function Tray({ county, order }: { county: number | null; order: (o: Order, text
         {tile && tile.items.length > 0 && (
           <>
             <div className="built">
-              {tile.items.map((b) => (
+              {tile.items.map((b) => b.baseId ? (
+                // a real base: the war department opens and closes it, from the military panel
+                <button key={b.id} className="tb base" title="Opened and closed by the War Department (Military panel)" onClick={() => useGameStore.getState().setOpenPanel("military")}>
+                  <img src={thumb(b.kind)} alt="" />
+                  <b>{tilesApi.baseName(g, b.baseId) || tilesApi.builds[b.kind].name}</b>
+                  <small>{tilesApi.builds[b.kind].name} · War Dept.</small>
+                </button>
+              ) : (
                 <button key={b.id} className={`tb ${b.weeks || b.razing ? "wip" : ""}`} disabled={!!b.razing}
                   title={b.weeks ? "Stop building it" : `Tear it down: ${money(Math.round(tilesApi.builds[b.kind].cost * tilesApi.raze.share * 100) / 100)}, ${tilesApi.raze.weeks} weeks`}
                   onClick={() => order({ type: "tiles/raze", county: c.index, buildingId: b.id }, b.weeks ? `Stopped the ${tilesApi.builds[b.kind].name.toLowerCase()} in ${place}` : `Tearing down a ${tilesApi.builds[b.kind].name.toLowerCase()} in ${place}`)}>

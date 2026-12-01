@@ -326,6 +326,8 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] the overlay's look: a quiet steel map over the terrain, our ground steel blue, allies lighter, enemies red, every base marked
 - [x] the forces panel: the army's armies with where they stand, click one to select it, form an army from the selection, disband one; select all, hold, front lines at war
 - [x] fixed: a right click no longer counts as a left click (it used to drop the selection)
+- [x] the cities overlay (3) is where you build: picking it opens build mode, B or the Build button switch to it, Esc twice or another overlay closes it
+- [x] the war department's real bases stand on their province tiles: forts as army bases, fields as airfields, navy yards as harbors, named in the tray; they follow bases opening and closing, and are run from the military panel, not torn down from the tray. the starting map no longer makes up army bases around cities
 - [ ] the next overlays to work this way: police and control, intel, diplomacy
 
 ### V1.1 (ideas after the UI pass)
@@ -1224,6 +1226,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: bases on the map tiles (army bases, airfields and navy yards where the war department's real bases are) and build mode tied to the cities overlay (Robby asked)
 - 2026-12-01: military overlay: the army stands at its bases from day one and moves in peacetime (by rail behind the lines); the military overlay is where you see and order it, with armies in the forces panel; wars send divisions up to the front instead of placing them there; distances now go the short way across the date line (Robby asked)
 - 2026-12-01: performance pass: terrain in web workers, baked tiles wait for the camera to stop, sprite mipmaps, smoke only up close, no redraws when nothing changed, half-resolution color wash, 1.5x canvas on retina. in headless chrome a frame went from about 300 ms to 14 ms at the start view and 70 ms to 4 ms over chicago; an idle map no longer redraws. build mode now outlines a merged province as one shape (Robby: the map was laggy)
 - 2026-12-01: hoi-style map: 3,142 counties merged into 1,493 provinces, a textured sea with shallow coasts, terrain under the whole world, a light glow inside every border (Robby asked for a simpler, hoi-like map with detailed water and fewer counties)

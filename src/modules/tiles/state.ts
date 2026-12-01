@@ -3,6 +3,7 @@
 
 import type { GameState, InitContext } from "../../core";
 import { citiesApi } from "../cities";
+import { militaryApi } from "../military";
 import { graphForScenario, type Graph } from "../theater";
 import { BUILDS, levelOf, slotsFor, type BuildKind } from "./data";
 
@@ -12,6 +13,7 @@ export interface Building {
   weeks: number; // weeks of building left, 0 = standing
   razing?: number; // weeks until it's torn down
   seed?: boolean; // there at the start: already counted in the economy, so it adds nothing new
+  baseId?: string; // a military base of the war department (it runs the base; this is how it looks on the map)
 }
 
 export interface Tile {
@@ -65,7 +67,8 @@ export function initTilesState({ scenario, game }: InitContext): TilesState {
     if (g.coastal[home] && city.population > 400) inTown.splice(1, 0, "port");
     inTown.slice(0, slotsFor(level)).forEach((kind) => add(tile, kind));
     state.tiles[home] = tile;
-    const picks: BuildKind[][] = [["farm"], ["suburb", "farm"], ["industry"], ["farm", "farm"], ["park"], ["mine"], ["military"]];
+    // (army bases and airfields come from the war department's real bases, not from here)
+    const picks: BuildKind[][] = [["farm"], ["suburb", "farm"], ["industry"], ["farm", "farm"], ["park"], ["mine"], ["farm", "park"]];
     nearest(g, home, 2 + level).forEach((county, i) => {
       if (state.tiles[county]) return;
       const t: Tile = { items: [] };
@@ -74,7 +77,38 @@ export function initTilesState({ scenario, game }: InitContext): TilesState {
       state.tiles[county] = t;
     });
   }
+  syncBases(state, game, g);
   return state;
+}
+
+// what a base looks like on its tile: forts are army bases, fields are airfields, navy yards are harbors
+const BASE_LOOK: Record<string, BuildKind> = { army: "military", training: "military", air: "airfield", naval: "port" };
+
+// the war department's open bases stand on their county tiles; closed ones leave. they're seed items:
+// the military module already counts what a base does
+export function syncBases(state: TilesState, game: GameState, g: Graph): boolean {
+  let changed = false;
+  const open = militaryApi.getBases(game).filter((b) => b.open);
+  const want = new Set(open.map((b) => b.id));
+  for (const [key, tile] of Object.entries(state.tiles)) {
+    const before = tile.items.length;
+    tile.items = tile.items.filter((b) => !b.baseId || want.has(b.baseId));
+    if (tile.items.length !== before) { changed = true; if (!tile.cityId && !tile.town && !tile.items.length) delete state.tiles[key]; }
+  }
+  const have = new Set(Object.values(state.tiles).flatMap((t) => t.items.map((b) => b.baseId).filter(Boolean)));
+  for (const base of open) {
+    if (have.has(base.id)) continue;
+    const county = homeCounty(g, base.stateId, base.lon, base.lat);
+    if (county < 0) continue;
+    const kind = BASE_LOOK[base.kind] ?? "military";
+    const tile = state.tiles[county] ?? (state.tiles[county] = { items: [] });
+    // a matching building from the starting map becomes the base, so it isn't there twice
+    const same = tile.items.find((b) => b.kind === kind && !b.baseId && b.seed);
+    if (same) same.baseId = base.id;
+    else tile.items.push({ id: state.nextId++, kind, weeks: 0, seed: true, baseId: base.id });
+    changed = true;
+  }
+  return changed;
 }
 
 export function tileOf(state: TilesState, county: number): Tile | undefined {

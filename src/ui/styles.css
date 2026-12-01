@@ -436,3 +436,5 @@ body.building #dispatches{opacity:.25;pointer-events:none}
 .wp-pick span{font:12px Inter;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wp-x{width:28px;border:0;border-left:1px solid var(--edge);background:none;color:var(--dim);cursor:pointer;font:700 15px Inter}
 .wp-x:hover{color:#d0604f}
+.built .tb.base{border-color:rgba(122,184,216,.5)}
+.built .tb.base:hover{border-color:#7ab8d8;background:rgba(122,184,216,.12)}

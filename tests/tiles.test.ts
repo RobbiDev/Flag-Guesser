@@ -75,4 +75,21 @@ describe("tiles", () => {
     game = runDays(game, registry, 21);
     expect(tilesApi.getTile(game, cook)!.items.find((b) => b.id === first.id)).toBeUndefined();
   });
+
+  it("puts the war department's bases on their tiles, and takes them off when they close", () => {
+    const { registry, game: start } = startGame(6);
+    let game = start;
+    const all = Object.values(tilesApi.getTiles(game)).flatMap((t) => t.items);
+    const bragg = all.find((b) => b.baseId === "fort_bragg");
+    expect(bragg?.kind).toBe("military");
+    expect(all.find((b) => b.baseId === "langley")?.kind).toBe("airfield");
+    expect(all.find((b) => b.baseId === "norfolk")?.kind).toBe("port");
+    // bases can't be torn down from the tray
+    const where = Number(Object.entries(tilesApi.getTiles(game)).find(([, t]) => t.items.some((b) => b.baseId === "fort_bragg"))![0]);
+    game = step(game, registry, [{ type: "tiles/raze", county: where, buildingId: bragg!.id }]);
+    expect(tilesApi.getTile(game, where)!.items.find((b) => b.id === bragg!.id)?.razing).toBeUndefined();
+    game = step(game, registry, [{ type: "military/close_base", baseId: "fort_bragg" }]);
+    game = runDays(game, registry, 8);
+    expect(Object.values(tilesApi.getTiles(game)).flatMap((t) => t.items).some((b) => b.baseId === "fort_bragg")).toBe(false);
+  });
 });
