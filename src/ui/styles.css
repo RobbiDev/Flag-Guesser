@@ -670,14 +670,12 @@ section#lens{width:262px;box-sizing:border-box}
 
 /* ---------- alerts under the panel strip ---------- */
 #alerts{position:fixed;top:106px;left:calc(50% + 62px);z-index:5;display:flex;gap:6px}
-.alert{position:relative;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--edge);background:linear-gradient(180deg,#232a33,#161b21);color:var(--ink);cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45)}
-.alert svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.alert > i{position:absolute;right:-5px;top:-6px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font:800 11px Inter;font-style:normal;color:#fff;background:#c9a53a;box-shadow:0 0 0 2px #14181d}
-.alert.bad > i{background:#c8332a}
-.alert.good > i{background:#3f8a4a}
-.alert.bad{border-color:rgba(200,51,42,.6)}
-.alert.good{border-color:rgba(63,138,74,.6)}
-.alert:hover{background:#2b333d}
+.alert{position:relative;width:46px;height:46px;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55));transition:transform .12s}
+.alert .art-tile{display:block;width:100%;height:100%}
+.alert:hover{transform:translateY(-2px)}
+.alert:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+/* painted icons (art pack 1) sit in the same box the line icons used; they ignore stroke styling */
+svg.ic-art{overflow:visible;stroke:none!important;fill:none}
 .al-tip{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:260px;padding:9px 11px;background:#14181d;border:1px solid var(--edge);box-shadow:0 10px 30px rgba(0,0,0,.6);font:13px/1.45 Inter;color:#d9d1bd;text-align:left;opacity:0;pointer-events:none;transition:opacity .12s;z-index:9}
 .al-tip b{display:block;font:800 15px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin-bottom:2px}
 .alert:hover .al-tip,.alert:focus-visible .al-tip{opacity:1}
@@ -728,3 +726,16 @@ section#lens{width:262px;box-sizing:border-box}
 .tt-info b{font:800 17px "Barlow Condensed";letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
 .tt-fx{color:#c9a53a}
 .tt-needs{color:var(--dim)}
+
+/* ---------- painted icons (art pack 1) need more room than the line icons did ---------- */
+#top .stat .sicw:has(.ic-art){background:none;border:0}
+#top .stat:hover .sicw:has(.ic-art){background:none}
+#top .stat .sicw > svg.ic-art{width:30px;height:30px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+#panelbar button{width:36px;height:34px}
+#panelbar button svg.ic-art{width:26px;height:26px}
+#panelbar button[aria-pressed=true] svg.ic-art,#panelbar button:hover svg.ic-art{filter:brightness(1.15)}
+#lens .lmodes button svg.ic-art{width:26px;height:26px}
+#lens .lmodes button:not([aria-pressed=true]) svg.ic-art{filter:saturate(.75)}
+.sp-icon svg.ic-art{width:30px;height:30px}
+#top .clock .date{display:flex;align-items:center;gap:8px}
+.date-ic{width:26px;height:26px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}

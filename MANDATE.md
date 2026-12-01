@@ -402,6 +402,10 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] the state file's old "Overview" tab is now "Profile", so it doesn't clash with the drawer's overview
 - [x] paused: a soft pulsing brass glow round the whole game under the top bar
 - [x] art pack 2 (press photos): event cards use the banner, the 1930s paper and the website lead use the rectangle, website cards and the event log use the square. one asset module (src/ui/eventArt.tsx) picks a picture from the event id and words, with a scene's setting or the story kind as fallback; the drawn halftone scenes are gone
+- [x] art pack 1 (painted icons): 49 icons in public/art/icons, loaded by name through src/ui/art.tsx. the kit's Icon draws the painted one wherever ICON_ART maps a name (top bar, panel strip, map modes, stat cards, groups, spirits), so every module switches at once; the date has the clock
+- [x] alerts are the pack's riveted tiles, drawn live (a port of tile() from the pack's make_alerts.py): red for a problem, green for something to do now; an alert can name its own painted icon (art)
+- [ ] painted icons for the political, states and terrain map modes and the map tools (the pack has none that fit yet)
+- [ ] diplomatic request tiles (blue, a flag plate) once ai countries make requests; ArtTile already takes a flag
 - [ ] photos for the dispatch slips and the news ticker header
 - [ ] more photos per kind, so two strikes in a row don't look the same
 
@@ -1301,6 +1305,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: Robby's art pack 1: painted icons across the top bar, panel strip and map modes, and riveted alert tiles (Robby asked)
 - 2026-12-01: one left drawer with folder tabs down its right edge for places and panels, no text highlighting, a fix for the camera sticking after right clicks, a brass glow while paused, and Robby's press photos on events, the news and the event log (Robby asked)
 - 2026-12-01: a hoi-style main menu over the world map, a new game page with start dates, flags and pick-on-the-map country select, and a confirm window; the description next to the research slot is gone (Robby asked)
 - 2026-12-01: research slots with a hoi-style tech tree, the research budget moved to the budget, alerts under the panel strip (Robby asked)
@@ -1541,6 +1546,8 @@ Calls Claude Code made on its own, each with a one line reason.
 - the menu game seed is random per confirm window; the custom game options moved from the old menu into the confirm window
 - the place file folder at the bottom merged into the left drawer as tabs, so there is one place to look; tabs go down the right edge (Robby asked), and the drawer keeps one width so tabs don't jump
 - press photos are jpg only (the svg copies stay out of the build to keep it small); a picture is picked from the words with a short ordered rule list, specific subjects first
+- art pack 1's flags (30x18, simplified) aren't used: the game already has the full svg flag set; the request tiles are built at runtime with our flags instead of the pack's samples
+- a kit icon with no painted match keeps its line icon, so nothing goes blank when new names appear
 
 ### Questions for Robby
 
