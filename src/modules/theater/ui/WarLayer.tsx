@@ -268,13 +268,15 @@ const layer: MapLayer = {
 
     // march and attack arrows (the troops show in every overlay; orders are given in the military one)
     for (const s of view.stacks) {
-      const moving = s.divisions.filter((d) => d.path.length);
-      if (!moving.length) continue;
-      const d = moving[0];
-      const pts: XY[] = [s.at, ...d.path.slice(0, 14).map((p) => centerOf(game, p))];
-      const attack = theaterApi.atWar(game, s.owner, theaterApi.controller(game, d.path[0]));
-      const mine = s.owner === "USA" || theaterApi.friends(game).has(s.owner);
-      arrow(ctx, pts, k, attack ? (mine ? "#e0a23a" : "#d0402a") : mine ? "#9fc0e6" : "#d98a7a", attack ? 5 : 3.2);
+      // one arrow per destination, all the way there (divisions in a stack can be going different places)
+      const byGoal = new Map<number, Division>();
+      for (const d of s.divisions) if (d.path.length && !byGoal.has(d.path[d.path.length - 1])) byGoal.set(d.path[d.path.length - 1], d);
+      for (const d of byGoal.values()) {
+        const pts: XY[] = [s.at, ...d.path.map((p) => centerOf(game, p))];
+        const attack = theaterApi.atWar(game, s.owner, theaterApi.controller(game, d.path[0]));
+        const mine = s.owner === "USA" || theaterApi.friends(game).has(s.owner);
+        arrow(ctx, pts, k, attack ? (mine ? "#e0a23a" : "#d0402a") : mine ? "#9fc0e6" : "#d98a7a", attack ? 5 : 3.2);
+      }
     }
 
     // fleets at sea
