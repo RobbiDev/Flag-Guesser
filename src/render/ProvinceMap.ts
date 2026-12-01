@@ -134,6 +134,21 @@ export interface MapLayer {
   hover?(map: ProvinceMap, x: number, y: number): string | null; // tooltip html, or null
 }
 
+// a five-point star, for capitals
+function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
+    if (i) ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "#f6edd0";
+  ctx.strokeStyle = "rgba(10,12,16,.85)";
+  ctx.lineWidth = 1.2;
+  ctx.fill();
+  ctx.stroke();
+}
+
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 // counties show (their lines and their shading) only from this zoom in
@@ -152,6 +167,9 @@ export class ProvinceMap {
   private lakes: { path: Path2D; box: Box }[] = [];
   private flatFill: { color: string; path: Path2D }[] = [];
   private flatColors: string[] = [];
+  // capitals and big cities abroad (world-cities.json), and the names of provinces abroad we hold
+  worldCities: Array<{ name: string; lon: number; lat: number; pop: number; owner: string; capital: number }> = [];
+  heldLabels: Array<{ name: string; lon: number; lat: number }> = [];
   private waves: CanvasPattern | null = null;
   private usShape: Path2D | null = null;
   private shelfTiles: BakedTiles | null = null;
@@ -189,10 +207,14 @@ export class ProvinceMap {
   private stateOf: (state: string) => string = (s) => s;
   private stateName: (state: string) => string | null = (s) => s;
   cities: MapCity[] = [];
-  markers: MapMarker[] = [];
+  private markerList: MapMarker[] = [];
+  get markers(): MapMarker[] { return this.markerList; }
+  // new markers start (or stop) the fx canvas's animation
+  set markers(list: MapMarker[]) { this.markerList = list; this.drawFx(); }
   layers: MapLayer[] = [];
   showIds = false;
   highlightState: string | null = null;
+  highlightCounty: number | null = null; // a province picked when zoomed in
 
   // camera
   cam = { x: 0, y: 0, k: 1 };
@@ -204,6 +226,10 @@ export class ProvinceMap {
   private frameQueued = false;
   private fade: { img: HTMLCanvasElement; start: number } | null = null;
   private animating = 0;
+  private fx: HTMLCanvasElement;
+  private fxCtx: CanvasRenderingContext2D;
+  private fxFrame = 0;
+  private markersHidden = false;
   private lastMove = 0;
 
   // callbacks
@@ -219,6 +245,13 @@ export class ProvinceMap {
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d")!;
+    // a see-through canvas on top for what moves all the time (pulsing event markers), so the map
+    // itself isn't redrawn 25 times a second just for them
+    this.fx = document.createElement("canvas");
+    this.fx.setAttribute("aria-hidden", "true");
+    this.fx.style.cssText = "position:fixed;pointer-events:none;z-index:1";
+    canvas.after(this.fx);
+    this.fxCtx = this.fx.getContext("2d")!;
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
     this.bindInput();
@@ -227,6 +260,8 @@ export class ProvinceMap {
   destroy() {
     this.observer.disconnect();
     for (const f of this.cleanup) f();
+    cancelAnimationFrame(this.fxFrame);
+    this.fx.remove();
     this.ready = false;
   }
 
@@ -332,6 +367,7 @@ export class ProvinceMap {
 
   // states can merge and split, so the state lines are rebuilt from who owns each county
   private rebuildStateMesh() {
+    this.stateOutlineFor = null;
     const owner = (i: number) => this.stateOf(this.counties[i].state);
     this.meshState = this.mesh((u) => u.length === 2 && owner(u[0]) !== owner(u[1]));
     this.meshCounty = this.mesh((u) => u.length === 2 && u[0] !== u[1] && owner(u[0]) === owner(u[1]));
@@ -542,8 +578,7 @@ export class ProvinceMap {
     const changed = this.counties.some((c) => resolve(c.state) !== this.stateOf(c.state));
     this.stateOf = resolve;
     this.stateName = name;
-    if (changed && this.ready) this.rebuildStateMesh();
-    this.schedule();
+    if (changed && this.ready) { this.rebuildStateMesh(); this.schedule(); }
   }
 
   setPaint(paint: MapPaint, fade = false) {
@@ -588,6 +623,10 @@ export class ProvinceMap {
     this.vh = this.canvas.clientHeight;
     this.canvas.width = Math.max(1, this.vw * this.dpr);
     this.canvas.height = Math.max(1, this.vh * this.dpr);
+    const box = this.canvas.getBoundingClientRect();
+    Object.assign(this.fx.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${this.vw}px`, height: `${this.vh}px` });
+    this.fx.width = this.canvas.width;
+    this.fx.height = this.canvas.height;
     this.schedule(true);
   }
 
@@ -787,7 +826,7 @@ export class ProvinceMap {
       ctx.strokeStyle = "rgba(230,225,205,.55)";
       ctx.lineWidth = 1.2 / k;
       ctx.stroke(this.meshNation);
-      if (this.highlightState) this.drawHighlight();
+      if (this.highlightState || this.highlightCounty !== null) this.drawHighlight();
       if (this.paint.icons) this.drawIcons(this.paint.icons, k);
       if (!suppress) this.drawCountryLabels(k);
       for (const l of this.layers) l.drawWorld?.(this, ctx, k);
@@ -798,7 +837,8 @@ export class ProvinceMap {
       for (const n of copies) { this.ox = n * WORLD_W * k; this.drawScreenLabels(k); }
     }
     this.ox = 0;
-    if (!suppress) this.drawMarkers();
+    this.markersHidden = suppress;
+    this.drawFx();
     const v = ctx.createRadialGradient(this.vw / 2, this.vh / 2, Math.min(this.vw, this.vh) * 0.35, this.vw / 2, this.vh / 2, Math.max(this.vw, this.vh) * 0.75);
     v.addColorStop(0, "rgba(0,0,0,0)");
     v.addColorStop(1, "rgba(0,0,0,.45)");
@@ -815,13 +855,38 @@ export class ProvinceMap {
     if (this.animating) window.setTimeout(() => this.schedule(), this.animating);
   }
 
+  // the picked state or province: its border drawn bright, a faint wash inside
   private drawHighlight() {
-    const { ctx } = this;
-    const id = this.highlightState;
+    const { ctx } = this, k = this.cam.k;
     ctx.save();
-    ctx.fillStyle = "rgba(214,173,85,.16)";
-    for (const c of this.counties) if (this.stateOf(c.state) === id) ctx.fill(c.path);
+    ctx.lineJoin = "round";
+    if (this.highlightCounty !== null) {
+      const c = this.counties[this.highlightCounty], o = c ? this.outlineOf(c.index) : null;
+      if (c && o) {
+        ctx.fillStyle = "rgba(214,173,85,.14)"; ctx.fill(c.path);
+        ctx.strokeStyle = "rgba(10,12,16,.6)"; ctx.lineWidth = 5 / k; ctx.stroke(o);
+        ctx.strokeStyle = "#f0c45a"; ctx.lineWidth = 2.2 / k; ctx.stroke(o);
+      }
+    } else if (this.highlightState) {
+      const id = this.highlightState;
+      if (this.stateOutlineFor !== id) {
+        // the state's outline: arcs with one side in the state and the other outside it
+        const inState = (u: number) => this.stateOf(this.counties[u]?.state ?? "") === id;
+        this.stateOutline = this.mesh((u) => (u.length === 1 ? inState(u[0]) : inState(u[0]) !== inState(u[1])));
+        this.stateOutlineFor = id;
+      }
+      ctx.fillStyle = "rgba(214,173,85,.1)";
+      for (const c of this.counties) if (this.stateOf(c.state) === id) ctx.fill(c.path);
+      ctx.strokeStyle = "rgba(10,12,16,.6)"; ctx.lineWidth = 5 / k; ctx.stroke(this.stateOutline);
+      ctx.strokeStyle = "#f0c45a"; ctx.lineWidth = 2.4 / k; ctx.stroke(this.stateOutline);
+    }
     ctx.restore();
+  }
+  private stateOutline = new Path2D();
+  private stateOutlineFor: string | null = null;
+  // province lines show from this zoom: clicks pick a province instead of its state
+  provincesShown() {
+    return this.cam.k >= COUNTY_K && !this.paint.world;
   }
 
   private drawCountryLabels(k: number) {
@@ -896,6 +961,7 @@ export class ProvinceMap {
       ctx.letterSpacing = "0px";
       ctx.globalAlpha = 1;
     }
+    if (k > 4.6 && !this.paint.world) this.drawWorldCities(k);
     if (this.citiesVisible()) {
       const citiesMode = !!this.paint.showCities;
       for (const c of this.cities) {
@@ -915,6 +981,43 @@ export class ProvinceMap {
         ctx.textAlign = "center";
       }
     }
+  }
+
+  // abroad, at the zoom the state names show: every capital as a star, the big cities as dots (more as
+  // you zoom in), and the names of provinces we hold. other countries' provinces stay unnamed
+  private drawWorldCities(k: number) {
+    const { ctx } = this;
+    ctx.globalAlpha = clamp01((k - 4.6) / 1.2);
+    for (const l of this.heldLabels) {
+      const xy = project([l.lon, l.lat]), x = this.sx(xy), y = this.sy(xy);
+      if (x < -60 || y < -20 || x > this.vw + 60 || y > this.vh + 20) continue;
+      const text = l.name.toUpperCase();
+      ctx.font = `600 12px "Barlow Condensed", "Arial Narrow", sans-serif`;
+      const w = ctx.measureText(text).width;
+      if (!this.free(x - w / 2 - 2, y - 7, w + 4, 14)) continue;
+      ctx.strokeStyle = "rgba(16,19,24,.55)"; ctx.lineWidth = 3; ctx.lineJoin = "round";
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = "rgba(244,240,228,.85)";
+      ctx.fillText(text, x, y);
+    }
+    const list = [...this.worldCities].sort((a, b) => b.capital - a.capital || b.pop - a.pop);
+    for (const c of list) {
+      if (!c.capital && (k < 6 ? c.pop < 3 : k < 9 ? c.pop < 1 : false)) continue;
+      const xy = project([c.lon, c.lat]), x = this.sx(xy), y = this.sy(xy);
+      if (x < -40 || y < -20 || x > this.vw + 40 || y > this.vh + 20) continue;
+      ctx.font = c.capital ? `600 12.5px Inter, sans-serif` : `500 11.5px Inter, sans-serif`;
+      const w = ctx.measureText(c.name).width + 10;
+      if (!this.free(x - 6, y - 16, w + 8, 18)) continue;
+      if (c.capital) star(ctx, x, y, 6.5);
+      else { ctx.fillStyle = "#f0ece0"; ctx.strokeStyle = "rgba(10,12,16,.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); ctx.stroke(); }
+      ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(10,12,16,.8)";
+      ctx.fillText(c.name, x + 9, y - 6);
+      ctx.fillStyle = c.capital ? "#fff6dc" : "#efeadc";
+      ctx.fillText(c.name, x + 8, y - 7);
+      ctx.textAlign = "center";
+    }
+    ctx.globalAlpha = 1;
   }
 
   private drawIcons(icons: MapIcon[], k: number) {
@@ -945,64 +1048,113 @@ export class ProvinceMap {
         ctx.fill(); ctx.stroke();
         if (k > 5) { ctx.font = `600 ${11 / k}px Inter, sans-serif`; ctx.fillStyle = "#f3efe4"; ctx.textAlign = "left"; ctx.fillText(icon.label, x + s * 1.6, y + 4 / k); }
       } else if (icon.type === "ring") {
-        const t = performance.now() / 600;
-        ctx.setLineDash([5 / k, 4 / k]); ctx.lineDashOffset = (-t * 4) / k;
+        ctx.setLineDash([5 / k, 4 / k]);
         ctx.strokeStyle = icon.color ?? "#ffd24a"; ctx.lineWidth = 2 / k;
         ctx.beginPath(); ctx.arc(x, y, 14 / Math.sqrt(k), 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
         if (k > 3) { ctx.font = `700 ${12 / k}px "Barlow Condensed", sans-serif`; ctx.fillStyle = icon.color ?? "#ffd24a"; ctx.textAlign = "center"; ctx.fillText(icon.label, x, y - 18 / Math.sqrt(k)); }
-        this.keepAnimating();
       } else if (icon.type === "text") {
         if (k > 3) { ctx.font = `700 ${12 / k}px "Barlow Condensed", sans-serif`; ctx.fillStyle = icon.color ?? "#f3efe4"; ctx.textAlign = "center"; ctx.fillText(icon.label, x, y); }
       }
     }
   }
 
-  // event markers: pulsing brass diamonds, red when urgent
-  private drawMarkers() {
-    const { ctx } = this;
-    if (!this.markers.length) return;
+  // event markers: pulsing brass diamonds, red when urgent. they live on the fx canvas and animate
+  // on their own, a light redraw of a few shapes instead of the whole map
+  private drawFx() {
+    cancelAnimationFrame(this.fxFrame);
+    const g = this.fxCtx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, this.fx.width, this.fx.height);
+    if (this.markersHidden || !this.markers.length || !this.ready) return;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     const t = performance.now() / 1000;
     for (const m of this.markers) {
       const [x, y] = this.screenOf([m.lon, m.lat]);
       if (x < -20 || y < -20 || x > this.vw + 20 || y > this.vh + 20) continue;
       const color = m.urgent ? "#d8332a" : "#d6ad55";
       const pulse = (t * 0.9) % 1;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(Math.PI / 4);
-      ctx.globalAlpha = 1 - pulse;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
+      g.save();
+      g.translate(x, y);
+      g.rotate(Math.PI / 4);
+      g.globalAlpha = 1 - pulse;
+      g.strokeStyle = color;
+      g.lineWidth = 2;
       const r = 7 + pulse * 14;
-      ctx.strokeRect(-r, -r, r * 2, r * 2);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "#151a20";
-      ctx.fillRect(-7, -7, 14, 14);
-      ctx.strokeStyle = color;
-      ctx.strokeRect(-7, -7, 14, 14);
-      ctx.fillStyle = color;
-      ctx.fillRect(-3, -3, 6, 6);
-      ctx.restore();
+      g.strokeRect(-r, -r, r * 2, r * 2);
+      g.globalAlpha = 1;
+      g.fillStyle = "#151a20";
+      g.fillRect(-7, -7, 14, 14);
+      g.strokeStyle = color;
+      g.strokeRect(-7, -7, 14, 14);
+      g.fillStyle = color;
+      g.fillRect(-3, -3, 6, 6);
+      g.restore();
     }
-    this.keepAnimating();
+    this.fxFrame = requestAnimationFrame(() => this.drawFx());
   }
 
   // ---------- picking ----------
   // exact picking: test the real shapes under the point. (a color pick buffer blended colors on
   // edges into the ids of provinces far away.)
   private probe = document.createElement("canvas").getContext("2d")!;
+  // a coarse grid over the world: each cell lists the provinces whose box touches it, in draw order
+  // (counties, then provinces abroad, then country shapes), so a pick tests a handful, not thousands
+  private pickGrid: Map<number, Province[]> | null = null;
+  private pickGridSize = 0;
+  private buildPickGrid() {
+    const cell = 24, grid = new Map<number, Province[]>();
+    const add = (p: Province) => {
+      const b = this.boxes.get(p.pickId);
+      if (!b) return;
+      for (let gy = Math.floor(b[1] / cell); gy <= Math.floor(b[3] / cell); gy++) for (let gx = Math.floor(b[0] / cell); gx <= Math.floor(b[2] / cell); gx++) {
+        const key = gy * 100000 + gx;
+        let list = grid.get(key);
+        if (!list) grid.set(key, (list = []));
+        list.push(p);
+      }
+    };
+    for (const c of this.counties) add(c);
+    for (const f of this.foreign) add(f);
+    for (const c of [...this.countries].reverse()) if (!this.covered(c)) add(c);
+    this.pickGrid = grid;
+    this.pickGridSize = this.counties.length + this.foreign.length;
+  }
+  private pickAtWorld(wx: number, wy: number): Province | undefined {
+    if (!this.pickGrid || this.pickGridSize !== this.counties.length + this.foreign.length) this.buildPickGrid();
+    const list = this.pickGrid!.get(Math.floor(wy / 24) * 100000 + Math.floor(wx / 24));
+    if (!list) return undefined;
+    for (const p of list) {
+      const b = this.boxes.get(p.pickId);
+      if (b && (wx < b[0] || wx > b[2] || wy < b[1] || wy > b[3])) continue;
+      if (this.probe.isPointInPath(p.path, wx, wy)) return p;
+    }
+    return undefined;
+  }
+  private inLakeAt(wx: number, wy: number) {
+    return this.lakes.some((l) => wx >= l.box[0] && wx <= l.box[2] && wy >= l.box[1] && wy <= l.box[3] && this.probe.isPointInPath(l.path, wx, wy, "evenodd"));
+  }
   provinceAt(x: number, y: number): Province | undefined {
     if (!this.ready) return undefined;
     const [wx0, wy] = this.toWorld(x, y);
-    const inside = (p: Province, wx: number) => {
-      const b = this.boxes.get(p.pickId);
-      return (!b || (wx >= b[0] && wx <= b[2] && wy >= b[1] && wy <= b[3])) && this.probe.isPointInPath(p.path, wx, wy);
-    };
     for (const wx of [wx0, wx0 - WORLD_W, wx0 + WORLD_W]) {
-      if (this.lakes.some((l) => wx >= l.box[0] && wx <= l.box[2] && wy >= l.box[1] && wy <= l.box[3] && this.probe.isPointInPath(l.path, wx, wy, "evenodd"))) return undefined;
-      // counties draw on top, then the provinces abroad, then the 1938 country shapes under them
-      const hit = this.counties.find((c) => inside(c, wx)) ?? this.foreign.find((f) => inside(f, wx)) ?? [...this.countries].reverse().find((c) => !this.covered(c) && inside(c, wx));
+      if (this.inLakeAt(wx, wy)) {
+        // right on the shore: a few pixels of grace onto the land, so the edge of a lake city still picks it
+        const r = 6 / this.cam.k;
+        for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
+          if (this.inLakeAt(wx + dx, wy + dy)) continue;
+          const near = this.pickAtWorld(wx + dx, wy + dy);
+          if (near) return near;
+        }
+        return undefined;
+      }
+      const hit = this.pickAtWorld(wx, wy);
       if (hit) return hit;
+    }
+    // the thin strip between a county's coast and the water outline: a few pixels of grace as well
+    const r = 4 / this.cam.k;
+    for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
+      const near = this.pickAtWorld(wx0 + dx, wy + dy);
+      if (near && near.kind === "county") return near;
     }
     return undefined;
   }

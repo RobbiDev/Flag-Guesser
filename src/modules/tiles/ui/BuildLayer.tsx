@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { citiesApi } from "../../cities";
+import { intelApi } from "../../intel";
 import { tilesApi, type BuildKind } from "../index";
 import { project, type XY } from "../../../render/geo";
 import type { County, MapLayer, ProvinceMap } from "../../../render/ProvinceMap";
@@ -102,6 +103,31 @@ const layer: MapLayer = {
         list.push({ x, y, px, key: sprite, weeks: item ? item.weeks || item.razing || 0 : 0 });
       }
     }
+    // cities abroad: the town itself and its houses for everyone; with a spy network in that country
+    // we also see what matters, its army base and airfield
+    for (const c of map.worldCities) {
+      if (c.owner === "USA") continue;
+      const at = project([c.lon, c.lat]);
+      const [x, y] = toS(at);
+      if (x < -200 || y < -200 || x > vw + 200 || y > vh + 200) continue;
+      const level = c.pop >= 5 ? 5 : c.pop >= 1.5 ? 4 : c.pop >= 0.6 ? 3 : c.pop >= 0.25 ? 2 : 1;
+      const cw = [0, 0.5, 0.6, 0.72, 0.85, 1.0][level];
+      list.push({ x, y, px: Math.min(110, cw * k), key: `level${level}`, weeks: 0 });
+      const seed = Math.abs(Math.round(c.lon * 97 + c.lat * 31));
+      for (let i = 0; i < 2 + level; i++) {
+        const a = (i / (2 + level)) * Math.PI * 2 + (seed % 7) * 0.3, r = cw * (1.4 + (i % 2) * 0.4);
+        const [hx, hy] = toS([at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r * 0.7]);
+        list.push({ x: hx, y: hy, px: Math.min(62, cw * 0.55 * k), key: `houses${(seed + i) % 4}`, weeks: 0 });
+      }
+      const net = intelApi.getNetwork(g, c.owner);
+      if (net && !net.building && (c.capital || c.pop >= 1)) {
+        const spot = (n: number): XY => [at[0] + Math.cos(seed + n * 2.1) * cw * 2.4, at[1] + Math.sin(seed + n * 2.1) * cw * 1.7];
+        for (const [n, kind] of [[0, "military"], [1, "airfield"]] as const) {
+          const [bx, by] = toS(spot(n));
+          list.push({ x: bx, y: by, px: Math.min(52, 0.5 * k), key: kind, weeks: 0 });
+        }
+      }
+    }
     // back to front over the whole screen, so neighbors from other counties layer right too
     list.sort((p, q) => p.y - q.y);
     let moving = false;
@@ -161,11 +187,11 @@ export function setBuild(on: boolean, county: number | null = null, fly = true) 
 }
 
 // the city card's "Build here": straight into build mode on that city's county
-function buildHere(lon: number, lat: number) {
+function buildHere(lon: number, lat: number, picked?: number) {
   const g = game(), map = mapHandle.map;
   if (!g || !map) return;
   const city = citiesApi.getCities(g).find((c) => Math.abs(c.lon - lon) < 0.01 && Math.abs(c.lat - lat) < 0.01);
-  const county = city ? tilesApi.countyOfCity(g, city.id) : -1;
+  const county = picked ?? (city ? tilesApi.countyOfCity(g, city.id) : -1);
   setBuild(true, county >= 0 ? county : null);
   map.flyToWorld(project([lon, lat]), 70);
 }
@@ -227,6 +253,7 @@ export function BuildMode() {
 
 function Tray({ county, order }: { county: number | null; order: (o: Order, text: string) => void }) {
   const g = useGameStore((s) => s.game)!;
+  const [tab, setTab] = useState<string>("");
   const map = mapHandle.map;
   const c = county !== null ? map?.counties[county] : undefined;
   if (!c) {
@@ -237,57 +264,60 @@ function Tray({ county, order }: { county: number | null; order: (o: Order, text
     );
   }
   const tile = tilesApi.getTile(g, c.index), city = tilesApi.city(g, c.index), slots = tilesApi.slots(g, c.index);
-  const used = tile?.items.length ?? 0;
+  const used = tilesApi.used(g, c.index);
+  const stateSlots = tilesApi.stateSlots(g, c.state);
   const place = city.name ? `${city.name}` : `${c.name}`;
-  const options = tilesApi.kinds.map((kind) => ({ kind, def: tilesApi.builds[kind], why: tilesApi.whyNot(g, c.index, kind) }))
-    // open land doesn't list the city-only buildings at all
-    .filter((o) => o.def.any || city.level);
   const money = (n: number) => `$${n}M`;
+  const items = tile?.items ?? [];
+  const tabs = [{ id: "built", name: `Built${items.length ? ` ${items.length}` : ""}`, note: "What stands here" }, ...tilesApi.categories];
+  const current = tabs.some((t) => t.id === tab) ? tab : items.length ? "built" : city.level ? "housing" : "military";
+  const options = tilesApi.kinds.filter((kind) => tilesApi.builds[kind].cat === current).map((kind) => ({ kind, def: tilesApi.builds[kind], why: tilesApi.whyNot(g, c.index, kind) }));
+  const needsTown = options.some((o) => o.why === "Needs a town first");
+  const canFound = tilesApi.canFound(g, c.index);
   return (
     <section id="tray" className="steel" aria-label="Build">
       <div className="trayhead">
         <span className="tag">{city.level ? tilesApi.levelNames[city.level] : city.building ? "New town" : "Province"}</span>
         <b>{city.name ? `${city.name}, ` : ""}{c.name}</b>
-        <small>{c.state} · {used} of {slots} slots{tilesApi.coastal(g, c.index) ? " · on the water" : ""}</small>
+        <small>{c.state} · {used} of {slots} slots · state {stateSlots.used} of {stateSlots.total}{tilesApi.coastal(g, c.index) ? " · on the water" : ""}</small>
         <button className="x" aria-label="Done" onClick={() => { useBuildUi.getState().set({ sel: null }); map?.schedule(); }}>×</button>
       </div>
+      <div className="traytabs" role="tablist">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={t.id === current} title={t.note} onClick={() => setTab(t.id)}>{t.name}</button>
+        ))}
+      </div>
       <div className="trayrow">
-        {tile && tile.items.length > 0 && (
-          <>
-            <div className="built">
-              {tile.items.map((b) => b.baseId ? (
-                // a real base: the war department opens and closes it, from the military panel
-                <button key={b.id} className="tb base" title="Opened and closed by the War Department (Military panel)" onClick={() => useGameStore.getState().setOpenPanel("military")}>
-                  <img src={thumb(b.kind)} alt="" />
-                  <b>{tilesApi.baseName(g, b.baseId) || tilesApi.builds[b.kind].name}</b>
-                  <small>{tilesApi.builds[b.kind].name} · War Dept.</small>
-                </button>
-              ) : (
-                <button key={b.id} className={`tb ${b.weeks || b.razing ? "wip" : ""}`} disabled={!!b.razing}
-                  title={b.weeks ? "Stop building it" : `Tear it down: ${money(Math.round(tilesApi.builds[b.kind].cost * tilesApi.raze.share * 100) / 100)}, ${tilesApi.raze.weeks} weeks`}
-                  onClick={() => order({ type: "tiles/raze", county: c.index, buildingId: b.id }, b.weeks ? `Stopped the ${tilesApi.builds[b.kind].name.toLowerCase()} in ${place}` : `Tearing down a ${tilesApi.builds[b.kind].name.toLowerCase()} in ${place}`)}>
-                  <img src={thumb(b.kind)} alt="" />
-                  <b>{tilesApi.builds[b.kind].name}</b>
-                  <small>{b.razing ? `Down in ${b.razing} wk` : b.weeks ? `${b.weeks} weeks left` : "Tear down"}</small>
-                </button>
-              ))}
-            </div>
-            <i className="sep" />
-          </>
-        )}
-        {tilesApi.canFound(g, c.index) && (
+        {current === "built" && !items.length && <p className="trayempty">Nothing here yet. {city.level ? "Pick a tab to build." : "Found a town to build homes, factories and services. Military bases, airfields, defenses and farms need no town."}</p>}
+        {current === "built" && items.map((b) => b.baseId ? (
+          // a real base: the war department opens and closes it, from the military panel
+          <button key={b.id} className="tb base" title="Opened and closed by the War Department (Military panel)" onClick={() => useGameStore.getState().setOpenPanel("military")}>
+            <img src={thumb(b.kind)} alt="" />
+            <b>{tilesApi.baseName(g, b.baseId) || tilesApi.builds[b.kind].name}</b>
+            <small>{tilesApi.builds[b.kind].name} · War Dept.</small>
+          </button>
+        ) : (
+          <button key={b.id} className={`tb built1 ${b.weeks || b.razing ? "wip" : ""}`} disabled={!!b.razing}
+            title={b.weeks ? "Stop building it" : `Tear it down: ${money(Math.round(tilesApi.builds[b.kind].cost * tilesApi.raze.share * 100) / 100)}, ${tilesApi.raze.weeks} weeks`}
+            onClick={() => order({ type: "tiles/raze", county: c.index, buildingId: b.id }, b.weeks ? `Stopped the ${tilesApi.builds[b.kind].name.toLowerCase()} in ${place}` : `Tearing down a ${tilesApi.builds[b.kind].name.toLowerCase()} in ${place}`)}>
+            <img src={thumb(b.kind)} alt="" />
+            <b>{tilesApi.builds[b.kind].name}</b>
+            <small>{b.razing ? `Down in ${b.razing} wk` : b.weeks ? `${b.weeks} weeks left` : "Tear down"}</small>
+          </button>
+        ))}
+        {current !== "built" && canFound && (needsTown || current === "housing") && (
           <button className="tb found" onClick={() => order({ type: "tiles/found", county: c.index }, `New town going up in ${c.name}, ${c.state}`)}>
             <img src={thumb("level1")} alt="" />
             <b>Found a town</b>
             <small>{money(tilesApi.foundTown.cost)} · {tilesApi.foundTown.weeks} weeks</small>
           </button>
         )}
-        {options.map(({ kind, def, why }) => (
+        {current !== "built" && options.map(({ kind, def, why }) => (
           <button key={kind} className="tb" disabled={!!why} title={why || def.note}
             onClick={() => order({ type: "tiles/build", county: c.index, kind }, `${def.name} going up in ${place}, ${money(def.cost)}, ${def.weeks} weeks`)}>
             <img src={thumb(kind)} alt="" />
             <b>{def.name}</b>
-            <small>{why || `${money(def.cost)} · ${def.weeks} wks`}</small>
+            <small>{why || (def.scope === "nation" ? `${money(def.cost)} · ${def.weeks} wks · ${tilesApi.nationCount(g, kind)}/${def.limit ?? 1}` : `${money(def.cost)} · ${def.weeks} wks`)}</small>
           </button>
         ))}
       </div>

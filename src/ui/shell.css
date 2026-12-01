@@ -12,7 +12,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body,#root{margin:0;height:100%;background:#0e1217;color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
 #map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-#map.pointing{cursor:pointer}#map:active{cursor:grabbing}
+#map:active{cursor:grabbing}
 button{font:inherit;color:inherit}
 .cond{font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em}
 /* steel chrome */
@@ -28,7 +28,7 @@ button{font:inherit;color:inherit}
 .nation:hover .flag{transform:translateY(-1px);box-shadow:0 0 0 2px var(--brass),0 4px 10px rgba(0,0,0,.5)}
 .nation[aria-expanded=true] .flag{box-shadow:0 0 0 2px var(--brass)}
 .flag{width:64px;height:40px;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 3px 8px rgba(0,0,0,.5);transition:transform .15s}
-.seal{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#3f5f8f,#1f3354);border:2px solid var(--brass);display:grid;place-items:center;font:800 13px "Barlow Condensed";color:#f2ead6;box-shadow:inset 0 0 6px rgba(0,0,0,.6)}
+
 .nation b{display:block;font:800 19px "Barlow Condensed",sans-serif;letter-spacing:.04em;line-height:1}
 .nation small{display:block;color:var(--dim);font:500 13px Inter,sans-serif}
 .stats{display:flex;align-items:stretch;flex:1;overflow-x:auto;scrollbar-width:none}
@@ -52,14 +52,9 @@ button{font:inherit;color:inherit}
 .slip.order{background:var(--grain),linear-gradient(170deg,#c9c6b4,#b6b29c)}
 .slip.new{animation:drop .35s ease-out}
 @keyframes drop{from{transform:translateY(-14px) rotate(-1.5deg);opacity:0}}
-/* government dock, bottom left */
-#dock{position:fixed;left:12px;bottom:12px;display:flex;gap:6px;z-index:4;padding:6px;clip-path:var(--cut)}
-#dock button{width:78px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid var(--edge);background:rgba(0,0,0,.28);cursor:pointer;font:700 14px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase}
-#dock button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6}
-#dock button:hover{background:rgba(255,255,255,.05)}
-#dock button[aria-pressed=true]{color:var(--brass);border-color:rgba(214,173,85,.6);background:rgba(214,173,85,.12)}
-#dock .badge{position:absolute;margin:-30px 0 0 44px;background:var(--red);color:#fff;font:700 11px Inter;border-radius:9px;padding:0 5px}
-/* map lenses, bottom right */
+/* government dock{position:fixed;left:12px;bottom:12px;display:flex;gap:6px;z-index:4;padding:6px;clip-path:var(--cut)}
+
+/* map lenses,bottom right */
 #lens{position:fixed;right:12px;bottom:12px;width:372px;z-index:4;padding:10px;clip-path:var(--cut)}
 #lens .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
 #lens .head b{font:800 18px "Barlow Condensed";text-transform:uppercase;color:var(--brass);letter-spacing:.04em}
@@ -71,18 +66,18 @@ button{font:inherit;color:inherit}
 .ends{display:flex;justify-content:space-between;color:#bdb4a0;font-size:13px;margin-top:3px}
 .sw{display:inline-flex;align-items:center;gap:6px;font-size:12px;margin:2px 10px 2px 0}.sw i{width:12px;height:12px;border:1px solid var(--edge)}
 .note{margin:6px 0 0;color:#bdb4a0;font-size:12.5px}
-.grp{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:var(--dim)}
-select{flex:1;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;color:var(--ink);border:1px solid var(--edge);padding:2px 6px}
+
+select{flex:1;min-width:120px;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;color:var(--ink);border:1px solid var(--edge);padding:2px 6px}
 .tools{display:flex;gap:3px;margin-top:6px}
 .tools button{flex:1;height:32px;border:1px solid var(--edge);background:rgba(0,0,0,.25);cursor:pointer;font:700 12px "Barlow Condensed";text-transform:uppercase}
 .tools button[aria-pressed=true]{color:var(--brass);border-color:var(--brass)}
 /* field card pinned to the map */
-#pin{position:fixed;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid var(--brass);background:rgba(214,173,85,.3);transform:rotate(45deg);z-index:3;pointer-events:none}
-#card{position:fixed;left:0;top:0;width:320px;z-index:4;padding:14px 16px 12px;transform-origin:top left}
-#card::before{content:"";position:absolute;left:-26px;top:22px;width:26px;height:1px;background:var(--brass);opacity:.8}
-#card .x{position:absolute;right:6px;top:4px;width:30px;height:30px;border:0;background:none;cursor:pointer;color:var(--pdim);font:700 18px Inter}
-#card h3{margin:0;font:800 24px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em}
-#card .sub{font-size:15px;color:#4d4333;margin:4px 0 8px}
+
+
+
+
+
+
 .meter{display:grid;grid-template-columns:108px minmax(0,1fr) 46px;align-items:center;gap:8px;font-size:14px;margin:5px 0}
 .meter .track{height:7px;background:rgba(42,35,26,.15);border:1px solid rgba(42,35,26,.35)}
 .meter .fill{height:100%;background:#2a231a}
@@ -92,7 +87,7 @@ select{flex:1;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;
 .act small{display:block;font:500 12.5px Inter;text-transform:none;letter-spacing:0;color:var(--pdim)}
 .act:hover{background:rgba(255,255,255,.3)}
 .act:disabled{opacity:.4;cursor:not-allowed}
-.act:focus-visible,.slip:focus-visible,#dock button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.act:focus-visible,.slip:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 /* the file folder that slides up from the bottom (not a popup: the map keeps working) */
 #dossier{position:fixed;left:50%;bottom:0;width:min(760px,calc(100% - 24px));transform:translate(-50%,105%);transition:transform .28s ease;z-index:6}
 #dossier.open{transform:translate(-50%,0)}
@@ -105,10 +100,9 @@ select{flex:1;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;
 .folder p{font:17px/1.5 "Source Serif 4",Georgia,serif}
 .folder .close{position:absolute;right:14px;top:34px;border:1.5px solid #2a231a;background:none;cursor:pointer;font:700 12px "Barlow Condensed";text-transform:uppercase;padding:4px 10px}
 .rows{display:grid;gap:6px}
-.frow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed rgba(42,35,26,.3)}
+
 .face{width:34px;height:34px;border-radius:50%;background:#3a3124;color:var(--paper);display:grid;place-items:center;font:700 13px "Barlow Condensed"}
-.frow b{font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.03em;display:block}
-.frow small{color:#4d4333;font-size:13.5px}
+
 .seats{display:flex;height:20px;margin:6px 0 2px;border:1.5px solid #2a231a}
 .seats i{display:block;height:100%}
 .choices{display:grid;gap:6px;margin-top:12px}
@@ -125,11 +119,11 @@ select{flex:1;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;
 #wire:hover .roll{animation-play-state:paused}
 @keyframes roll{to{transform:translateX(-50%)}}
 /* nation view from the flag */
-#nation{position:fixed;left:10px;top:100px;width:min(440px,calc(100% - 20px));max-height:calc(100% - 112px);overflow:auto;z-index:6;padding:18px 20px 20px;transform:translateX(-112%);transition:transform .28s ease}
-#nation.open{transform:none}
-#nation .bigflag{width:120px;height:75px;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.35);float:right;margin:0 0 8px 12px}
-#nation h2{margin:0;font:800 30px/1 "Barlow Condensed";text-transform:uppercase}
-#nation .gov{font:16px/1.4 "Source Serif 4",Georgia,serif;color:#4d4333;margin:6px 0 12px}
+#nation,.drawer{position:fixed;left:10px;top:100px;width:min(440px,calc(100% - 20px));max-height:calc(100% - 112px);overflow:auto;z-index:6;padding:18px 20px 20px;transform:translateX(-112%);transition:transform .28s ease}
+#nation.open,.drawer.open{transform:none}
+#nation .bigflag,.drawer .bigflag{width:120px;height:75px;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.35);float:right;margin:0 0 8px 12px}
+#nation h2,.drawer h2{margin:0;font:800 30px/1 "Barlow Condensed";text-transform:uppercase}
+#nation .gov,.drawer .gov{font:16px/1.4 "Source Serif 4",Georgia,serif;color:#4d4333;margin:6px 0 12px}
 .leader{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border:1.5px solid rgba(42,35,26,.5);background:rgba(255,255,255,.12);clear:both}
 .portrait{width:72px;height:86px;background:linear-gradient(#5a4c38,#2b231a);display:grid;place-items:end center;overflow:hidden}
 .leader b{font:800 20px/1 "Barlow Condensed";text-transform:uppercase;display:block}
@@ -145,12 +139,12 @@ select{flex:1;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;
 .pop{display:flex;height:26px;border:1.5px solid #2a231a;font:700 13px Inter;color:#f4ecd8}
 .pop i{display:flex;align-items:center;padding-left:6px;font-style:normal;white-space:nowrap;overflow:hidden}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
-/* effect chips: what a choice does, at a glance */
+/* effect chips: what a choice does,at a glance */
 .fx{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 4px;border:1.5px solid;font:600 13px Inter;background:rgba(255,255,255,.35)}
 .chip svg{width:16px;height:16px}
 .chip.good{color:#2f5a2c;border-color:#5f8a52}.chip.bad{color:#7a2a20;border-color:#b45c4c}
-/* events: a scene, a person, choices with visible consequences */
+/* events: a scene,a person,choices with visible consequences */
 .scene{position:relative;height:170px;margin:-18px -22px 14px;overflow:hidden;border-bottom:3px solid #2a231a}
 .scene svg{display:block;width:100%;height:100%}
 .scene .cap{position:absolute;left:18px;bottom:12px;right:18px;color:#f6eedc;text-shadow:0 2px 6px rgba(0,0,0,.8)}
@@ -167,13 +161,10 @@ select{flex:1;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;
 .choice:hover{background:rgba(255,255,255,.32);transform:translateX(2px)}
 .choice .n{width:30px;height:30px;display:grid;place-items:center;background:#2a231a;color:var(--paper);font:800 16px "Barlow Condensed"}
 .choice b{font:700 18px/1.2 "Source Serif 4",Georgia,serif;display:block}
-/* the news, by era */
+/* the news,by era */
 #news{position:fixed;inset:104px 300px 96px 300px;z-index:7;display:none;flex-direction:column}
 #news.open{display:flex}
-#news .bar2{display:flex;align-items:center;gap:6px;padding:6px 8px;flex:none}
-#news .bar2 b{font:800 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;margin-right:auto;color:var(--brass)}
-#news .bar2 button{height:32px;padding:0 10px;border:1px solid var(--edge);background:rgba(0,0,0,.3);cursor:pointer;font:700 14px "Barlow Condensed";text-transform:uppercase}
-#news .bar2 button[aria-pressed=true]{color:var(--brass);border-color:var(--brass)}
+
 #news .stage{flex:1;overflow:auto;min-height:0}
 .appear{animation:appear .6s ease both}
 @keyframes appear{from{opacity:0;filter:blur(3px);transform:translateY(6px)}}
@@ -204,7 +195,7 @@ select{flex:1;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;
 .portal li{margin:6px 0}.portal .t{color:#666;font-size:12px}
 /* 2026: live feed */
 .feed{background:#0d1117;padding:18px;min-height:100%;color:#e6edf3}
-.feed .top2{display:flex;align-items:center;gap:10px;margin-bottom:12px;font:700 20px Inter}
+
 .live{background:#e5484d;color:#fff;font:700 12px Inter;padding:2px 8px;border-radius:99px;animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.55}}
 .post{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:14px 16px;margin-bottom:10px}
@@ -212,64 +203,15 @@ select{flex:1;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;
 .post p{margin:6px 0 0;color:#adbac7;font:15px/1.45 Inter}
 .post small{color:#768390;font:13px Inter}
 @media(max-width:1100px){#news{inset:104px 12px 96px 12px}}
-/* city editor (shows when you zoom deep into a city) */
-#cityUi{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .35s}
-#cityUi>*{pointer-events:auto}
 
-#cityPanel{position:absolute;left:12px;top:104px;width:330px;max-height:calc(100% - 230px);overflow:auto;padding:16px 18px}
-.cityhead{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center}
-.cityhead .portrait{width:64px;height:76px}
-.cityhead h2{margin:4px 0 0;font:800 30px/1 "Barlow Condensed";text-transform:uppercase}
-.cityhead small{font:15px/1.35 "Source Serif 4",Georgia,serif;color:#4d4333}
-.cstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
-.cstats div{border:1.5px solid rgba(42,35,26,.45);padding:6px 8px;background:rgba(255,255,255,.12)}
-.cstats span{display:block;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em;color:#4d4333}
-.cstats b{font:700 19px Inter;font-variant-numeric:tabular-nums}.cstats i{font:600 12px Inter;margin-left:6px;font-style:normal}
-.cstats .up{color:#2f5a2c}.cstats .down{color:#7a2a20}
-.landuse{display:flex;height:16px;border:1.5px solid #2a231a}
-.landuse i{display:block;height:100%}
-.legendz{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font:13px Inter}
-.legendz span{display:inline-flex;align-items:center;gap:5px}.legendz i{width:11px;height:11px;border:1px solid rgba(0,0,0,.4)}
-.views{display:flex;flex-wrap:wrap;gap:4px}
-.views button{min-height:34px;padding:0 10px;border:1.5px solid #2a231a;background:rgba(255,255,255,.12);cursor:pointer;font:700 14px "Barlow Condensed";text-transform:uppercase}
-.views button[aria-pressed=true]{background:#2a231a;color:var(--paper)}
 .wants{margin:0;padding-left:18px;font:15px/1.5 "Source Serif 4",Georgia,serif}
-#ctoolbar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:min(860px,calc(100% - 24px))}
-#csub{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;padding:6px;clip-path:var(--cut)}
-#csub button{display:flex;align-items:center;gap:7px;min-height:40px;padding:4px 12px;border:1px solid var(--edge);background:rgba(0,0,0,.28);cursor:pointer;text-align:left}
-#csub button b{font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.03em}
-#csub button small{font:500 12.5px Inter;color:#bdb4a0}
-#csub button i{width:14px;height:14px;border:1px solid rgba(0,0,0,.5)}
-#csub button[aria-pressed=true]{border-color:var(--brass);background:rgba(214,173,85,.16);color:var(--brass)}
-#csub button:disabled{opacity:.45;cursor:not-allowed}
-.csubnote{font:14px Inter;color:#bdb4a0;padding:8px 12px}
-#ctools{display:flex;gap:4px;padding:6px;clip-path:var(--cut)}
-#ctools button{width:86px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid var(--edge);background:rgba(0,0,0,.28);cursor:pointer;font:700 14px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em}
-#ctools svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6}
-#ctools button[aria-pressed=true]{color:var(--brass);border-color:rgba(214,173,85,.6);background:rgba(214,173,85,.14)}
-#cityHint{position:fixed;left:0;top:0;z-index:4;pointer-events:none;padding:6px 12px;font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--brass)}
-@media(max-width:900px){#cityPanel{width:280px}#ctools button{width:64px}}
-/* hoi-style government buttons in the top bar */
-.govbar{display:flex;align-items:stretch;border-right:1px solid var(--edge)}
-.govbar button{width:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-right:1px solid var(--edge);background:none;cursor:pointer;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:#d9d1bd;position:relative}
-.govbar button:last-child{border-right:0}
-.govbar svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6}
-.govbar button:hover{background:rgba(255,255,255,.05)}
-.govbar button[aria-pressed=true]{color:var(--brass);background:rgba(214,173,85,.12);box-shadow:inset 0 -3px 0 var(--brass)}
+
 .badge{position:absolute;top:5px;right:12px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:700 11px/18px Inter;text-align:center;padding:0 4px}
-/* icon rail on the right */
-#rail{position:fixed;right:8px;top:100px;display:flex;flex-direction:column;gap:3px;padding:5px;z-index:6;clip-path:var(--cut)}
-#rail button{position:relative;width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--edge);background:rgba(0,0,0,.28);cursor:pointer;color:#d9d1bd}
-#rail button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6}
-#rail button:hover{background:rgba(255,255,255,.06);color:#fff}
-#rail button[aria-pressed=true]{color:var(--brass);border-color:rgba(214,173,85,.7);background:rgba(214,173,85,.14)}
-#rail button .badge{top:-4px;right:-4px}
-#rail button::after{content:attr(data-name);position:absolute;right:54px;top:50%;transform:translateY(-50%);white-space:nowrap;background:#14181d;border:1px solid var(--edge);padding:5px 9px;font:700 14px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .12s}
-#rail button:hover::after,#rail button:focus-visible::after{opacity:1}
+
 /* the overview panel opens beside the rail */
 #panel{position:fixed;right:70px;top:100px;bottom:12px;width:min(470px,calc(100% - 90px));overflow:auto;z-index:6;padding:18px 20px 22px;transform:translateX(calc(100% + 90px));transition:transform .26s ease}
 #panel.open{transform:none}
-.panel-open #lens,.panel-open #dispatches{opacity:0;pointer-events:none}
+
 .phead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
 .phead h2{margin:4px 0 0;font:800 32px/1 "Barlow Condensed";text-transform:uppercase}
 .phead p{margin:4px 0 0;font:16px/1.4 "Source Serif 4",Georgia,serif;color:#4d4333}
@@ -324,6 +266,6 @@ select{flex:1;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;
   .nation small,.stats .stat:nth-child(n+4){display:none}
   #dispatches{top:66px;width:200px}
   #lens{left:8px;right:8px;width:auto;bottom:84px}
-  #dock{left:8px;right:8px;bottom:8px;overflow-x:auto}#dock button{flex:none;width:64px}
-  #card{width:min(300px,calc(100% - 24px))}
+
+
 }

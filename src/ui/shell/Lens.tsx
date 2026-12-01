@@ -1,7 +1,6 @@
 // the map lenses, bottom right: one line with the mode's name, key and the map tools, the color
 // scale when the mode has one, and a row of mode icons. names and keys live in the tooltips.
 
-import { useState } from "react";
 import { populationApi } from "../../modules/population";
 import { useGameStore } from "../store";
 import { mapModes } from "../registry";
@@ -14,12 +13,11 @@ export function Lens() {
   const mapGroup = useGameStore((s) => s.mapGroup);
   const setMapMode = useGameStore((s) => s.setMapMode);
   const setMapGroup = useGameStore((s) => s.setMapGroup);
-  const [ids, setIds] = useState(false);
   const mode = currentMode(mapMode);
   const legend = mode.legend({ game, group: mapGroup });
   const map = () => mapHandle.map;
-  const tool = (icon: IconName, name: string, onClick: () => void, pressed?: boolean) => (
-    <button className="ltool" data-name={name} aria-label={name} aria-pressed={pressed} onClick={onClick}><Icon name={icon} /></button>
+  const tool = (icon: IconName, name: string, onClick: () => void) => (
+    <button className="ltool" data-name={name} aria-label={name} onClick={onClick}><Icon name={icon} /></button>
   );
   return (
     <section id="lens" className="steel" aria-label="Map lenses">
@@ -35,7 +33,6 @@ export function Lens() {
           {tool("thome", "Back to the US", () => map()?.home())}
           {tool("tminus", "Zoom out  -", () => map()?.zoomBy(1 / 1.6))}
           {tool("tplus", "Zoom in  =", () => map()?.zoomBy(1.6))}
-          {tool("tscan", "Province ID map  I", () => { const m = map(); if (m) { m.showIds = !m.showIds; setIds(m.showIds); m.schedule(); } }, ids)}
         </div>
       </div>
       {legend.bar && (

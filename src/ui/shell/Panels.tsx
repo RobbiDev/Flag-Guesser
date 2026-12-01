@@ -1,10 +1,11 @@
-// the panel strip under the top bar and the panel slot on the left. one open at a time; esc closes it.
+// the panel strip under the top bar, the drawer on the left, and full-screen panels. one panel is
+// open at a time; esc closes it. the "game" panel is the pause menu.
 
 import { useGameStore } from "../store";
 import { Icon, PanelHead } from "../kit";
 import { panels } from "../registry";
 import { NationView } from "../../modules/executive/ui";
-import { GamePanel } from "../GamePanel";
+import { PauseMenu } from "../PauseMenu";
 
 // the strip under the top bar, hoi style: the government buttons, then every overview
 export function PanelBar() {
@@ -25,6 +26,9 @@ export function PanelBar() {
     <nav id="panelbar" aria-label="Panels">
       <div className="pb-group gov">{list.filter((p) => p.slot === "top").map(button)}</div>
       <div className="pb-group">{list.filter((p) => p.slot === "rail").map(button)}</div>
+      <button className="pb-menu" data-name="Menu (Esc)" aria-label="Menu" aria-pressed={openPanel === "game"} onClick={() => setOpenPanel(openPanel === "game" ? null : "game")}>
+        <Icon name="menu" />
+      </button>
     </nav>
   );
 }
@@ -34,17 +38,23 @@ export function PanelSlots() {
   const openPanel = useGameStore((s) => s.openPanel);
   const setOpenPanel = useGameStore((s) => s.setOpenPanel);
   const def = panels.find((p) => p.id === openPanel);
-  const open = openPanel === "nation" || openPanel === "game" || !!def;
   const close = () => setOpenPanel(null);
+  if (openPanel === "game") return <PauseMenu />;
+  // the big screens: over the whole map, which blurs behind them
+  if (def?.size === "full") {
+    return (
+      <div className="fullpanel" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+        <section className={`fp-sheet paper fp-${def.id}`} aria-label={def.name}>
+          <PanelHead title={def.name} lede={def.lede(game)} onClose={close} />
+          <div className="fp-body"><def.component key={def.id} /></div>
+        </section>
+      </div>
+    );
+  }
+  const open = openPanel === "nation" || !!def;
   return (
     <section id="nation" className={`paper ${open ? "open" : ""} ${def ? "wide" : ""}`} aria-label="Panel">
       {openPanel === "nation" && <NationView />}
-      {openPanel === "game" && (
-        <>
-          <PanelHead title="Save and load" lede="Save slots live in this browser. Export a file to keep one safe." onClose={close} />
-          <GamePanel />
-        </>
-      )}
       {def && (
         <>
           <PanelHead title={def.name} lede={def.lede(game)} onClose={close} />

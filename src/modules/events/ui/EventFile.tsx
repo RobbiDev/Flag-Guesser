@@ -37,9 +37,9 @@ const FX_ICON: Record<string, string> = {
   approval: "approval", radicalism: "unrest", crime: "crime", money: "treasury", unemployment: "jobs", capital: "capital",
   opinion: "opinion", tension: "opinion", stability: "stability", law: "law", bill: "law", capacity: "jobs", slump: "jobs", infrastructure: "jobs",
 };
-export function effectChips(game: GameState, effects: EventEffect[], stateId?: string): Effect[] {
+export function effectChips(game: GameState, effects: EventEffect[], stateId?: string, vars: Record<string, string> = {}): Effect[] {
   return effects.flatMap((e) => {
-    const text = describeEffect(game, e, stateId);
+    const text = describeEffect(game, e, stateId, vars);
     if (!text) return [];
     const v = e.value ?? 0;
     const good = e.kind === "law" || e.kind === "bill" ? true : LOWER_IS_BETTER.has(e.kind) ? v < 0 : v > 0;
@@ -148,10 +148,10 @@ function EventCardView({ instance, onClose }: { instance: EventInstance; onClose
       {def.options.length === 1 ? (
         // nothing to decide: what it means, and one button to acknowledge it
         <div className="ack">
-          {effectChips(game, def.options[0].effects, instance.stateId).length > 0 && (
-            <><div className="h">What it means</div><Chips effects={effectChips(game, def.options[0].effects, instance.stateId)} /></>
+          {effectChips(game, def.options[0].effects, instance.stateId, instance.vars).length > 0 && (
+            <><div className="h">What it means</div><Chips effects={effectChips(game, def.options[0].effects, instance.stateId, instance.vars)} /></>
           )}
-          <button className="ackbtn" autoFocus onClick={() => dispatch(orders[0])}>{def.options[0].label}<small>Enter</small></button>
+          <button className="ackbtn" autoFocus onClick={() => dispatch(orders[0])}>{fillText(def.options[0].label, instance.vars)}<small>Enter</small></button>
         </div>
       ) : (
         <>
@@ -160,8 +160,8 @@ function EventCardView({ instance, onClose }: { instance: EventInstance; onClose
               <button key={option.id} className="choice" onClick={() => dispatch(orders[i])}>
                 <span className="n">{i + 1}</span>
                 <span>
-                  <b>{option.label}</b>
-                  <Chips effects={effectChips(game, option.effects, instance.stateId)} />
+                  <b>{fillText(option.label, instance.vars)}</b>
+                  <Chips effects={effectChips(game, option.effects, instance.stateId, instance.vars)} />
                   {option.next && <small className="mini">This won't be the end of it.</small>}
                 </span>
               </button>
@@ -210,7 +210,7 @@ function ScenePlay({ instance, scene, onClose }: { instance: EventInstance; scen
         {beat.choices.map((choice, i) => (
           <button key={i} className="choice" onClick={() => dispatch({ type: "events/scene_choice", instanceId: instance.id, choiceIndex: i })}>
             <span className="n">{i + 1}</span>
-            <span><b>{fill(choice.label)}</b><Chips effects={effectChips(game, choice.effects, instance.stateId)} /></span>
+            <span><b>{fill(choice.label)}</b><Chips effects={effectChips(game, choice.effects, instance.stateId, instance.vars)} /></span>
           </button>
         ))}
       </div>

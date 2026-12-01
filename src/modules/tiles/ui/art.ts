@@ -530,12 +530,152 @@ function drawBuilding(sc: Scene, id: string) {
     bldg(sc, 0.2, 1.3, 0.7, 0.5, 0.35, { wall: "#7a6a58", win: false, seed: 3 });
     bldg(sc, -1.6, 1.4, 0.5, 0.3, 0.16, { wall: "#6a5a3a", win: false, parapet: false, shadow: 0.15 });
   }
+  if (id === "bunker") {
+    // concrete pillboxes along a zigzag trench, behind wire
+    slab(sc, "#7a7462", { seed: 40 });
+    g.strokeStyle = "#4a3e2c"; g.lineWidth = 5; g.beginPath(); g.moveTo(...P(-2, 0.9, 0.01)); [[-1.2, 0.3], [-0.4, 0.9], [0.4, 0.3], [1.2, 0.9], [2, 0.3]].forEach(([x, y]) => g.lineTo(...P(x, y, 0.01))); g.stroke();
+    g.strokeStyle = "#2c2418"; g.lineWidth = 2; g.stroke();
+    [[-1.5, -0.6], [0, -0.9], [1.4, -0.5]].forEach(([x, y], i) => {
+      sc.boxShadow(x, y, 0.7, 0.6, 0.35, 0.3);
+      sc.add(x + y + 1, () => {
+        sc.poly([P(x, y + 0.6), P(x + 0.7, y + 0.6), P(x + 0.62, y + 0.55, 0.32), P(x + 0.08, y + 0.55, 0.32)], "#a8a394", "rgba(20,16,12,.5)");
+        sc.poly([P(x + 0.7, y), P(x + 0.7, y + 0.6), P(x + 0.62, y + 0.55, 0.32), P(x + 0.62, y + 0.05, 0.32)], "#7e7a6e", "rgba(20,16,12,.5)");
+        sc.quad(x + 0.08, y + 0.05, x + 0.62, y + 0.55, 0.32, "#bdb8a8", "rgba(20,16,12,.5)");
+        sc.poly([P(x + 0.15, y + 0.6, 0.12), P(x + 0.55, y + 0.6, 0.12), P(x + 0.55, y + 0.6, 0.18), P(x + 0.15, y + 0.6, 0.18)], "#1a1814");
+        if (i === 1) flagpole(sc, x + 0.35, y + 0.3, 0.32, 0.6);
+      });
+    });
+    g.strokeStyle = "rgba(60,50,40,.8)"; g.lineWidth = 0.8;
+    for (let i = 0; i < 9; i++) { const x = -2 + i * 0.5; g.beginPath(); g.moveTo(...P(x, 1.6, 0)); g.lineTo(...P(x, 1.6, 0.2)); g.stroke(); }
+    g.beginPath(); g.moveTo(...P(-2, 1.6, 0.16)); g.lineTo(...P(2, 1.6, 0.16)); g.moveTo(...P(-2, 1.6, 0.08)); g.lineTo(...P(2, 1.6, 0.08)); g.stroke();
+  }
+  if (id === "coastal_battery") {
+    slab(sc, "#7a7462", { seed: 41 });
+    const wg = g.createLinearGradient(...P(0.6, -2.2), ...P(2.2, 2.2)); wg.addColorStop(0, "#2d4a5e"); wg.addColorStop(1, "#1d3446");
+    sc.poly([P(0.8, -2.2), P(2.2, -2.2), P(2.2, 2.2), P(0.8, 2.2)], wg);
+    [[-1.2, -1.2], [-1.0, 0.6]].forEach(([x, y]) => {
+      sc.add(x + y + 1, () => {
+        const [cx, cy] = P(x + 0.5, y + 0.5, 0.25);
+        g.fillStyle = "#9c978a"; g.beginPath(); g.ellipse(cx, cy + 6, 34, 16, 0, 0, 7); g.fill(); g.strokeStyle = "rgba(20,16,12,.5)"; g.stroke();
+        g.fillStyle = "#b5b0a2"; g.beginPath(); g.ellipse(cx, cy, 30, 13, 0, 0, 7); g.fill(); g.stroke();
+        g.fillStyle = "#5a5a52"; g.fillRect(cx - 9, cy - 9, 18, 10);
+        g.strokeStyle = "#2a2a26"; g.lineWidth = 4.5; g.beginPath(); g.moveTo(cx, cy - 5); g.lineTo(...P(x + 1.9, y + 0.1, 0.55)); g.stroke();
+      });
+    });
+    bldg(sc, -1.9, 1.5, 0.9, 0.5, 0.3, { wall: "#8a8676", win: false, seed: 4 });
+    flagpole(sc, -0.3, 1.7, 0, 1.1);
+  }
+  if (id === "steel_mill") {
+    slab(sc, "#6a6456", { seed: 42, side: "#4d463a" });
+    bldg(sc, -1.9, -1.2, 2.2, 1.3, 0.75, { wall: "#7a4a36", floor: 0.35, colw: 0.3, seed: 6, roof: "#4a3a30" });
+    cyl(sc, 0.8, -1.4, 0.42, 1.9, "#5a5048", { bands: "#8a7a6a", depth: 0.2, top: "#2a2420" }); smokeAt(sc, 0.8, -1.4, 1.9);
+    cyl(sc, 1.6, -0.7, 0.36, 1.6, "#5a5048", { bands: "#8a7a6a", depth: 1.3, top: "#2a2420" }); smokeAt(sc, 1.6, -0.7, 1.6);
+    cyl(sc, 1.5, 0.9, 0.12, 2.8, "#8f4a36", { bands: "#e8e0d0", hollow: true, depth: 2.6 }); smokeAt(sc, 1.5, 0.9, 2.8);
+    sc.add(3, () => { const [px, py] = P(0.3, 1.2, 0.1); g.fillStyle = "#e0702a"; g.beginPath(); g.ellipse(px, py, 16, 6, 0, 0, 7); g.fill(); g.fillStyle = "rgba(255,190,90,.6)"; g.beginPath(); g.ellipse(px, py - 1, 9, 3, 0, 0, 7); g.fill(); });
+  }
+  if (id === "shipyard") {
+    slab(sc, "#706a5a", { seed: 43, side: "#4d463a", speckle: false });
+    const wg = g.createLinearGradient(...P(0.2, -2.2), ...P(2.2, 2.2)); wg.addColorStop(0, "#2d4a5e"); wg.addColorStop(1, "#1d3446");
+    sc.poly([P(1.0, -2.2), P(2.2, -2.2), P(2.2, 2.2), P(1.0, 2.2)], wg);
+    sc.quad(-0.6, -1.0, 1.3, 0.6, 0.02, "#5a5248");
+    // a hull on the slipway
+    sc.add(1.5, () => { const pts: Pt[] = [P(-0.4, -0.4, 0.05), P(1.4, -0.4, 0.05), P(1.7, -0.15, 0.05), P(1.4, 0.1, 0.05), P(-0.4, 0.1, 0.05)]; sc.poly(pts.map(([x, y]) => [x, y - 14] as Pt), "#3a3a42", "rgba(0,0,0,.5)"); sc.poly(pts, "#2a2a30"); });
+    sc.add(2.5, () => { g.strokeStyle = "#c08a3a"; g.lineWidth = 2.4; g.beginPath(); g.moveTo(...P(-0.9, 0.9, 0)); g.lineTo(...P(-0.9, 0.9, 2.2)); g.lineTo(...P(0.9, -0.2, 2.2)); g.stroke(); g.lineWidth = 1; g.beginPath(); g.moveTo(...P(0.5, 0.05, 2.2)); g.lineTo(...P(0.5, 0.05, 1.0)); g.stroke(); });
+    bldg(sc, -1.9, -1.9, 1.2, 0.8, 0.55, { wall: "#8a7a62", floor: 0.3, seed: 5, roof: "#6a6052" });
+    bldg(sc, -1.9, 1.1, 1.0, 0.7, 0.45, { wall: "#9a7a5a", win: false, seed: 6 });
+  }
+  if (id === "research_lab" || id === "nuclear_center") {
+    const nuke = id === "nuclear_center";
+    slab(sc, "#7d9258", { seed: nuke ? 45 : 44 });
+    sc.quad(-1.2, 0.9, 1.6, 1.3, 0.006, "#4a4a4c");
+    bldg(sc, -1.7, -1.6, 2.0, 1.0, 0.7, { wall: "#e2ddd0", floor: 0.22, colw: 0.15, seed: 8, cornice: true, roof: "#c9c3b4" });
+    if (nuke) {
+      cyl(sc, 1.1, -0.6, 0.6, 0.6, "#c8c4b8", { dome: "#d8d4c8", depth: 1 });
+      cyl(sc, 1.5, 0.9, 0.16, 1.9, "#b8b2a4", { bands: "#c33a2e", hollow: true, depth: 2.6 });
+      fence(sc, [[-2.1, 2.0], [2.1, 2.0], [2.1, -2.1]], "#a8a8a0");
+    } else {
+      cyl(sc, 1.0, -0.7, 0.36, 0.5, "#c8c4b8", { dome: "#7f9a8a", depth: 0.6 });
+      bldg(sc, 0.4, 0.4, 1.2, 0.6, 0.45, { wall: "#d6d0c2", floor: 0.22, seed: 9 });
+    }
+    [[-1.9, 1.5], [1.8, -1.8]].forEach(([x, y], i) => tree(sc, x, y, 1, i + 120));
+  }
+  if (id === "proving_ground") {
+    slab(sc, "#8a7f5a", { seed: 46 });
+    sc.quad(-0.8, -2.1, 2.1, 2.1, 0.005, "#9a8a62");
+    [[0.2, -1.2], [1.2, -0.4], [0.6, 0.8], [1.6, 1.3]].forEach(([x, y]) => sc.add(-2, () => { const [px, py] = P(x, y); g.fillStyle = "#5a4b36"; g.beginPath(); g.ellipse(px, py, 13, 5, 0, 0, 7); g.fill(); g.fillStyle = "#3a3024"; g.beginPath(); g.ellipse(px, py, 6, 2.4, 0, 0, 7); g.fill(); }));
+    bldg(sc, -1.9, -1.6, 0.9, 0.7, 0.4, { wall: "#8a8466", floor: 0.22, seed: 3 });
+    bldg(sc, -1.9, 0.6, 0.8, 0.5, 0.3, { wall: "#a8a394", win: false, seed: 4 });
+    flagpole(sc, -0.7, -0.4, 0, 1.2);
+  }
   if (id === "construction") {
     slab(sc, "#8a7a5a", { seed: 35, side: "#5d4a32" });
     sc.quad(-1.2, -1.2, 1.2, 1.2, 0.005, "#7a6a4e");
     sc.add(0, () => { g.strokeStyle = "#c08a3a"; g.lineWidth = 1.2; for (let f = 0; f < 4; f++) { const z = f * 0.35; [[-0.8, -0.8], [0.8, -0.8], [0.8, 0.8], [-0.8, 0.8]].forEach(([x, y], i, arr) => { const [nx, ny] = arr[(i + 1) % 4]; g.beginPath(); g.moveTo(...P(x, y, z)); g.lineTo(...P(nx, ny, z)); g.stroke(); g.beginPath(); g.moveTo(...P(x, y, z)); g.lineTo(...P(x, y, z + 0.35)); g.stroke(); }); } });
     sc.add(2, () => { g.strokeStyle = "#e0b040"; g.lineWidth = 2; g.beginPath(); g.moveTo(...P(1.4, 1.4, 0)); g.lineTo(...P(1.4, 1.4, 2.6)); g.lineTo(...P(-0.6, 1.4, 2.6)); g.stroke(); g.lineWidth = 0.8; g.beginPath(); g.moveTo(...P(-0.2, 1.4, 2.6)); g.lineTo(...P(-0.2, 1.4, 1.5)); g.stroke(); });
     for (let i = 0; i < 3; i++) bldg(sc, -1.9 + i * 0.4, 1.5, 0.3, 0.3, 0.15, { wall: "#8a7a62", win: false, parapet: false, shadow: 0.1 });
+  }
+}
+
+// ---------- troops: little figures that stand on the map like the buildings ----------
+// key: "unit_<type>_<uniform hex without #>", e.g. unit_infantry_5b6b3a
+function soldier(sc: Scene, x: number, y: number, uniform: string, seed: number) {
+  const { g, P } = sc, rnd = RND(seed);
+  sc.shadow(() => { const [sx, sy] = P(x + 0.12, y - 0.02); g.fillStyle = "rgba(10,14,18,.32)"; g.beginPath(); g.ellipse(sx, sy, 11, 4.5, 0, 0, 7); g.fill(); });
+  sc.add(x + y, () => {
+    const [fx, fy] = P(x, y, 0), [, hip] = P(x, y, 0.34), [, sh] = P(x, y, 0.66), [, hd] = P(x, y, 0.8);
+    const lean = (rnd() - 0.5) * 2;
+    // legs and boots
+    g.fillStyle = tint(uniform, 0.7);
+    g.fillRect(fx - 4, hip, 3.2, fy - hip); g.fillRect(fx + 0.8, hip, 3.2, fy - hip);
+    g.fillStyle = "#2a2218"; g.fillRect(fx - 4.4, fy - 2.4, 3.8, 2.6); g.fillRect(fx + 0.6, fy - 2.4, 3.8, 2.6);
+    // body: lit left, shaded right
+    g.fillStyle = tint(uniform, 1.08); g.fillRect(fx - 5 + lean, sh, 5, hip - sh + 2);
+    g.fillStyle = tint(uniform, 0.78); g.fillRect(fx + lean, sh, 5, hip - sh + 2);
+    // pack
+    g.fillStyle = tint(uniform, 0.62); g.fillRect(fx + 3.4 + lean, sh + 2, 3, 7);
+    // head and helmet
+    g.fillStyle = "#d9b08c"; g.beginPath(); g.arc(fx + lean, hd + 1, 3.4, 0, 7); g.fill();
+    g.fillStyle = tint(uniform, 0.9); g.beginPath(); g.ellipse(fx + lean, hd - 0.6, 5.2, 2.6, 0, Math.PI, 0); g.fill();
+    g.fillRect(fx - 5.6 + lean, hd - 0.8, 11.2, 1.4);
+    // rifle on the shoulder
+    g.strokeStyle = "#3a2c1e"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(fx - 4 + lean, hip + 2); g.lineTo(fx + 3 + lean, hd - 9); g.stroke();
+    g.strokeStyle = "#1c1c1e"; g.lineWidth = 1; g.beginPath(); g.moveTo(fx + 1.5 + lean, hd - 5); g.lineTo(fx + 4 + lean, hd - 12); g.stroke();
+  });
+}
+function drawUnit(sc: Scene, type: string, uniform: string) {
+  const { g, P } = sc;
+  if (type === "infantry") {
+    [[-0.55, 0.2], [0.15, -0.35], [0.5, 0.55], [-0.15, 0.85], [0.95, 0.05]].forEach(([x, y], i) => soldier(sc, x, y, uniform, i + 3));
+    flagpole(sc, -0.95, -0.55, 0, 1.15);
+  }
+  if (type === "armor") {
+    // a tank: tracks, hull, turret, gun
+    const x = -0.85, y = -0.45, a = 1.7, b = 0.9;
+    sc.boxShadow(x, y, a, b, 0.5, 0.35);
+    sc.add(x + y + 1, () => {
+      const t = "#2b2b2a";
+      sc.poly([P(x - 0.05, y + b, 0), P(x + a + 0.05, y + b, 0), P(x + a + 0.12, y + b, 0.16), P(x - 0.12, y + b, 0.16)], t, "rgba(0,0,0,.6)");
+      sc.poly([P(x + a + 0.05, y, 0), P(x + a + 0.05, y + b, 0), P(x + a + 0.12, y + b, 0.16), P(x + a + 0.12, y, 0.16)], "#1f1f1e", "rgba(0,0,0,.6)");
+      g.strokeStyle = "rgba(200,200,190,.35)"; g.lineWidth = 0.8;
+      for (let i = 1; i < 7; i++) { const u = x + (a * i) / 7; g.beginPath(); g.moveTo(...P(u, y + b, 0.02)); g.lineTo(...P(u, y + b, 0.14)); g.stroke(); }
+    });
+    bldg(sc, x + 0.05, y + 0.05, a - 0.1, b - 0.1, 0.34, { wall: uniform, win: false, parapet: false, depth: x + y + 1.1, shadow: 0, roof: tint(uniform, 1.15) });
+    bldg(sc, x + 0.45, y + 0.2, 0.7, 0.55, 0.56, { wall: uniform, win: false, parapet: false, depth: x + y + 1.3, shadow: 0, roof: tint(uniform, 1.22),
+      top: () => { g.strokeStyle = "#1c1c1a"; g.lineWidth = 3.2; g.beginPath(); g.moveTo(...P(x + 0.8, y + 0.75, 0.47)); g.lineTo(...P(x + 0.8, y + 1.75, 0.5)); g.stroke(); g.strokeStyle = tint(uniform, 0.9); g.lineWidth = 2; g.stroke(); } });
+    flagpole(sc, x + 0.6, y + 0.3, 0.56, 0.7);
+  }
+  if (type === "artillery") {
+    // a field gun with its crew
+    sc.add(0.6, () => {
+      const wheel = (wx: number, wy: number) => { const [cx, cy] = P(wx, wy, 0.22); g.fillStyle = "#2c2418"; g.beginPath(); g.ellipse(cx, cy, 6.5, 8.5, 0, 0, 7); g.fill(); g.strokeStyle = "#5a4a34"; g.lineWidth = 1.2; g.stroke(); g.fillStyle = "#7a6a4a"; g.beginPath(); g.arc(cx, cy, 1.6, 0, 7); g.fill(); };
+      g.strokeStyle = tint(uniform, 0.85); g.lineWidth = 3; g.beginPath(); g.moveTo(...P(-0.1, 0.3, 0.22)); g.lineTo(...P(-0.9, 0.95, 0.02)); g.stroke(); // trail
+      wheel(0.0, -0.05);
+      g.strokeStyle = "#232320"; g.lineWidth = 4; g.beginPath(); g.moveTo(...P(0.05, 0.25, 0.32)); g.lineTo(...P(0.95, -0.35, 0.78)); g.stroke(); // barrel
+      g.fillStyle = tint(uniform, 1.05); const [sx, sy] = P(0.05, 0.25, 0.32); g.fillRect(sx - 6, sy - 7, 12, 9); // shield
+      wheel(0.2, 0.55);
+    });
+    soldier(sc, -0.8, -0.3, uniform, 11);
+    soldier(sc, 0.75, 0.75, uniform, 12);
   }
 }
 
@@ -564,6 +704,7 @@ function sprite(key: string): Sprite {
   if (key.startsWith("level")) drawLevel(sc, +key.slice(5));
   else if (key.startsWith("houses")) drawHouses(sc, +key.slice(6));
   else if (key.startsWith("blocks")) drawBlocks(sc, +key[6], +key[7]);
+  else if (key.startsWith("unit_")) { const [, type, hex] = key.split("_"); drawUnit(sc, type, `#${hex}`); }
   else drawBuilding(sc, key);
   // the ground (fields, streets, water) is drawn right away, buildings wait in the queue.
   // so fade the ground out to a soft round edge now, before the buildings go on top

@@ -9,7 +9,7 @@ import { CLOCK_EVENTS, clockApi } from "../clock";
 import { citiesApi } from "../cities";
 import { theaterApi } from "../theater";
 import { militaryApi } from "../military";
-import { BUILDS, BUILD_KINDS, FOUND_TOWN, LEVEL_NAMES, RAZE, levelOf, slotsFor, type BuildKind } from "./data";
+import { BUILDS, BUILD_KINDS, CATEGORIES, FOUND_TOWN, LEVEL_NAMES, RAZE, STATE_SLOTS, levelOf, slotsFor, type BuildKind } from "./data";
 import { homeCounty, initTilesState, syncBases, type Building, type Tile, type TilesState } from "./state";
 
 export type TilesOrder =
@@ -43,10 +43,35 @@ function whyNot(game: GameState, county: number, tile: Tile | undefined, kind: B
   if (!def) return "Unknown building";
   if (def.year > yearOf(game)) return `Unlocks in ${def.year}`;
   const city = cityOn(game, tile);
-  if (!def.any && !city.level) return "Needs a city here";
+  if (def.town && !city.level) return "Needs a town first";
   if (def.water && !coastal(game, county)) return "Needs water";
-  if ((tile?.items.length ?? 0) >= slotsFor(city.level)) return "No free slots";
+  if (def.scope === "nation") {
+    const have = countKind(game, (b) => b.kind === kind);
+    if (have >= (def.limit ?? 1)) return `Only ${def.limit ?? 1} in the country`;
+    return "";
+  }
+  if (def.scope === "state") {
+    const g = theaterApi.graph(game);
+    const used = g ? stateSlotsUsed(game, g.state[county]) : 0;
+    if (used >= STATE_SLOTS) return `State slots full (${STATE_SLOTS})`;
+    return "";
+  }
+  if (provinceItems(tile) >= slotsFor(city.level)) return "No free slots";
   return "";
+}
+// state and national buildings stand on a county but don't use its slots
+const provinceItems = (tile: Tile | undefined) => (tile?.items ?? []).filter((b) => !BUILDS[b.kind].scope).length;
+function countKind(game: GameState, test: (b: Building) => boolean): number {
+  let n = 0;
+  for (const t of Object.values(slice(game)?.tiles ?? {})) for (const b of t.items) if (test(b)) n++;
+  return n;
+}
+function stateSlotsUsed(game: GameState, stateId: string): number {
+  const g = theaterApi.graph(game);
+  if (!g) return 0;
+  let n = 0;
+  for (const [key, t] of Object.entries(slice(game)?.tiles ?? {})) if (g.state[Number(key)] === stateId) for (const b of t.items) if (BUILDS[b.kind].scope === "state") n++;
+  return n;
 }
 
 const isCounty = (game: GameState, county: number) => {
@@ -140,6 +165,14 @@ function applyEffects(state: TilesState, ctx: ModuleContext) {
   const g = theaterApi.graph(ctx.game);
   if (!g) return;
   const perState = new Map<string, { health: number; fun: number; policing: number }>();
+  // forts hold ground in a war: the theater reads them (only finished ones count)
+  const forts: Record<string, { land: number; coast: number }> = {};
+  for (const [key, tile] of Object.entries(state.tiles)) {
+    let land = 0, coast = 0;
+    for (const b of tile.items) if (b.weeks === 0 && !b.razing) { land += BUILDS[b.kind].fort ?? 0; coast += BUILDS[b.kind].coastFort ?? 0; }
+    if (land || coast) forts[key] = { land, coast };
+  }
+  ctx.emit({ type: "theater/forts", payload: { forts } });
   for (const [key, tile] of Object.entries(state.tiles)) {
     const live = tile.items.filter((b) => b.weeks === 0 && !b.seed);
     const sum = { housing: 0, jobs: 0, smoke: 0 };
@@ -213,6 +246,11 @@ export const tilesApi = {
   getTile: (game: GameState, county: number) => slice(game)?.tiles[county],
   city: (game: GameState, county: number) => cityOn(game, slice(game)?.tiles[county]),
   slots: (game: GameState, county: number) => slotsFor(cityOn(game, slice(game)?.tiles[county]).level),
+  // county slots used (state and national buildings don't count)
+  used: (game: GameState, county: number) => provinceItems(slice(game)?.tiles[county]),
+  stateSlots: (game: GameState, stateId: string) => ({ used: stateSlotsUsed(game, stateId), total: STATE_SLOTS }),
+  nationCount: (game: GameState, kind: BuildKind) => countKind(game, (b) => b.kind === kind),
+  categories: CATEGORIES,
   whyNot: (game: GameState, county: number, kind: BuildKind) => whyNot(game, county, slice(game)?.tiles[county], kind),
   canFound: (game: GameState, county: number) => { const t = slice(game)?.tiles[county]; return !t?.cityId && !t?.town; },
   coastal,

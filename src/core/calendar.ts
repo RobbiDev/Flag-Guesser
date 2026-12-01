@@ -42,23 +42,8 @@ export function weekday(date: CalendarDate): number {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MONTHS_LONG = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
 
 export function formatDate(date: CalendarDate): string {
   return `${MONTHS[date.month - 1]} ${date.day}, ${date.year}`;
 }
 
-export function formatDateLong(date: CalendarDate): string {
-  return `${MONTHS_LONG[date.month - 1]} ${date.day}, ${date.year}`;
-}
-
-export function sameDate(a: CalendarDate, b: CalendarDate): boolean {
-  return a.year === b.year && a.month === b.month && a.day === b.day;
-}
-
-export function compareDates(a: CalendarDate, b: CalendarDate): number {
-  return daysFromCivil(a) - daysFromCivil(b);
-}

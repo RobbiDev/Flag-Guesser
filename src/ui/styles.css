@@ -58,7 +58,7 @@
 .fold{cursor:pointer}
 .mini{font:13px Inter;color:#4d4333}
 
-/* toast, for quick feedback */
+/* toast,for quick feedback */
 .toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:9;padding:8px 16px;font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:var(--brass)}
 .pause-tag{position:fixed;top:100px;left:50%;transform:translateX(-50%);z-index:3;padding:4px 14px;font:800 14px "Barlow Condensed";letter-spacing:.2em;color:var(--brass);pointer-events:none}
 
@@ -79,13 +79,13 @@
 .menu input,.menu select{min-height:32px;font:500 14px Inter;background:#1a2028;color:var(--ink);border:1px solid var(--edge);padding:2px 8px}
 .menu .row{display:flex;gap:8px;align-items:center}
 .menu .saves{margin-top:16px}
-.menu .saverow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--edge);font:14px Inter}
 
 /* the developer menu (backtick) */
 .dev{position:fixed;left:50%;top:80px;transform:translateX(-50%);width:min(620px,calc(100% - 24px));max-height:calc(100% - 100px);overflow:auto;z-index:20;padding:14px 16px;clip-path:var(--cut)}
 .dev h3{margin:0;font:800 20px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:var(--brass)}
 .dev h4{margin:12px 0 6px;font:700 14px "Barlow Condensed";text-transform:uppercase;letter-spacing:.08em;color:#bdb4a0}
 .dev .row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.dev select{flex:0 1 auto;min-width:150px}
 .dev select,.dev input{min-height:30px;font:500 13px Inter;background:#1a2028;color:var(--ink);border:1px solid var(--edge);padding:2px 6px}
 .dev p{font:13px Inter;color:#bdb4a0;margin:4px 0}
 
@@ -102,7 +102,7 @@
 .paper button.danger{border-color:#7a2a20;color:#7a2a20}
 .paper button:disabled{opacity:.4;cursor:not-allowed}
 .paper .faint{color:#6b5f4a}
-.paper .accent{color:#8a6a2a;font-weight:700}
+
 .paper .warn{color:#8a5a1a}
 .paper .tag{display:inline-block;font:600 12px Inter;padding:0 6px;border:1px solid rgba(42,35,26,.5)}
 .paper table.data{width:100%;border-collapse:collapse;font:14px Inter}
@@ -113,7 +113,7 @@
 
 .speed svg{stroke:currentColor;fill:none;stroke-width:1.6}
 
-/* plain buttons on paper (save slots, small forms) and in the menu */
+/* plain buttons on paper (save slots,small forms) and in the menu */
 .paper button:not([class]){min-height:30px;padding:2px 10px;border:1.5px solid #2a231a;background:rgba(255,255,255,.14);cursor:pointer;font:700 13.5px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em;color:#2a231a}
 .paper button:not([class]):hover{background:rgba(255,255,255,.32)}
 .menu button{min-height:34px;padding:0 14px;border:1px solid var(--edge);background:rgba(0,0,0,.28);cursor:pointer;font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:var(--ink)}
@@ -123,7 +123,7 @@
 .menu h3{font:800 16px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:#bdb4a0;margin:18px 0 4px}
 .dev .row.between{align-items:flex-start}
 
-/* the top bar's numbers: icon, short label, value and trend; hover for what's behind them */
+/* the top bar's numbers: icon,short label,value and trend; hover for what's behind them */
 header#top{z-index:8}
 .statpop{white-space:normal;text-transform:none;letter-spacing:0;position:absolute;top:calc(100% + 1px);left:0;width:310px;padding:12px 14px 10px;z-index:9;cursor:default;clip-path:var(--cut);box-shadow:0 14px 34px rgba(0,0,0,.6)}
 .statpop .sp-head{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 8px}
@@ -145,9 +145,8 @@ header#top{z-index:8}
 #top .clock .date{min-width:0}
 .statpop .sp-row span{text-transform:none;letter-spacing:0}
 #top .speed button{width:26px}
-#top .nation,#top .govbar,#top .clock{flex:none}
+#top .nation,#top .clock{flex:none}
 #top .nation span,#top .clock .date{white-space:nowrap}
-#top .govbar button{width:68px}
 
 /* events with nothing to decide: one acknowledge button */
 .ack{margin-top:10px}
@@ -164,7 +163,7 @@ header#top{z-index:8}
 @keyframes evrise{from{transform:translateY(14px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.evmodal,.evcard{animation:none}}
 
-/* the event card's layout: banner across the top, the story on the left, the decision on the right */
+/* the event card's layout: banner across the top,the story on the left,the decision on the right */
 .evcard.folder .scene{height:150px;margin:0;border-bottom:3px solid #2a231a}
 .evcard .scene .cap{left:26px;right:26px;bottom:14px}
 .evcard .close{top:14px;right:16px}
@@ -182,7 +181,7 @@ header#top{z-index:8}
 .evright .ackbtn{margin-top:14px}
 @media(max-width:900px){.evbody{grid-template-columns:1fr}.evright{border-left:0;padding-left:0;margin-top:12px}}
 
-/* top bar numbers: equal cells, an icon badge, a bright value, a clear trend arrow */
+/* top bar numbers: equal cells,an icon badge,a bright value,a clear trend arrow */
 #top .stats{display:flex;flex:1 1 auto;min-width:0;overflow:visible;gap:0;border-left:1px solid rgba(230,222,200,.06)}
 #top .stat{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;padding:0 4px;border-right:1px solid rgba(230,222,200,.06);cursor:pointer;outline:none;transition:background .12s}
 #top .stat:hover,#top .stat:focus-visible{background:rgba(214,173,85,.06)}
@@ -198,7 +197,7 @@ header#top{z-index:8}
 #top .stat .strend.down{color:#1a0f0c;background:#d0705e}
 #top .nation{padding-right:14px}
 
-/* the hover card's header: icon, name and what it is, the value, the week's change */
+/* the hover card's header: icon,name and what it is,the value,the week's change */
 .statpop .sp-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:2px 10px}
 .statpop .sp-icon{grid-row:span 2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(214,173,85,.12);border:1px solid rgba(214,173,85,.4);color:var(--brass)}
 .statpop .sp-icon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -209,7 +208,7 @@ header#top{z-index:8}
 .statpop{width:330px}
 .statpop.right{left:auto;right:0}
 
-/* top bar cells: icon and number as one centered group, both on the same middle line */
+/* top bar cells: icon and number as one centered group,both on the same middle line */
 #top .stat{justify-content:center;align-items:center}
 #top .stat .sicw{align-self:center}
 #top .stat .sicw > svg{display:block;width:17px;height:17px}
@@ -238,16 +237,13 @@ section#lens{width:auto;padding:10px 10px 10px 12px}
 #lens .lmodes button{width:34px;height:34px}
 #lens button::after{content:attr(data-name);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:pre;background:#14181d;border:1px solid var(--edge);padding:4px 8px;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .12s;z-index:2}
 #lens button:hover::after,#lens button:focus-visible::after{opacity:1}
-#lens .llegend{display:flex;flex-direction:column;gap:6px;max-width:262px}
-#lens .lswatches{display:flex;flex-wrap:wrap;gap:3px 12px;font:13px Inter;color:#d9d1bd}
-#lens .lswatches span{display:inline-flex;align-items:center;gap:6px}
-#lens .lswatches i{width:11px;height:11px;border-radius:2px}
+
 #lens .lscale{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font:12.5px Inter;color:#bdb4a0}
 #lens .lscale i{height:8px;border-radius:2px}
-#lens .lnote{margin:0;font:12.5px/1.4 Inter;color:#a39b88}
+
 #lens select{min-height:28px;font-size:13px}
 
-/* compact lens: header line, optional scale, one full row of modes; nothing left empty */
+/* compact lens: header line,optional scale,one full row of modes; nothing left empty */
 section#lens{padding:8px}
 #lens .lhead{margin-bottom:7px;gap:7px}
 #lens .lhead b{font-size:16px}
@@ -257,13 +253,12 @@ section#lens{padding:8px}
 #lens .lmodes button{width:30px;height:30px}
 #lens .lmodes button svg{width:16px;height:16px}
 
-/* the news: a card in the middle of the screen over a blurred map, sized to its content */
+/* the news: a card in the middle of the screen over a blurred map,sized to its content */
 .newsmodal{position:fixed;inset:60px 0 0 0;z-index:7;display:grid;place-items:center;padding:24px;background:rgba(8,10,14,.42);backdrop-filter:blur(5px) saturate(.8);-webkit-backdrop-filter:blur(5px) saturate(.8);animation:evfade .2s ease-out}
 .newsmodal #news{position:relative;inset:auto;width:min(960px,100%);max-height:calc(100vh - 110px);display:flex;flex-direction:column;clip-path:none;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:evrise .22s ease-out}
-.newsmodal #news .bar2{padding:8px 10px 8px 16px;gap:6px}
-.newsmodal #news .bar2 .cond{font:600 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:#bdb4a0;margin-right:4px}
+
 .newsmodal #news .stage{flex:0 1 auto;overflow:auto}
-/* headlines wrap evenly, no lone last word */
+/* headlines wrap evenly,no lone last word */
 #news h1,#news h3,#news .post b,#news .portal a,#news .stop{text-wrap:balance}
 #news p{text-wrap:pretty}
 .paperN{padding:22px 30px 24px;min-height:0}
@@ -341,7 +336,7 @@ section#lens{padding:8px}
 .m-card b{font:700 15px/1.3 Inter;text-wrap:balance}
 .m-empty{padding:30px 18px;color:var(--muted)}
 
-/* the forces panel, bottom left, while at war */
+/* the forces panel,bottom left,while at war */
 #warpanel{position:fixed;left:12px;bottom:12px;width:330px;z-index:4;padding:10px 12px;clip-path:var(--cut)}
 #warpanel .wp-head{display:flex;flex-direction:column;gap:1px}
 #warpanel .wp-head b{white-space:nowrap;font:800 16px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--brass)}
@@ -358,7 +353,7 @@ section#lens{padding:8px}
 #warpanel .wp-hint{margin:8px 0 0;font:12.5px/1.4 Inter;color:#a39b88}
 #warpanel .wp-log{margin:4px 0 0;font:12.5px/1.35 "Source Serif 4",Georgia,serif;color:#d9d1bd}
 
-/* ---------- hoi-style layout: top bar, then a strip of panel buttons beside the news wire ---------- */
+/* ---------- hoi-style layout: top bar,then a strip of panel buttons beside the news wire ---------- */
 /* top bar: the numbers sit together on the left; the date gets its own room */
 #top .stats{flex:0 1 auto;justify-content:flex-start;gap:4px;padding:0 8px;border-right:0}
 #top .stat{flex:0 0 auto;padding:0 10px;gap:8px}
@@ -380,24 +375,23 @@ section#lens{padding:8px}
 #panelbar button::after{content:attr(data-name);position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#14181d;border:1px solid var(--edge);padding:4px 8px;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .12s;z-index:9}
 #panelbar button:hover::after,#panelbar button:focus-visible::after{opacity:1}
 
-/* every panel opens on the left, under the strip */
+/* every panel opens on the left,under the strip */
 #nation{top:108px;max-height:calc(100% - 120px)}
 #nation.wide{width:min(470px,calc(100% - 20px))}
 #nation .phead h2{margin-top:0}
 .left-open #warpanel{opacity:0;pointer-events:none}
 #dispatches{top:124px;right:12px}
-#cityPanel{top:112px}
+
 .pause-tag{top:108px}
 
-/* the news view: no header bar, a small control in the corner of the page */
-.newsmodal #news .bar2{display:none}
+/* the news view: no header bar{display:none}
 .newsmodal #news{overflow:visible}
 #news .newsctl{position:absolute;top:10px;right:10px;z-index:2;display:flex;gap:3px;padding:3px;background:rgba(14,18,23,.82);border:1px solid var(--edge);backdrop-filter:blur(3px)}
 #news .newsctl button{height:24px;min-width:38px;padding:0 6px;border:1px solid transparent;background:none;color:#d9d1bd;cursor:pointer;font:700 12.5px "Barlow Condensed";letter-spacing:.04em}
 #news .newsctl button:hover{color:#fff}
 #news .newsctl button[aria-pressed=true]{color:var(--brass);border-color:rgba(214,173,85,.6)}
 #news .newsctl .x{min-width:24px;font:400 18px/1 Inter;border-left:1px solid var(--edge)}
-/* build mode: the button bottom left, the tray along the bottom */
+/* build mode: the button bottom left,the tray along the bottom */
 #buildbtn{position:fixed;left:12px;bottom:12px;z-index:5;width:86px;height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;clip-path:var(--cut);border:0;color:var(--ink)}
 #buildbtn svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.6}
 #buildbtn b{font:800 17px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em}
@@ -413,7 +407,7 @@ body.building #warpanel{opacity:0;pointer-events:none}
 .trayhead .x{position:absolute;right:0;top:-2px;width:30px;height:30px;border:1px solid var(--edge);background:rgba(0,0,0,.3);cursor:pointer;color:var(--ink);font:700 16px Inter}
 .trayrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .trayrow .built{flex:none;display:flex;gap:6px}
-.trayrow .sep{flex:none;width:1px;background:var(--edge);margin:0 4px}
+
 .tb{flex:none;width:112px;display:flex;flex-direction:column;align-items:center;padding:4px 4px 7px;border:1px solid var(--edge);background:rgba(0,0,0,.25);cursor:pointer;text-align:center;color:var(--ink)}
 .tb img{width:96px;height:70px;display:block}
 .tb b{font:700 14px/1.1 "Barlow Condensed";text-transform:uppercase}
@@ -425,16 +419,198 @@ body.building #warpanel{opacity:0;pointer-events:none}
 .built .tb.wip img{opacity:.5}
 .tb.found{border-color:rgba(214,173,85,.6)}
 body.building #dispatches{opacity:.25;pointer-events:none}
-/* forces panel: armies */
-.wp-armies{display:flex;flex-direction:column;gap:3px;margin:8px 0 6px;max-height:190px;overflow:auto}
-.wp-army{display:flex;border:1px solid var(--edge);background:rgba(0,0,0,.22)}
-.wp-army.on{border-color:var(--brass);background:rgba(214,173,85,.1)}
-.wp-army.loose{border-style:dashed}
-.wp-pick{flex:1;min-width:0;text-align:left;background:none;border:0;padding:5px 8px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:1px}
-.wp-pick:disabled{opacity:.5;cursor:default}
-.wp-pick b{font:700 14px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em}
-.wp-pick span{font:12px Inter;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wp-x{width:28px;border:0;border-left:1px solid var(--edge);background:none;color:var(--dim);cursor:pointer;font:700 15px Inter}
-.wp-x:hover{color:#d0604f}
+
 .built .tb.base{border-color:rgba(122,184,216,.5)}
 .built .tb.base:hover{border-color:#7ab8d8;background:rgba(122,184,216,.12)}
+/* dispatch slips: the kind of slip is a big faint stamp behind the text,no date */
+.slip{overflow:hidden;padding:9px 14px 11px;opacity:.94}
+.slip:hover{opacity:1}
+.slip .wm{position:absolute;right:-6px;bottom:-4px;z-index:0;pointer-events:none;font:800 46px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--red);border:4px solid currentColor;padding:0 8px 2px;transform:rotate(-9deg);opacity:.13;mix-blend-mode:multiply;white-space:nowrap}
+.slip .wm.blue{color:#2f4f7a}
+.slip .wm.black{color:#2a231a;opacity:.1}
+.slip h4,.slip p{position:relative;z-index:1}
+.slip h4{margin-top:0}
+
+/* build tray tabs */
+.traytabs{display:flex;gap:2px;margin:0 0 8px;flex-wrap:wrap}
+.traytabs button{height:26px;padding:0 10px;border:1px solid var(--edge);background:rgba(0,0,0,.25);color:var(--dim);cursor:pointer;font:700 13px "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase}
+.traytabs button:hover{color:var(--ink)}
+.traytabs button[aria-selected=true]{color:var(--brass);border-color:rgba(214,173,85,.6);background:rgba(214,173,85,.12)}
+.trayempty{margin:6px 2px;color:var(--dim);font:14px Inter;max-width:720px}
+.trayrow .tb.built1{border-color:rgba(214,173,85,.4)}
+.trayrow .tb.built1:hover:not(:disabled){border-color:#d0604f;background:rgba(208,96,79,.12)}
+.trayrow .tb.base{border-color:rgba(122,184,216,.5)}
+.trayrow .tb.wip img{opacity:.5}
+
+/* the army bar: bottom of the military overlay,hoi style */
+#armybar{position:fixed;left:356px;right:476px;bottom:12px;z-index:5;display:flex;gap:6px;align-items:flex-end;padding:6px 4px 2px;pointer-events:none}
+#armybar > *{pointer-events:auto}
+.ab-card{position:relative;flex:none;width:96px;display:flex;flex-direction:column;background:linear-gradient(180deg,#232a33,#171c22);border:1px solid var(--edge);box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.ab-card.on{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass),0 6px 16px rgba(0,0,0,.45)}
+.ab-top{display:flex;align-items:center;gap:4px;padding:3px 4px;border-bottom:1px solid var(--edge);min-width:0}
+.ab-top b{flex:1;min-width:0;font:700 12px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.ab-state{flex:none;width:8px;height:8px;border-radius:50%;background:#7fb57a}
+.ab-state.moving{background:#e0a23a}
+.ab-x{flex:none;border:0;background:none;color:var(--dim);cursor:pointer;font:700 13px Inter;padding:0 2px}
+.ab-x:hover{color:#d0604f}
+.ab-face{height:84px;border:0;padding:0;background:#2b2f35;cursor:pointer;display:grid;place-items:center;overflow:hidden}
+.ab-face .portrait{width:100%;height:100%;border:0}
+.ab-empty{font:300 40px Inter;color:var(--dim)}
+.ab-count{border:0;border-top:1px solid var(--edge);background:rgba(0,0,0,.35);color:var(--ink);cursor:pointer;padding:3px 5px 4px;display:flex;flex-direction:column;gap:2px}
+.ab-count span{font:700 15px "Barlow Condensed";letter-spacing:.04em;text-align:center}
+.ab-count i{display:block;height:3px;background:rgba(255,255,255,.12)}
+.ab-count i b{display:block;height:100%;background:#7fb57a}
+.ab-count i b.org{background:#d6ad55}
+.ab-new{flex:none;width:72px;height:128px;border:1px dashed var(--edge);background:rgba(0,0,0,.35);color:var(--dim);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.ab-new span{font:300 34px Inter}
+.ab-new small{font:600 11px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;text-align:center}
+.ab-new:hover{color:var(--brass);border-color:var(--brass)}
+.ab-pick{position:absolute;bottom:calc(100% + 6px);left:0;width:250px;max-height:300px;overflow:auto;background:#14181d;border:1px solid var(--edge);box-shadow:0 10px 30px rgba(0,0,0,.6);padding:6px;z-index:6}
+.ab-pick .h{font:700 12px "Barlow Condensed";text-transform:uppercase;letter-spacing:.08em;color:var(--brass);margin:0 2px 4px}
+.ab-pick button{display:flex;gap:8px;align-items:center;width:100%;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer;padding:4px;text-align:left}
+.ab-pick button:hover:not(:disabled){border-color:var(--brass);background:rgba(214,173,85,.08)}
+.ab-pick button:disabled{opacity:.45;cursor:default}
+.ab-pick .portrait{width:34px;height:34px;flex:none}
+.ab-pick b{display:block;font:600 13px Inter}
+.ab-pick small{display:block;font:11.5px Inter;color:var(--dim)}
+/* overlays in two rows of six: a narrow lens,more room for the map and the army bar */
+#lens .lmodes{grid-template-columns:repeat(6,34px);gap:4px}
+#lens .lmodes button{width:34px;height:34px}
+#lens .lmodes button svg{width:17px;height:17px}
+#lens .lhead{flex-wrap:wrap;row-gap:6px}
+/* the army bar sits in the middle of the bottom edge,like hoi */
+#armybar{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 720px);justify-content:center}
+#tray{right:300px}
+
+/* the lens: one width for everything,the six columns fill it edge to edge */
+section#lens{width:262px;box-sizing:border-box}
+#lens .lmodes{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#lens .lmodes button{width:100%;height:36px}
+#lens .lhead{flex-wrap:nowrap}
+#lens .lhead{flex-wrap:wrap}
+#lens .lhead select{order:9;flex:1 1 100%;max-width:none;width:100%}
+#lens .lhead .lkey{flex:none}
+
+/* polish */
+#panelbar .pb-group:first-child button:first-child::after{left:0;transform:none}
+/* disabled field card actions stay readable */
+
+
+/* the news on day one: a proper empty front page */
+.paperN .lead .quiet{font:italic 17px/1.5 "Source Serif 4",Georgia,serif;color:#4d4333;margin:6px 0 0}
+
+/* ---------- pause menu: the game blurs out, a column of buttons in the middle ---------- */
+.pausemenu{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(8,10,14,.55);backdrop-filter:blur(7px) saturate(.7);animation:pmfade .16s ease-out}
+@keyframes pmfade{from{opacity:0}}
+.pm-sheet{width:min(400px,calc(100vw - 32px));padding:22px 24px 24px;clip-path:var(--cut);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.pm-head{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:18px}
+.pm-head b{font:800 34px/1 "Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--brass)}
+.pm-head span{font:500 13px Inter;color:var(--dim);letter-spacing:.04em}
+.pm-buttons{display:flex;flex-direction:column;gap:8px}
+.pm-buttons button,.pm-row button{position:relative;height:46px;border:1px solid var(--edge);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.2));color:var(--ink);cursor:pointer;font:700 18px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;transition:background .12s,border-color .12s}
+.pm-buttons button:hover,.pm-buttons button:focus-visible,.pm-row button:hover{border-color:var(--brass);background:rgba(214,173,85,.12);color:#fff;outline:none}
+.pm-buttons button small{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:600 11px Inter;color:var(--dim);border:1px solid var(--edge);padding:0 5px;letter-spacing:0}
+.pm-quit{color:#e08a78 !important}
+.pm-quit:hover{border-color:#d0604f !important;background:rgba(208,96,79,.14) !important}
+.pm-page h3{margin:0 0 12px;font:800 20px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.pm-slots{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.pm-slot{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--edge);background:rgba(0,0,0,.25);color:var(--ink);cursor:pointer;text-align:left}
+.pm-slot:hover:not(:disabled){border-color:var(--brass);background:rgba(214,173,85,.1)}
+.pm-slot b{font:700 15px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase}
+.pm-slot span{font:13px Inter;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-slot em{font:normal 700 12px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;color:var(--brass)}
+.pm-row{display:flex;gap:6px;flex-wrap:wrap}
+.pm-row button{flex:1;height:40px;font-size:15px}
+.pm-back{flex:0 0 auto !important;padding:0 16px}
+.pm-note{font:13px/1.5 Inter;color:var(--dim);margin:0 0 12px;text-align:center}
+.pm-check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--edge);background:rgba(0,0,0,.25);cursor:pointer;margin-bottom:12px}
+.pm-check input{margin-top:3px}
+.pm-check b{display:block;font:600 14px Inter}
+.pm-check small{display:block;font:12.5px Inter;color:var(--dim)}
+#panelbar .pb-menu{margin-left:auto;border-left:1px solid var(--edge)}
+
+/* ---------- full-screen panels: over the whole map, which blurs behind ---------- */
+.fullpanel{position:fixed;left:0;right:0;top:100px;bottom:0;z-index:6;display:flex;padding:14px 18px 18px;background:rgba(8,10,14,.5);backdrop-filter:blur(6px) saturate(.75);animation:pmfade .14s ease-out}
+.fp-sheet{flex:1;min-width:0;display:flex;flex-direction:column;max-width:1500px;margin:0 auto;padding:18px 22px 0;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.fp-sheet .phead{flex:none}
+.fp-body{flex:1;min-height:0;overflow:auto;padding:4px 2px 22px}
+/* panels written for the drawer read better in columns on a wide sheet */
+.fp-body > div:not(.research){columns:2 520px;column-gap:34px}
+.fp-body > div:not(.research) > *{break-inside:avoid}
+
+/* ---------- research: the tech tree ---------- */
+.research{display:flex;flex-direction:column;gap:14px;height:100%}
+.rs-top{display:flex;gap:18px;align-items:stretch;flex-wrap:wrap}
+.rs-now{display:flex;gap:14px;align-items:center;flex:1 1 420px;padding:10px 14px;border:1px solid rgba(42,35,26,.35);background:rgba(42,35,26,.06)}
+.rs-now b{display:block;font:800 22px "Barlow Condensed";text-transform:uppercase;letter-spacing:.02em}
+.rs-now span{display:block;font:14px Inter;color:#4d4333}
+.rs-budget{flex:1 1 360px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.rs-budget small{font:12.5px Inter;color:#5a5040}
+.rs-body{display:flex;gap:16px;min-height:0;flex:1;align-items:flex-start}
+.rs-tree{flex:1;min-width:0;overflow:auto;border:1px solid rgba(42,35,26,.3);background:rgba(42,35,26,.05)}
+.rs-heads{display:flex;position:sticky;top:0;z-index:2;background:#cdbf9f;border-bottom:1px solid rgba(42,35,26,.35)}
+.rs-heads > div{padding:8px 0;text-align:center}
+.rs-heads b{display:block;font:800 17px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase}
+.rs-heads small{font:12px Inter;color:#5a5040}
+.rs-canvas{position:relative;margin-left:0}
+.rs-canvas svg{position:absolute;inset:0;pointer-events:none}
+.rs-canvas path{fill:none;stroke:rgba(42,35,26,.3);stroke-width:2}
+.rs-canvas path.lit{stroke:#2f4f7a;stroke-width:2.4}
+.rs-year{position:absolute;left:4px;font:700 12px "Barlow Condensed";letter-spacing:.06em;color:rgba(42,35,26,.45)}
+.rs-node{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 10px;text-align:left;border:1px solid rgba(42,35,26,.45);background:#e6dcc4;cursor:pointer;overflow:hidden;box-shadow:0 2px 0 rgba(42,35,26,.15);transition:transform .1s,box-shadow .1s}
+.rs-node:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(42,35,26,.25)}
+.rs-node b{font:700 14px/1.1 "Barlow Condensed";letter-spacing:.03em;text-transform:uppercase;color:#2a231a}
+.rs-node small{font:11.5px Inter;color:#5a5040;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs-node i{position:absolute;left:0;bottom:0;height:3px;background:#2f4f7a}
+.rs-node.done{background:#cfd8de;border-color:#2f4f7a}
+.rs-node.done small{color:#2f4f7a;font-weight:600}
+.rs-node.now{background:#f1e6c6;border-color:var(--brass);box-shadow:0 0 0 2px rgba(214,173,85,.6)}
+.rs-node.locked{opacity:.55;background:#d8cdb2}
+.rs-node.sel{outline:2px solid #2a231a;outline-offset:2px}
+.rs-detail{flex:0 0 300px;padding:16px 18px;border:1px solid rgba(42,35,26,.4);position:sticky;top:0}
+.rs-branch{font:700 12px "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;color:#5a5040}
+.rs-detail h3{margin:2px 0 6px;font:800 24px/1.05 "Barlow Condensed";text-transform:uppercase}
+.rs-detail p{font:15px/1.45 "Source Serif 4",Georgia,serif;margin:0 0 10px}
+.rs-effects{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.rs-effects span{font:13px Inter;padding:4px 8px;border:1px solid rgba(47,79,122,.4);background:rgba(47,79,122,.08);color:#24406a}
+.rs-needs{font:13px Inter !important;color:#5a5040}
+.rs-go{width:100%}
+.rs-state{font:800 16px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:#2f4f7a;padding:8px 0}
+.rs-state.locked{color:#7a6a50}
+/* full-screen panels written for the drawer: one roomy centered column, not split columns */
+.fp-body > div:not(.research){columns:auto;max-width:1060px;margin:0 auto}
+.rs-gauge{flex:none;width:130px}
+.rs-gauge > *{width:130px}
+.rs-now{flex:1 1 480px}
+.rs-node b{display:flex;justify-content:space-between;gap:6px}
+.rs-y{font:600 11px Inter;letter-spacing:0;color:#7a6a50;flex:none}
+.fp-body .bar3{grid-template-columns:220px minmax(0,1fr) 80px;font-size:15px}
+
+/* ---------- the inspector: the same paper drawer as the nation view ---------- */
+.drawer{top:108px;max-height:calc(100% - 120px);width:min(440px,calc(100% - 20px))}
+.drawer .phead h2{margin-top:0}
+#inspector .bigflag{width:auto;height:72px;float:right;margin:0 0 8px 12px;max-width:140px;object-fit:contain;box-shadow:none;border:0;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.25))}
+.facts{margin:0 0 6px;clear:both}
+.facts div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid rgba(42,35,26,.18);font:14px Inter}
+.facts dt{color:#5a5040}
+.facts dd{margin:0;font-weight:600;color:#2a231a}
+.facts .tone-red{color:#a3302a}.facts .tone-blue{color:#2f4f7a}
+.drawer .in-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;clear:both}
+.drawer .in-act{min-height:42px;padding:6px 10px;border:1px solid rgba(42,35,26,.55);background:rgba(255,250,235,.35);color:#2a231a;cursor:pointer;font:700 15px/1.15 "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;text-align:center;box-shadow:0 2px 0 rgba(42,35,26,.2)}
+.drawer .in-act:hover:not(:disabled){background:#2a231a;color:#f1ead8}
+.drawer .in-act:disabled{opacity:.4;cursor:not-allowed}
+.drawer .in-file{width:100%;margin-top:10px;height:38px;border:1px solid #2a231a;background:#2a231a;color:#f1ead8;cursor:pointer;font:700 14px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase}
+.drawer .in-file:hover{background:#3d3326}
+
+/* ---------- confirm: what an action will do, before it happens ---------- */
+.confirm{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:rgba(8,10,14,.45);backdrop-filter:blur(4px);animation:pmfade .12s ease-out}
+.cf-sheet{width:min(420px,calc(100vw - 32px));padding:20px 22px;clip-path:var(--cut);box-shadow:0 26px 70px rgba(0,0,0,.6)}
+.cf-where{font:700 12px "Barlow Condensed";letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+.cf-sheet h3{margin:2px 0 12px;font:800 26px/1.05 "Barlow Condensed";text-transform:uppercase;color:var(--ink)}
+.cf-what{padding:10px 12px;border:1px solid var(--edge);background:rgba(0,0,0,.25);margin-bottom:14px}
+.cf-what b{display:block;font:700 12px "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}
+.cf-what p{margin:0;font:15px/1.45 Inter;color:var(--ink)}
+.cf-btns{display:flex;gap:8px}
+.cf-btns button{flex:1;height:42px;border:1px solid var(--edge);background:rgba(0,0,0,.3);color:var(--ink);cursor:pointer;font:700 16px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase}
+.cf-btns .cf-yes{border-color:var(--brass);background:rgba(214,173,85,.18);color:#fff}
+.cf-btns button:hover{background:rgba(214,173,85,.12)}

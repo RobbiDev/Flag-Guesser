@@ -4,6 +4,7 @@
 import { clamp, type BusEvent, type ModuleContext, type Order } from "../../core";
 import { GROUP_IDS, type GroupId } from "../policy";
 import { POPULATION_EVENTS } from "./events";
+import { forgetSources } from "./model";
 import type { PopulationSource, PopulationState } from "./state";
 
 export type PopulationOrder = { type: "population/dev_set_approval"; value: number };
@@ -16,7 +17,11 @@ export function handlePopulationOrder(pop: PopulationState, order: Order): Popul
   return pop;
 }
 
+// events that add or drop population sources: the source index has to be rebuilt after them
+const SOURCE_EVENTS = new Set(["executive/president_changed", "territory/borders_changed", POPULATION_EVENTS.setSource]);
+
 export function onPopulationEvent(pop: PopulationState, event: BusEvent, ctx: ModuleContext): PopulationState {
+  if (SOURCE_EVENTS.has(event.type)) forgetSources(ctx.game);
   const p = event.payload ?? {};
   if (event.type === "executive/president_changed") {
     const party = p.party === "R" ? "R" : "D";

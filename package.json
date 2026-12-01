@@ -15,7 +15,9 @@
     "maps:provinces": "node tools/map/bake.mjs",
     "maps:world": "node tools/map/bake-world.mjs",
     "maps:lakes": "node tools/map/bake-lakes.mjs",
-    "maps:coast": "node tools/map/bake-coast.mjs"
+    "maps:coast": "node tools/map/bake-coast.mjs",
+    "maps:cities": "node tools/map/bake-cities.mjs",
+    "bench": "vite-node tools/bench-sim.ts"
   },
   "dependencies": {
     "@fontsource/archivo": "^5.3.0",

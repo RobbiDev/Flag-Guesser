@@ -7,8 +7,22 @@ import type { AnyModule, BusEvent, GameState, ModuleContext, Order, Scenario } f
 
 export const STATE_VERSION = 1;
 
+// the game is plain json (saves compare as text), so a hand-written copy is enough, and it's a
+// few times faster than structuredClone, which matters: the whole state is copied every day
+function deepClone<T>(value: T): T {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) {
+    const out = new Array(value.length);
+    for (let i = 0; i < value.length; i++) out[i] = deepClone(value[i]);
+    return out as T;
+  }
+  const out: Record<string, unknown> = {};
+  for (const key in value) out[key] = deepClone((value as Record<string, unknown>)[key]);
+  return out as T;
+}
+
 function cloneGame(game: GameState): GameState {
-  return structuredClone(game);
+  return deepClone(game);
 }
 
 // build a context for one module call and write its rng back afterwards

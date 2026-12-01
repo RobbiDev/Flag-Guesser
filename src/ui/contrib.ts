@@ -17,6 +17,7 @@ export interface PanelDef {
   component: ComponentType;
   badge?: (game: GameState) => number;
   available?: (game: GameState) => boolean; // false hides it (module off)
+  size?: "full"; // a big screen over the whole map instead of the drawer
 }
 
 // what a field card shows: a stamp, a subtitle line, meters and actions
@@ -32,11 +33,12 @@ export interface CardAction {
   disabled?: boolean;
   order?: Order; // sent when clicked
   orderText?: string; // the "Order issued" slip
-  ui?: "file" | "enter_city" | "panel"; // instead of an order: open the file, zoom into the city, or a panel
+  ui?: "file" | "enter_city" | "panel" | "state"; // instead of an order: open the file, build here, a panel, or the state (panel = its id)
   panel?: string;
 }
 export interface CardHeader {
   title: string;
+  leader?: string; // a person to show with a portrait (a country's leader)
   sub: string;
   stamp: string;
   stampTone: "red" | "blue" | "black";

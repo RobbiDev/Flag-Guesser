@@ -85,7 +85,6 @@ export const eventSchema = z.object({
 
 export type EventCondition = z.infer<typeof conditionSchema>;
 export type EventEffect = z.infer<typeof effectSchema>;
-export type EventOption = z.infer<typeof optionSchema>;
 export type EventDef = z.infer<typeof eventSchema>;
 
 // scenes: a few beats of dialogue, each choice adds to a score; the score picks the outcome

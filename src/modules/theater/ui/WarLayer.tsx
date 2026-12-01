@@ -8,11 +8,13 @@ import { create } from "zustand";
 import { theaterApi, type Division } from "../index";
 import { diplomacyApi } from "../../diplomacy";
 import { militaryApi } from "../../military";
+import { Portrait } from "../../../ui/kit";
 import { WORLD_W, project, type XY } from "../../../render/geo";
 import type { MapLayer, ProvinceMap } from "../../../render/ProvinceMap";
 import { mapHandle } from "../../../ui/shell/MapStage";
 import { useGameStore } from "../../../ui/store";
 import { politicalColor } from "../../../ui/mapkit";
+import { drawTile } from "../../tiles/ui";
 import type { GameState } from "../../../core";
 
 // ---------- selection (ui only, never saved) ----------
@@ -202,6 +204,27 @@ function crossedSwords(ctx: CanvasRenderingContext2D, x: number, y: number, k: n
   ctx.restore();
 }
 
+// uniforms for the little figures: olive drab for us, field grey, khaki and the rest for others
+const UNIFORM: Record<string, string> = { USA: "5b6b3a", GER: "6a6e62", JPN: "7a6a3a", MEX: "6e5c3c", ITA: "4e5a4a", SOV: "6a6440", GBR: "6b6040", FRA: "4f5f78" };
+const uniformOf = (owner: string) => UNIFORM[owner] ?? "625e50";
+// the troops as figures standing on the map (soldiers, a tank, a field gun), above each counter
+function figures(ctx: CanvasRenderingContext2D, stacks: Stack[], k: number) {
+  const px = Math.min(130, k * 16);
+  if (px < 30) return;
+  const m = ctx.getTransform(), dpr = m.a / k;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const list = stacks.map((s) => {
+    const kind = s.divisions.some((d) => d.type === "armor") ? "armor" : s.divisions.every((d) => d.type === "artillery") ? "artillery" : "infantry";
+    return { x: (m.a * s.at[0] + m.e) / dpr, y: (m.d * s.at[1] + m.f) / dpr - 11, key: `unit_${kind}_${uniformOf(s.owner)}` };
+  }).sort((a, b) => a.y - b.y);
+  for (const f of list) {
+    if (f.x < -80 || f.y < -120 || f.x > ctx.canvas.width / dpr + 80 || f.y > ctx.canvas.height / dpr + 80) continue;
+    drawTile(ctx, f.key, f.x, f.y, px);
+  }
+  ctx.restore();
+}
+
 // the counters and orders are on in the military overlay, and always while we're at war
 export function controlOn(game: GameState): boolean {
   return theaterApi.enemies(game).length > 0 || useGameStore.getState().mapMode === "military";
@@ -321,8 +344,36 @@ const layer: MapLayer = {
     }
 
     // the counters on top
+    figures(ctx, view.stacks, k);
     const sel = new Set(control ? ui.selected : []);
     for (const s of view.stacks) counter(ctx, s, game, k, s.divisions.some((d) => sel.has(d.id)));
+    // the military overlay names each army where its divisions stand, like hoi
+    if (useGameStore.getState().mapMode === "military") {
+      const byUnit = new Map(theaterApi.getDivisions(game).filter((d) => d.unitId && !d.landing).map((d) => [d.unitId!, d]));
+      ctx.save();
+      ctx.font = `700 ${12 / k}px "Barlow Condensed", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const army of militaryApi.getArmies(game)) {
+        const list = army.unitIds.map((id) => byUnit.get(id)).filter((d): d is Division => !!d);
+        if (!list.length) continue;
+        // over the army's biggest stack
+        const count = new Map<number, number>();
+        for (const d of list) count.set(d.province, (count.get(d.province) ?? 0) + 1);
+        const main = [...count].sort((p, q) => q[1] - p[1] || p[0] - q[0])[0][0];
+        const stack = view.stacks.find((st) => st.province === main && st.owner === "USA");
+        const [x, y0] = stack ? stack.at : centerOf(game, main), y = y0 - 40 / k;
+        const text = army.name.toUpperCase(), w = ctx.measureText(text).width + 12 / k;
+        ctx.fillStyle = "rgba(14,18,23,.85)";
+        ctx.fillRect(x - w / 2, y - 8 / k, w, 16 / k);
+        ctx.strokeStyle = "rgba(214,173,85,.8)";
+        ctx.lineWidth = 1 / k;
+        ctx.strokeRect(x - w / 2, y - 8 / k, w, 16 / k);
+        ctx.fillStyle = "#e9dcb4";
+        ctx.fillText(text, x, y + 0.5 / k);
+      }
+      ctx.restore();
+    }
     if (theaterApi.getBattles(game).length || theaterApi.getDivisions(game).some((d) => d.landing)) map.schedule();
   },
 
@@ -436,19 +487,15 @@ export function WarMap() {
   const order = useGameStore.getState().order;
   const battles = theaterApi.getBattles(game);
   const log = theaterApi.getLog(game).slice(-2).reverse();
-  const g = theaterApi.graph(game)!;
   // armies: the war department's armies, made of the divisions on the map
   const byUnit = new Map(ours.filter((d) => d.unitId).map((d) => [d.unitId!, d]));
   const armies = militaryApi.getArmies(game).map((a) => ({ army: a, divisions: a.unitIds.map((id) => byUnit.get(id)).filter((d): d is Division => !!d) }));
   const inArmy = new Set(armies.flatMap((a) => a.divisions.map((d) => d.id)));
   const loose = ours.filter((d) => !inArmy.has(d.id));
-  const where = (list: Division[]) => {
-    const states = [...new Set(list.map((d) => g.state[d.province] || g.name[d.province]))];
-    return states.length > 2 ? `${states.slice(0, 2).join(", ")} and ${states.length - 2} more` : states.join(", ");
-  };
   const pick = (list: Division[]) => { set({ selected: list.filter((d) => !d.landing).map((d) => d.id) }); mapHandle.map?.schedule(); };
-  const isSel = (list: Division[]) => list.length > 0 && list.every((d) => sel.includes(d.id));
   return (
+    <>
+    {mapMode === "military" && <ArmyBar armies={armies} loose={loose} selected={sel} pick={pick} />}
     <section id="warpanel" className="steel" aria-label="Forces">
       <div className="wp-head">
         <b>{chosen.length ? `${chosen.length} selected` : enemies.length ? "Forces in the field" : "The Army"}</b>
@@ -457,25 +504,6 @@ export function WarMap() {
       <div className="wp-bars">
         <div><span>Strength</span><i><b style={{ width: `${Math.round(avg(list, (d) => theaterApi.strength(game, d)) * 100)}%` }} /></i></div>
         <div><span>Organization</span><i><b className="org" style={{ width: `${Math.round(avg(list, (d) => d.org) * 100)}%` }} /></i></div>
-      </div>
-      <div className="wp-armies">
-        {armies.map(({ army, divisions }) => (
-          <div key={army.id} className={`wp-army ${isSel(divisions) ? "on" : ""}`}>
-            <button className="wp-pick" disabled={!divisions.length} onClick={() => pick(divisions)}>
-              <b>{army.name}</b>
-              <span>{divisions.length} division{divisions.length === 1 ? "" : "s"}{divisions.length ? ` · ${where(divisions)}` : ""}</span>
-            </button>
-            <button className="wp-x" title="Disband this army (its divisions stay)" onClick={() => order({ type: "military/disband_army", armyId: army.id }, `Disbanded the ${army.name}`)}>×</button>
-          </div>
-        ))}
-        {loose.length > 0 && (
-          <div className={`wp-army loose ${isSel(loose) ? "on" : ""}`}>
-            <button className="wp-pick" onClick={() => pick(loose)}>
-              <b>{armies.length ? "Not in an army" : "All divisions"}</b>
-              <span>{loose.length} division{loose.length === 1 ? "" : "s"} · {where(loose)}</span>
-            </button>
-          </div>
-        )}
       </div>
       <div className="wp-acts">
         {!chosen.length && <button onClick={() => pick(ours)}>Select all</button>}
@@ -491,5 +519,61 @@ export function WarMap() {
       <p className="wp-hint">{chosen.length ? "Right click a province to move there. Over our own ground they go by rail; across the sea to a coast is a landing." : "Click a counter or an army to select it. Shift adds more."}</p>
       {log.map((l, i) => <p key={i} className="wp-log">{l.text}</p>)}
     </section>
+    </>
+  );
+}
+
+// ---------- the army bar, bottom of the military overlay (like hoi) ----------
+// one card per army: its general, how many divisions out of 24, strength and organization. click a
+// card to select the army, the portrait to pick its general; the + card forms a new army
+const ARMY_CAP = 24;
+function ArmyBar({ armies, loose, selected, pick }: { armies: Array<{ army: { id: string; name: string; generalId: string | null }; divisions: Division[] }>; loose: Division[]; selected: string[]; pick: (list: Division[]) => void }) {
+  const game = useGameStore((s) => s.game)!;
+  const order = useGameStore((s) => s.order);
+  const [picking, setPicking] = useState<string | null>(null);
+  const generals = militaryApi.getGenerals(game);
+  const taken = new Set(militaryApi.getArmies(game).map((a) => a.generalId).filter(Boolean));
+  const avg = (list: Division[], f: (d: Division) => number) => (list.length ? list.reduce((t, d) => t + f(d), 0) / list.length : 0);
+  const isSel = (list: Division[]) => list.length > 0 && list.every((d) => selected.includes(d.id));
+  const moving = (list: Division[]) => list.some((d) => d.path.length || d.landing);
+  const chosen = selected.length ? theaterApi.getDivisions(game).filter((d) => selected.includes(d.id) && d.unitId) : [];
+  const card = (key: string, name: string, general: { id: string; name: string } | null, list: Division[], armyId: string | null) => (
+    <div key={key} className={`ab-card ${isSel(list) ? "on" : ""}`}>
+      <div className="ab-top">
+        <span className={`ab-state ${moving(list) ? "moving" : "hold"}`} title={moving(list) ? "On the move" : "Holding"} />
+        <b title={name}>{name}</b>
+        {armyId && <button className="ab-x" title="Disband this army (its divisions stay)" onClick={() => order({ type: "military/disband_army", armyId }, `Disbanded the ${name}`)}>×</button>}
+      </div>
+      <button className="ab-face" title={armyId ? (general ? `${general.name}. Click to change the commander` : "No commander. Click to pick one") : "Divisions in no army"}
+        onClick={() => (armyId ? setPicking(picking === armyId ? null : armyId) : pick(list))}>
+        {general ? <Portrait name={general.name} /> : <span className="ab-empty">+</span>}
+      </button>
+      <button className="ab-count" disabled={!list.length} onClick={() => pick(list)}>
+        <span>{list.length}/{ARMY_CAP}</span>
+        <i><b style={{ width: `${Math.round(avg(list, (d) => theaterApi.strength(game, d)) * 100)}%` }} /></i>
+        <i><b className="org" style={{ width: `${Math.round(avg(list, (d) => d.org) * 100)}%` }} /></i>
+      </button>
+      {picking === armyId && armyId && (
+        <div className="ab-pick">
+          <div className="h">Commander</div>
+          {generals.map((g) => (
+            <button key={g.id} disabled={taken.has(g.id) && general?.id !== g.id} onClick={() => { order({ type: "military/set_general", armyId, generalId: g.id }, `${g.name} takes the ${name}`); setPicking(null); }}>
+              <Portrait name={g.name} />
+              <span><b>{g.name}</b><small>{taken.has(g.id) && general?.id !== g.id ? "Commands another army" : `${g.age}, ${(g.traits ?? []).slice(0, 2).join(", ") || "no traits"}`}</small></span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+  return (
+    <nav id="armybar" aria-label="Armies">
+      {armies.map(({ army, divisions }) => card(army.id, army.name, generals.find((g) => g.id === army.generalId) ?? null, divisions, army.id))}
+      {loose.length > 0 && card("loose", armies.length ? "No army" : "All divisions", null, loose, null)}
+      <button className="ab-new" title={chosen.length ? `Form an army from the ${chosen.length} selected` : "Form a new, empty army"}
+        onClick={() => order({ type: "military/create_army", unitIds: chosen.map((d) => d.unitId!) }, chosen.length ? `New army of ${chosen.length} division${chosen.length === 1 ? "" : "s"}` : "New army")}>
+        <span>+</span><small>{chosen.length ? "Army from selection" : "New army"}</small>
+      </button>
+    </nav>
   );
 }

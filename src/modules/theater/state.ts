@@ -32,6 +32,7 @@ export interface TheaterState {
   spawned: string[]; // enemies whose armies are on the map
   nextId: number;
   log: Array<{ day: number; text: string }>;
+  forts?: Record<string, { land: number; coast: number }>; // province -> fort levels, from the county builder
 }
 
 export function initTheaterState(): TheaterState {

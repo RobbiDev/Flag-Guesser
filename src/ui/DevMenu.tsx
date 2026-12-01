@@ -14,6 +14,7 @@ import { techApi } from "../modules/tech";
 import { territoryApi } from "../modules/territory";
 import { useDispatch, useGame } from "./components";
 import { useGameStore } from "./store";
+import { mapHandle } from "./shell/MapStage";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -71,8 +72,12 @@ export function DevMenu() {
             <button className="sbtn" onClick={() => send({ type: "population/dev_set_approval", value: approval })}>Set to {approval}%</button>
           </Section>
 
+          <Section title="Map">
+            <button className="sbtn" onClick={() => { const m = mapHandle.map; if (m) { m.showIds = !m.showIds; m.schedule(); } }}>Province ID map (I)</button>
+          </Section>
+
           <Section title="Time">
-            {[1, 7, 30, 90, 365].map((d) => <button key={d} className="sbtn" onClick={() => advanceDays(d)}>+{d} days</button>)}
+            {[1, 7, 30, 90, 365].map((d) => <button key={d} className="sbtn" onClick={() => advanceDays(d)}>+{d} {d === 1 ? "day" : "days"}</button>)}
             <span className="muted">(stops early when something needs you)</span>
           </Section>
 

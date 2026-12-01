@@ -330,7 +330,44 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] the war department's real bases stand on their province tiles: forts as army bases, fields as airfields, navy yards as harbors, named in the tray; they follow bases opening and closing, and are run from the military panel, not torn down from the tray. the starting map no longer makes up army bases around cities
 - [x] troops show in every overlay; clicking one outside the military overlay opens it with them selected, and orders are given there (or anywhere at war)
 - [x] cities and infrastructure are one overlay, Development (3): states by roads, rail and power, cities as circles with the trunk rail lines, the county builder up close; the Build button only shows there
+- [x] troops stand on the map as little figures in the building art's style (soldiers with a flag, a tank, a field gun with its crew, in their country's uniform color), above their counters, from the start view in
+- [x] capitals: at the zoom the state names show, every country's 1936 capital is a star with its name and the big cities abroad are dots (more as you zoom in); provinces abroad stay unnamed unless we hold them (public/maps/world-cities.json, tools/map/bake-cities.mjs)
+- [x] cities abroad up close: the town and its houses for everyone; with a spy network in that country we also see its army base and airfield
+- [x] the army bar (military overlay only, hoi style): a card per army with its commander's portrait, divisions out of 24, strength and organization; click to select, the portrait to pick a general, the + card forms an army (from the selection if any), x disbands; army names float over each army's main stack
+- [x] the build tray has tabs: built, housing, industry, transport, services, military, defenses, land, state, national
+- [x] homes, factories, power, transport and services need a town first; bases, airfields, defenses, farms and quarries don't
+- [x] defenses: a bunker line makes defenders in its province fight 30% harder, a coastal battery makes landings there face 50% more (the ground war reads them)
+- [x] state buildings (steel mill, shipyard, research lab) use the state's 3 slots, not the county's; national ones (nuclear research center from 1942, army proving ground) are one for the whole country
+- [ ] army groups (field marshals over several armies) and battle plans drawn per army
+- [ ] spy networks reveal real foreign bases once foreign militaries have them (today the base and airfield are shown at the capital and big cities)
 - [ ] the next overlays to work this way: police and control, intel, diplomacy
+
+### Cleanup and performance pass (2026-12-01)
+
+- [x] sim: a day from about 8.4 ms to 4.5 ms (the daily game copy is a hand-written json deep copy, law effects are grouped once per policy state, the population source index is rebuilt only when sources change); `npm run bench` measures it
+- [x] render: event markers pulse on a small canvas of their own, so the map doesn't redraw 25 times a second for them; no map redraws per sim day from the field card, the state names or perimeter rings; while the game runs the map redraws only when something on it changes
+- [x] picking: a coarse grid of province boxes, so a hover tests a handful of shapes (about 0.005 ms a pick); clicks on a lake shore snap to the land a few pixels away
+- [x] build: libraries and scenario data in their own cached chunks, big json loaded as JSON.parse of a string
+- [x] dead code out: old list-panel components, unused calendar and modifier helpers, about 100 css rules for systems that are gone (dock, rail, the zoom-in city editor, the old government bar)
+- [x] polish: dropdowns don't shrink to nothing in flex rows, +1 day, an empty front page that explains itself, tooltips kept on screen, readable disabled card actions
+- [ ] a webgl map renderer: most of a frame left is the browser filling pixels
+
+### Full-screen screens and the pause menu
+
+- [x] big panels open full screen over a blurred map: research, laws, budget, the world, military, elections, the event log (PanelDef size: "full"); the government panels and the smaller overviews stay in the drawer
+- [x] research is a tech tree: a column per branch, techs down by year and never above what they need, lines to prerequisites (blue once researched), a details card with effects and the research button, the budget slider and current project on top
+- [x] a real pause menu: esc (or the menu button at the end of the panel strip) stops the clock, blurs the game and shows resume, save, load, settings and quit in the middle of the screen; quitting asks first and offers to save; the clock goes back to how it was when you resume
+- [ ] give the other full-screen panels layouts made for the wide sheet (they reuse their drawer layout, centered)
+
+### The inspector and province clicks
+
+- [x] clicking a country, state, city or province opens the same left paper drawer as the nation view (the flag in the top bar), instead of the paper card pinned to the map: a big flag for countries with their leader (simple 1936 flags for the majors, plain bands in the map color for the rest), a seal for the others, the numbers that matter, and the actions as plain buttons with no description under each
+- [x] actions that do something ask first in a small window that says what will happen (enter does it, esc backs out); buttons that only open things (the full file, a panel, build mode) go straight there
+- [x] a picked state's border is drawn in gold; zoomed in far enough to see province lines, a click picks the province (its own inspector: town, slots, build here, found a town, its state) with its outline in gold; zoom out to pick the state
+- [x] real flags: public/flags holds the svg files Robby supplied (by today's two-letter code) for every country whose flag is the same as in 1936; the ones that changed since (germany, the soviet union, canada, spain, ethiopia, egypt, south africa, iran, iraq, afghanistan, yugoslavia, tibet, newfoundland) are drawn as their 1936 flags, plain, no party emblems. a flag keeps its own shape (switzerland is square, nepal isn't a rectangle)
+- [x] no decorative stamps on data: a country's stance is a plain labelled line, states show no stamp
+- [x] one window at a time: opening a panel, the inspector, a file or the news closes whichever was open, so pop-ups never stack on each other (only the confirm window sits over its own drawer, and the pause menu over everything)
+- [ ] richer "what happens" lines: modules can give actions structured costs and effects instead of the short hint
 
 ### V1.1 (ideas after the UI pass)
 
@@ -1228,6 +1265,15 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: real flags from Robby's svg set (1936 versions drawn where the flag has changed), flags at their own shape, the stance as a plain line instead of a stamp (Robby asked)
+- 2026-12-01: the inspector is the nation view's left drawer (flag, leader, numbers, buttons); only one window open at a time (Robby asked)
+- 2026-12-01: the inspector drawer with flags and confirm windows replaces the pinned field card; states highlight their border; province clicks once province lines show (Robby asked)
+- 2026-12-01: full-screen panels over a blurred map, a research tech tree, and a pause menu in the middle of the screen (Robby asked)
+- 2026-12-01: cleanup and performance pass: sim days about 45% faster, no idle map redraws, fast picking, smaller css, dead code removed, a round of polish (Robby asked)
+- 2026-12-01: the army bar sits in the middle of the bottom edge like hoi; the overlay icons are two rows of six, so the lens is about half as wide (Robby asked)
+- 2026-12-01: capitals as stars and cities abroad, spy-network city views, a hoi-style army bar in the military overlay, and the build tray by category with the town rule, defenses, and state and national buildings (Robby asked)
+- 2026-12-01: troops drawn as figures on the map; dispatch slips lose the stamp row and the date: the kind of slip is a big faint stamp in its color behind the text (Robby asked)
+- 2026-12-01: fix: event options and their effect chips fill in the event's details ("Feed {countryName}..." showed the raw placeholder, opinion chips said "Their"); a test checks every option only uses details its event has
 - 2026-12-01: fixes: event opinion chips name the country (one choice can move several countries), march arrows show the whole way to the destination, one per destination in a stack (they stopped after 14 provinces)
 - 2026-12-01: troops visible in every overlay (orders in the military one), the cities and infrastructure overlays merged into Development, the Build button only in Development (Robby asked)
 - 2026-12-01: bases on the map tiles (army bases, airfields and navy yards where the war department's real bases are) and build mode tied to the cities overlay (Robby asked)
@@ -1446,10 +1492,17 @@ Calls Claude Code made on its own, each with a one line reason.
 - rail moves need ground we hold on both ends and no enemy next door; the last province before the front is marched
 - armies are the war department's armies (military module), so the army panel and the map share them
 
+- capitals and cities abroad come from natural earth's populated places (public domain), matched to the 1936 capital names (Nanking, Ciudad Trujillo...); their sizes use today's numbers, only to rank the labels
+- farms and quarries need no town (they're land, not a town's buildings); housing, industry, power, transport and services do
+- state buildings take one of the state's 3 slots wherever in the state they stand; national buildings stand on a county but use none of its slots
+
 ### Questions for Robby
 
 Things that need Robby's call. Don't block on them: pick a sensible default, log it in the Decision log, keep going.
 
+- where did the flag svgs come from, and under what license? (they look like the flag-icons set, which is MIT.) default: used as given, credited once we know the source
+- the army card cap is 24 divisions like hoi, shown on the card but not enforced yet. enforce it?
+- should foreign capitals show at every zoom (like hoi's world view), or only once state names show (now)?
 - provinces are about half as many as counties (1,493). default: MIN_AREA 0.22. want them bigger still (0.3 gives about 1,200, 0.55 about 700)?
 - tearing down a building is one click on it in the tray (it costs money and takes 2 weeks, and a site still going up just stops). default: no confirm. want a confirm step?
 - the 1938 world borders (aourednik/historical-basemaps) are GPL-3.0. that's fine for development but likely not for a paid closed game. default: keep them for now, replace before release (already in Backlog)

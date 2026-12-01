@@ -31,12 +31,6 @@ export function num(value: number | undefined, places = 0): string {
   return value.toFixed(places);
 }
 
-export function toneClass(value: number, goodAbove: number, badBelow: number): string {
-  if (value >= goodAbove) return "good";
-  if (value <= badBelow) return "bad";
-  return "";
-}
-
 // "MACHINE GUNS IN THE STREETS OF BOSTON" -> "Machine Guns in the Streets of Boston".
 // headline case keeps names capitalized, which sentence case would lose.
 const SMALL = new Set(["a", "an", "the", "of", "in", "on", "at", "to", "for", "and", "or", "but", "by", "as", "from", "with", "into", "over", "vs", "v."]);
