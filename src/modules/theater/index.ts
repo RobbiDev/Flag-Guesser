@@ -82,3 +82,5 @@ export const theaterApi = {
 export type { Division, Battle, TheaterState, DivisionType } from "./state";
 export type { TheaterOrder } from "./orders";
 export type { Graph } from "./graph";
+// the province graph for a scenario, for other modules setting up before a game exists
+export { registerGraph as graphForScenario } from "./graph";

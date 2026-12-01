@@ -37,6 +37,16 @@ function onCitiesEvent(state: CitiesState, event: BusEvent, ctx: ModuleContext):
   if (event.type === "territory/borders_changed" && event.payload?.kind === "merge") {
     for (const city of state.cities) if (city.stateId === event.payload.from) city.stateId = String(event.payload.into);
   }
+  // buildings on the county map add homes and jobs to the city that sits there
+  if (event.type === "cities/set_bonus") {
+    const p = event.payload ?? {};
+    const city = state.cities.find((c) => c.id === p.cityId);
+    if (city) {
+      const bonus = { housing: Number(p.housing ?? 0), jobs: Number(p.jobs ?? 0), smoke: Number(p.smoke ?? 0) };
+      if (bonus.housing || bonus.jobs || bonus.smoke) city.bonus = bonus;
+      else delete city.bonus;
+    }
+  }
   if (event.type === CLOCK_EVENTS.newMonth) monthly(state, ctx);
   if (event.type === CLOCK_EVENTS.newYear) for (const city of state.cities) city.history = [...city.history, Math.round(city.population)].slice(-40);
   return state;

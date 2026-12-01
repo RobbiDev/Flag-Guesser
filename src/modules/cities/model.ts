@@ -15,6 +15,11 @@ export function cityStats(game: GameState, city: City) {
     jobs += DISTRICTS[kind].jobs * city.density;
     pollution += DISTRICTS[kind].pollution;
   }
+  if (city.bonus) {
+    housing += city.bonus.housing;
+    jobs += city.bonus.jobs;
+    pollution += city.bonus.smoke;
+  }
   // people per job: families, kids, retirees
   const jobCapacity = jobs * 2.4;
   const coverage: Record<Service, number> = {} as Record<Service, number>;

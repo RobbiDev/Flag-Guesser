@@ -9,8 +9,11 @@ import { cardSources } from "../registry";
 import type { CardAction, CardHeader, CardMeter } from "../contrib";
 import { mapHandle } from "./MapStage";
 
+// "build here" on a city: the tiles module plugs build mode in; without it, just fly in close
+export const buildHook: { enter: ((lon: number, lat: number) => void) | null } = { enter: null };
 export function enterCity(lon: number, lat: number) {
-  mapHandle.map?.flyToWorld(project([lon, lat]), 220);
+  if (buildHook.enter) buildHook.enter(lon, lat);
+  else mapHandle.map?.flyToWorld(project([lon, lat]), 70);
 }
 
 export function FieldCard() {

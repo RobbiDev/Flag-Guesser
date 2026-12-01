@@ -48,6 +48,8 @@ export const ICONS = {
   // the top bar icons: lucide (ISC license), so they share one stroke and sit centered
   handshake: '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
   swords: '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/>',
+  // build mode
+  build: '<path d="M3 21h18M5 21V10l5-3v14M10 9l5-3v15M15 21V12h4v9"/>',
   // national spirits and groups
   slump: '<path d="M3 7l6 6 4-4 8 8M21 11v6h-6"/>',
   newdeal: '<path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5"/>',

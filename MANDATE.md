@@ -278,13 +278,30 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [ ] civ side: cities that grow under occupation, resistance, buildings to capture
 - [ ] 1936 borders for the provinces abroad (they're modern; owners come from the 1938 map)
 
+### Map terrain and the county builder (docs/HANDOFF-map-city.md)
+
+- [x] painted terrain under north america (height with ridged mountains, wet east and dry west, wheat belt, desert, central valley, swamp coast, boreal and tundra, forests, rock and snow, hill shading, a half mile field grid up close), in cached 192px tiles cut to the counties, mexico and canada (src/render/terrain.ts)
+- [x] political and states modes show the colors see-through over it: 0.78 zoomed out, fading to 0.16 by zoom 9; data modes stay solid
+- [x] tiles module: every county is a tile with an optional city and slots (3, plus 2 per city level); levels from people (town, small city 250K, city 600K, metropolis 1.5M, megacity 5M); 15 buildings with cost, weeks and a year they unlock; harbors need water, city buildings need a city; found a town ($4M, 12 weeks); tear down (a quarter of the cost, 2 weeks)
+- [x] building is real: the treasury pays, weeks count down on the clock, finished buildings add homes and jobs to the city there (so suburbs and jobs grow it, and its level and slots with it), factory capacity to the state, health, fun and policing to its people, and universities to research; tiles are in the save
+- [x] start state: the 20 big cities in their counties with districts in town, farms, factories, quarries, parks and bases in the counties around them
+- [x] water check baked per county (16 directions out of the middle, just past the edge, is it land?): 324 counties touch the sea or a big lake (tools/map/bake-coast.mjs)
+- [x] isometric art for every city level, building, sprawl piece and construction site, drawn once into sprites (src/modules/tiles/ui/art.ts, from the prototype)
+- [x] on the map from zoom 9: downtown by level, town blocks and houses sprawling on land, districts on a hex grid inside the county's real shape, harbors on the waterfront, roads between big cities and out to districts, all sorted back to front, weeks left on sites
+- [x] build mode: Build button or B, gold outlines on built counties, hover tooltip, the tray with what's built (click to tear down) and what can go up (greyed out with the reason), Esc twice to leave; the city card's "Build here"
+- [x] the old zoom-in city editor is gone (the county builder replaces it); districts and services stay in the city file
+- [ ] rivers, so river cities (st. louis, pittsburgh, kansas city) can build harbors
+- [ ] routed roads and rail along the land instead of curves
+- [ ] era art for the 1950, 2001 and 2026 starts (glass towers, highways, modern airports)
+- [ ] make terrain tiles in a worker (or on the gpu); headless chrome draws political mode at about 12 fps against 17 for the other modes
+- [ ] busy counties: some districts sit far out from their city
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
 
 - [ ] 1936 borders: the county layer is modern (a few counties were split or merged later); bake 1936 county lines and give split-off states their own shapes
 - [ ] county-level numbers for map modes (the sim works on states; counties wobble around their state's color for now)
-- [ ] simulate roads, districts and landmarks in the city editor (zoning, services and expansion already are)
 - [ ] real 1936 mayors are already in localgov; real governors next
 - [ ] hand-written quotes per event instead of the briefing line from the event text
 - [ ] armies drawn on the map as counters at their fronts
@@ -341,7 +358,7 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 
 ### modules (the big one)
 
-the game is built out of modules. every system is one: `economy`, `population`, `congress`, `courts`, `executive`, `departments`, `police`, `policy`, `territory` (state borders/regions), `regime` (democracy to dictatorship), `justice`, `localgov` (governors/mayors), `unrest` (perimeters/sieges), `diplomacy`, `ai`, `military`, `bases`, `intel`, `cities`, `projects`, `tech`, `events`, `news`.
+the game is built out of modules. every system is one: `economy`, `population`, `congress`, `courts`, `executive`, `departments`, `police`, `policy`, `territory` (state borders/regions), `regime` (democracy to dictatorship), `justice`, `localgov` (governors/mayors), `unrest` (perimeters/sieges), `diplomacy`, `ai`, `military`, `bases`, `intel`, `cities`, `tiles` (county builder), `theater` (ground war), `projects`, `tech`, `events`, `news`.
 
 each module lives in `src/modules/<name>/` and looks the same:
 
@@ -1050,6 +1067,14 @@ Every country is a **data file** listing its regions, population groups, industr
 - **How modules plug in:** `src/ui/contrib.ts` defines panels, card sources, file tabs, map modes and top stats. Each module's `ui/` folder exports its own; `src/ui/registry.ts` lists them. The shell (`src/ui/shell`) only lays them out.
 - **Style tokens:** steel #151a20 to #1d232b with grain and a 1px rgba(230,222,200,.13) edge; paper #d8ceb2 to #cbbf9f with grain, ink #2a231a, muted #4d4333; brass #d6ad55; stamp red #a3352a; blue #2f4f7a; green #2f5a2c. Cut corners on steel panels, square everything else. Panels slide in 0.26s; news items fade in staggered; nothing else moves.
 
+### The county builder
+
+- **Tiles:** every US county is a tile. It holds an optional city and a few buildings: 3 slots on open land, plus 2 per city level (town 5, small city 7, city 9, metropolis 11, megacity 13). A city's level comes from its people: town under 250K, small city 250K, city 600K, metropolis 1.5M, megacity 5M.
+- **What goes where:** farmland, parks, quarries, industrial zones, rail yards, army bases, airfields, power plants and (from 1958) jet airports go anywhere. Harbors need the county to touch the sea or a big lake. Suburbs, universities, hospitals, police headquarters and stadiums need a city.
+- **Cost and time:** the treasury pays up front; the site counts down by game week. Founding a town costs $4M and takes 12 weeks. Tearing down costs a quarter of the build and takes 2 weeks; a site still going up just stops.
+- **What it does:** homes and jobs go to the city in that county (suburbs 25K homes, an industrial zone 12K jobs and so on), so they grow it like its districts do. Factories, harbors, rail, bases, power, farms and quarries add capacity to the state's goods. Hospitals help retirees' approval in the state, stadiums and parks everyone's, police headquarters lower crime. Universities add to research. What stands at the start is already counted in the economy, so it adds nothing new.
+- **On the map:** from about zoom 9 cities and buildings stand on the painted land with soft shadows, sorted back to front. Build mode (B) outlines built counties and opens the tray along the bottom.
+
 ### The ground war
 
 - **Where:** when the US goes to war, the war is fought on the province map: the 3,142 US counties plus about 4,400 provinces abroad (states, provinces and prefectures from Natural Earth), all joined into one graph of neighbors. Owners come from the 1938 country map, so Korea is Japan's and Austria is Germany's.
@@ -1167,6 +1192,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: map terrain and the county builder (docs/HANDOFF-map-city.md): painted hoi-style terrain under north america with see-through political colors; a tiles module where every county is a tile with a city and slots, real costs on the treasury and weeks on the clock, effects on cities, goods, approval, crime and research; isometric cities and buildings on the map; build mode (B) with the tray; a baked water check per county; the zoom-in city editor removed
 - 2026-12-01: hoi-style layout: panel buttons in a strip under the top bar beside the news wire, every panel opens on the left, no stamps on panel headers, top bar numbers packed together, news view without its header bar (Robby asked)
 
 - 2026-12-01: ground war on the province map: divisions, fronts on real borders, attacks, capture, naval landings, enemy ai, arrows and counters (Robby asked)
@@ -1365,10 +1391,17 @@ Calls Claude Code made on its own, each with a one line reason.
 - the front line is drawn by clipping each side's frontier provinces and stroking the other side's outlines, so it sits exactly on the border in two colors
 - wars between ai countries stay abstract; only wars with the us are fought on the map
 
+- the county builder replaces the zoom-in city editor: cities and buildings stand on the map from zoom 9, and the city file keeps districts and services. the city card's action is now "Build here"
+- tiles key on the war graph's county index (the same order as provinces.json), and a city's county is the nearest county middle in its state
+- what stands at the start is marked as seed: it's already in the economy's numbers, so only what the player builds adds homes, jobs, capacity and approval
+- tearing down takes 2 weeks and a quarter of the cost (the handoff suggested it shouldn't be free and instant)
+- harbors use a sharper water check than the war graph had (324 counties now touch the water, from 245); landings use the same flag
+
 ### Questions for Robby
 
 Things that need Robby's call. Don't block on them: pick a sensible default, log it in the Decision log, keep going.
 
+- tearing down a building is one click on it in the tray (it costs money and takes 2 weeks, and a site still going up just stops). default: no confirm. want a confirm step?
 - the 1938 world borders (aourednik/historical-basemaps) are GPL-3.0. that's fine for development but likely not for a paid closed game. default: keep them for now, replace before release (already in Backlog)
 - the 1936 republican nominee is a generated governor, not Alf Landon, since the rules say real people only on day one. default: generated. want Landon (he was nominated in June 1936, so arguably history, not a new leader)?
 - J. Edgar Hoover and the big-city mayors (La Guardia, Kelly) are real day-one people. default: keep them. ok?

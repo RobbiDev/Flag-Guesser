@@ -15,7 +15,7 @@ import { Dispatches } from "./shell/Dispatches";
 import { FieldCard } from "./shell/FieldCard";
 import { Dossier, EventModal, useAutoOpenEvents } from "./shell/Dossier";
 import { NewsWire, NewsView } from "../modules/news/ui";
-import { CityEditor, useInCity } from "../modules/cities/ui";
+import { BuildMode } from "../modules/tiles/ui";
 import { SiegeOverlay } from "../modules/unrest/ui";
 import { WarMap } from "../modules/theater/ui";
 import { DevMenu } from "./DevMenu";
@@ -28,7 +28,6 @@ export function GameScreen() {
   const openPanel = useGameStore((s) => s.openPanel);
   const paused = useGameStore((s) => s.paused);
   const toast = useGameStore((s) => s.toast);
-  const inCity = useInCity();
   const leftOpen = !!openPanel && (openPanel === "nation" || openPanel === "game" || panels.some((p) => p.id === openPanel));
 
   // autosave on the first of every month
@@ -45,7 +44,7 @@ export function GameScreen() {
   }, [month]);
 
   return (
-    <div className={`app ${leftOpen ? "left-open" : ""} ${inCity ? "in-city" : ""}`}>
+    <div className={`app ${leftOpen ? "left-open" : ""}`}>
       <MapStage />
       <TopBar />
       <div id="subbar">
@@ -57,7 +56,7 @@ export function GameScreen() {
       <Lens />
       <FieldCard />
       <Dossier />
-      <CityEditor />
+      <BuildMode />
       <WarMap />
       <NewsView />
       <EventModal />

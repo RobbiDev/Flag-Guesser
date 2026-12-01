@@ -10,7 +10,7 @@ import { politicalColor, usPolitical } from "../../../ui/mapkit";
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export const politicalMode: MapModeDef = {
-  key: "1", id: "political", name: "Political", short: "Borders", icon: "mflag",
+  key: "1", id: "political", name: "Political", terrain: true, short: "Borders", icon: "mflag",
   state: (_ctx, id) => usPolitical(id),
   country: (_ctx, _r, controller) => politicalColor(controller),
   legend: () => ({ swatches: [["United States", politicalColor("USA")], ["Canada", politicalColor("CAN")], ["Mexico", politicalColor("MEX")]] }),
@@ -18,7 +18,7 @@ export const politicalMode: MapModeDef = {
 };
 
 export const statesMode: MapModeDef = {
-  key: "2", id: "states", name: "States", short: "States", icon: "mmap",
+  key: "2", id: "states", name: "States", terrain: true, short: "States", icon: "mmap",
   state: (_ctx, id) => MUTED[(hashString(id) >>> 0) % MUTED.length],
   country: () => "#2c3138",
   legend: () => ({ note: "Each state in its own color. Merging or splitting states recolors here." }),

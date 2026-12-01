@@ -215,7 +215,7 @@ select{flex:1;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;
 /* city editor (shows when you zoom deep into a city) */
 #cityUi{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .35s}
 #cityUi>*{pointer-events:auto}
-.in-city #dock,.in-city #lens,.in-city #dispatches{opacity:0;pointer-events:none}
+
 #cityPanel{position:absolute;left:12px;top:104px;width:330px;max-height:calc(100% - 230px);overflow:auto;padding:16px 18px}
 .cityhead{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center}
 .cityhead .portrait{width:64px;height:76px}
