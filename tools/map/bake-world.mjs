@@ -236,6 +236,7 @@ const out = {
   nb,
 };
 fs.writeFileSync(path.join(root, "src/scenarios/1936/theater.json"), JSON.stringify(out));
+// (county coast flags get a sharper pass afterwards: npm run maps:coast)
 // the countries that share a land border with the counties. the map draws them from these provinces
 // instead of their 1938 shapes, so their border lines up with the county border
 const borderOwners = [...new Set(nb.flatMap((list, i) => (i < countyCount ? list.filter((j) => j >= countyCount).map((j) => provinces[j].owner) : [])))].sort();

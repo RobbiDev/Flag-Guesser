@@ -2,6 +2,7 @@
 
 import { readSlice, type BusEvent, type GameModule, type GameState, type ModuleContext, type Order } from "../../core";
 import { citiesApi } from "../cities";
+import { tilesApi } from "../tiles";
 import { clockApi } from "../clock";
 import { TECHS, TECHS_BY_ID, type Tech } from "./data/techs";
 
@@ -21,7 +22,7 @@ export type TechOrder =
 
 // research points per day
 export function researchRate(game: GameState, state: TechState): number {
-  const universities = citiesApi.isActive(game) ? citiesApi.universities(game) : 8;
+  const universities = (citiesApi.isActive(game) ? citiesApi.universities(game) : 8) + (tilesApi.isActive(game) ? tilesApi.universities(game) : 0);
   const bonus = bonusOf(state, "research");
   return (0.15 + universities * 0.03 + state.budget / 300) * (1 + bonus);
 }

@@ -26,7 +26,7 @@ export function CitySection({ id }: { id: string }) {
   return (
     <div>
       <h2>{city.name}</h2>
-      <p className="lede">Known for {city.industry.join(", ") || "not much yet"}. Zoom deep into it on the map to run it block by block.</p>
+      <p className="lede">Known for {city.industry.join(", ") || "not much yet"}. Build on its county from the map (B).</p>
       <div className="split">
         {mayor ? <Person name={mayor.name} lines={`Mayor, ${mayor.party === "D" ? "Democrat" : "Republican"}`} /> : <div />}
         <div className="split">
@@ -63,7 +63,7 @@ export function CitySection({ id }: { id: string }) {
       ))}
       <div className="btns">
         <button className="pbtn" disabled={city.rows >= citiesApi.maxRows} onClick={() => dispatch({ type: "cities/expand", cityId: city.id })}>Expand the city limits<small>$8M</small></button>
-        <button className="pbtn" onClick={() => { useGameStore.getState().openFile(null); enterCity(city.lon, city.lat); }}>Enter the city</button>
+        <button className="pbtn" onClick={() => { useGameStore.getState().openFile(null); enterCity(city.lon, city.lat); }}>Build here</button>
       </div>
     </div>
   );
@@ -123,7 +123,7 @@ export const cityCard: CardSource = {
     if (!c) return [];
     const takeover = localgovApi.getMeasures(game, c.stateId).find((m) => m.kind === "city_takeover" && m.cityId === id);
     return [
-      { id: "enter", label: "Enter the city", hint: "or just keep zooming in", ui: "enter_city" },
+      { id: "enter", label: "Build here", hint: "county build mode", ui: "enter_city" },
       { id: "police", label: "Fund city police", hint: "one more level, crime down", disabled: c.services.police >= 5, order: { type: "cities/service", cityId: id, service: "police", delta: 1 }, orderText: `More police for ${c.name}` },
       { id: "expand", label: "Expand the limits", hint: "$8M, room to grow", disabled: c.rows >= citiesApi.maxRows, order: { type: "cities/expand", cityId: id }, orderText: `${c.name} city limits expanded` },
       takeover
@@ -139,5 +139,4 @@ export const cityFileTabs: FileTab[] = [
   { kind: "state", id: "cities", label: "Cities", component: StateCitiesSection },
 ];
 
-export { CityEditor, useInCity } from "./CityEditor";
 export { citiesMode } from "./mapModes";

@@ -69,6 +69,7 @@ export interface MapModeContext {
   group: string; // the group picked for the Support mode
 }
 export interface MapModeDef {
+  terrain?: boolean; // paint the land under north america and show the colors see-through
   key: string; // 1 to 0, Q, W, E
   id: string;
   name: string;

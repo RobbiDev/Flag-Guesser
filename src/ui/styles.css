@@ -397,3 +397,31 @@ section#lens{padding:8px}
 #news .newsctl button:hover{color:#fff}
 #news .newsctl button[aria-pressed=true]{color:var(--brass);border-color:rgba(214,173,85,.6)}
 #news .newsctl .x{min-width:24px;font:400 18px/1 Inter;border-left:1px solid var(--edge)}
+/* build mode: the button bottom left, the tray along the bottom */
+#buildbtn{position:fixed;left:12px;bottom:12px;z-index:5;width:86px;height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;clip-path:var(--cut);border:0;color:var(--ink)}
+#buildbtn svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.6}
+#buildbtn b{font:800 17px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em}
+#buildbtn small{font:600 11px Inter;color:var(--dim);border:1px solid var(--edge);padding:0 5px}
+#buildbtn[aria-pressed=true]{color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+#warpanel{left:106px}
+body.building #warpanel{opacity:0;pointer-events:none}
+#tray{position:fixed;left:106px;bottom:12px;right:470px;z-index:5;padding:10px 12px;clip-path:var(--cut)}
+.trayhead{position:relative;display:flex;align-items:baseline;gap:10px;padding-right:40px;margin-bottom:8px;min-width:0}
+.trayhead .tag{font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.12em;color:var(--brass);border:1px solid rgba(214,173,85,.5);padding:1px 7px;white-space:nowrap}
+.trayhead b{font:800 21px "Barlow Condensed";text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trayhead small{font:14px Inter;color:var(--dim);white-space:nowrap}
+.trayhead .x{position:absolute;right:0;top:-2px;width:30px;height:30px;border:1px solid var(--edge);background:rgba(0,0,0,.3);cursor:pointer;color:var(--ink);font:700 16px Inter}
+.trayrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.trayrow .built{flex:none;display:flex;gap:6px}
+.trayrow .sep{flex:none;width:1px;background:var(--edge);margin:0 4px}
+.tb{flex:none;width:112px;display:flex;flex-direction:column;align-items:center;padding:4px 4px 7px;border:1px solid var(--edge);background:rgba(0,0,0,.25);cursor:pointer;text-align:center;color:var(--ink)}
+.tb img{width:96px;height:70px;display:block}
+.tb b{font:700 14px/1.1 "Barlow Condensed";text-transform:uppercase}
+.tb small{font:12px Inter;color:var(--dim);margin-top:2px}
+.tb:hover:not(:disabled){border-color:var(--brass);background:rgba(214,173,85,.1)}
+.tb:disabled{opacity:.35;cursor:not-allowed}
+.built .tb{border-color:rgba(214,173,85,.4)}
+.built .tb:hover:not(:disabled){border-color:#d0604f;background:rgba(208,96,79,.12)}
+.built .tb.wip img{opacity:.5}
+.tb.found{border-color:rgba(214,173,85,.6)}
+body.building #dispatches{opacity:.25;pointer-events:none}

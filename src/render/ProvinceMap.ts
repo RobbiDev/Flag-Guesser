@@ -9,6 +9,7 @@
 // canvas 2d instead of pixi: ~3,300 static filled paths redraw faster as cached Path2Ds than as pixi
 // graphics, curved per-letter labels and paper grain are all plain canvas calls.
 
+import { Terrain, politicalAlpha } from "./terrain";
 import { WORLD_LEFT, WORLD_W, clamp01, fbm, hash, project, unproject, type LonLat, type XY } from "./geo";
 import { buildCountryLabels, type CountryLabel } from "./labels";
 
@@ -110,6 +111,7 @@ export interface MapPaint {
   county: (c: County) => string;
   // the same color without the per-county wobble: zoomed out, counties merge into flat states
   countyFlat?: (c: County) => string;
+  terrain?: boolean; // paint the land under north america and show these colors see-through
   country: (c: Country) => string;
   icons?: MapIcon[];
   showCities?: boolean;
@@ -146,6 +148,8 @@ export class ProvinceMap {
   // lakes painted over the land: the 1938 shapes and provinces abroad run straight across them
   private lakes: { path: Path2D; box: Box }[] = [];
   private flatFill: { color: string; path: Path2D }[] = [];
+  private terrain: Terrain | null = null;
+  private overlay = document.createElement("canvas").getContext("2d")!;
   // mexico and canada as one shape each, built from their provinces so the border meets the counties
   private borderShape = new Map<string, Path2D>();
   // the 1938 shape of the us itself: the counties draw it, so its rough outline is never shown
@@ -318,6 +322,43 @@ export class ProvinceMap {
     }
     this.schedule(true);
   }
+  private fillCounties(g: CanvasRenderingContext2D, k: number, seen: (pickId: number) => boolean) {
+    if (k < COUNTY_K && this.flatFill.length) for (const f of this.flatFill) { g.fillStyle = f.color; g.fill(f.path); }
+    else this.counties.forEach((c, i) => { if (seen(c.pickId)) { g.fillStyle = this.countyFill[i] ?? "#5e86ae"; g.fill(c.path); } });
+  }
+  private nearAmerica(c: Country) {
+    return c.lon > -170 && c.lon < -50 && c.lat > 7 && c.lat < 84 && !this.covered(c);
+  }
+  // the land of north america as one path: counties (so the great lakes stay water), mexico and
+  // canada, and the other countries up there
+  private terrainMask() {
+    const mask = new Path2D();
+    for (const c of this.counties) mask.addPath(c.path);
+    for (const shape of this.borderShape.values()) mask.addPath(shape);
+    for (const c of this.countries) if (this.nearAmerica(c)) mask.addPath(c.path);
+    return mask;
+  }
+  private drawTerrainUnder(ctx: CanvasRenderingContext2D, k: number, seen: (pickId: number) => boolean) {
+    if (!this.counties.length) return;
+    if (!this.terrain) this.terrain = new Terrain(this.terrainMask());
+    if (!this.terrain.draw(ctx, k, this.dpr, this.view)) this.schedule();
+    // the colors over the land go through a layer of their own, so overlapping edges don't double up
+    const o = this.overlay;
+    if (o.canvas.width !== this.canvas.width || o.canvas.height !== this.canvas.height) { o.canvas.width = this.canvas.width; o.canvas.height = this.canvas.height; }
+    o.setTransform(1, 0, 0, 1, 0, 0);
+    o.clearRect(0, 0, o.canvas.width, o.canvas.height);
+    o.setTransform(ctx.getTransform());
+    this.countries.forEach((c, i) => { if (this.nearAmerica(c) && seen(c.pickId)) { o.fillStyle = this.countryFill[i] ?? "#3c424b"; o.fill(c.path); } });
+    const ownerFill = new Map<string, string>();
+    this.countries.forEach((c, i) => { if (this.borderShape.has(c.owner) && !ownerFill.has(c.owner)) ownerFill.set(c.owner, this.countryFill[i] ?? "#3c424b"); });
+    for (const [owner, shape] of this.borderShape) { o.fillStyle = o.strokeStyle = ownerFill.get(owner) ?? "#3c424b"; o.lineWidth = 1.5 / k; o.fill(shape); o.stroke(shape); }
+    this.fillCounties(o, k, seen);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = politicalAlpha(k);
+    ctx.drawImage(o.canvas, 0, 0);
+    ctx.restore();
+  }
   private lakeSeen(b: Box, v: Box) {
     return b[2] >= v[0] && b[0] <= v[2] && b[3] >= v[1] && b[1] <= v[3];
   }
@@ -339,6 +380,7 @@ export class ProvinceMap {
         shape.addPath(path);
       }
     });
+    this.terrain = null; // mexico and canada changed shape: cut the land again
     this.schedule(true);
   }
 
@@ -478,7 +520,7 @@ export class ProvinceMap {
     }
   }
   // keep redrawing (pulsing markers, animated perimeters)
-  private keepAnimating() {
+  keepAnimating() {
     this.animating = true;
   }
 
@@ -527,8 +569,9 @@ export class ProvinceMap {
           ctx.fill(shape);
           ctx.stroke(shape);
         }
-        if (k < COUNTY_K && this.flatFill.length) for (const f of this.flatFill) { ctx.fillStyle = f.color; ctx.fill(f.path); }
-        else this.counties.forEach((c, i) => { if (seen(c.pickId)) { ctx.fillStyle = this.countyFill[i] ?? "#5e86ae"; ctx.fill(c.path); } });
+        this.fillCounties(ctx, k, seen);
+        // political and states modes: painted land under north america, the colors go on see-through
+        if (this.paint.terrain) this.drawTerrainUnder(ctx, k, seen);
       }
       if (this.lakes.length) {
         ctx.fillStyle = "#16202a";

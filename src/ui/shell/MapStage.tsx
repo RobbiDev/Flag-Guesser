@@ -55,6 +55,7 @@ function buildPaint(def: MapModeDef, ctx: MapModeContext): MapPaint {
       // counties wobble a little around their state's color, so the map reads as provinces
       return shade(stateColor(st), (hash(c.index, 7, 3) - 0.5) * 0.07);
     },
+    terrain: def.terrain,
     countyFlat: def.county ? undefined : (c) => stateColor(territoryApi.resolve(game, c.state)),
     country: (r) => def.country(ctx, r, diplomacyApi.getController(game, r.owner)),
     icons: def.icons?.(ctx),

@@ -20,6 +20,7 @@ import { militaryModule } from "./military";
 import { theaterModule } from "./theater";
 import { intelModule } from "./intel";
 import { citiesModule } from "./cities";
+import { tilesModule } from "./tiles";
 import { projectsModule } from "./projects";
 import { techModule } from "./tech";
 import { regimeModule } from "./regime";
@@ -48,6 +49,7 @@ export const allModules: AnyModule[] = [
   theaterModule,
   intelModule,
   citiesModule,
+  tilesModule,
   projectsModule,
   techModule,
   regimeModule,

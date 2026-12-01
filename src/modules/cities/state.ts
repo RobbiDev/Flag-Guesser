@@ -19,6 +19,8 @@ export interface City {
   services: Record<Service, number>; // level 0 to 5
   founded?: { day: number; kind: string };
   history: number[]; // population at the start of each year
+  // homes, jobs and smoke from buildings on the county map (the tiles module), in thousands
+  bonus?: { housing: number; jobs: number; smoke: number };
 }
 
 export interface CitiesState {
