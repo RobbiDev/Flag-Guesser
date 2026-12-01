@@ -62,6 +62,9 @@ function drawHexes(map: ProvinceMap, ctx: CanvasRenderingContext2D, k: number, g
     for (const s of tilesApi.cityHexes(g, home)) { const set = cityHex.get(s.county) ?? new Set<number>(); set.add(s.hex); cityHex.set(s.county, set); }
   }
   for (const c of map.counties) {
+    // only the provinces on screen
+    const b = map.boxOf(c.index);
+    if (!b || b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) continue;
     const spots = tilesApi.hexes(g, c.index);
     if (!spots.length) continue;
     const used = new Set((tiles[c.index]?.items ?? []).map((b) => b.hex));
@@ -156,11 +159,25 @@ function placeSprites(map: ProvinceMap, g: GameState): HexSprites {
   return out;
 }
 
+// the sprites only change when what's built changes (or a spy network opens, or the cities abroad
+// come in), not every sim day: remember them by a signature of those
+let placed: { tiles: unknown; sig: string; map: HexSprites } = { tiles: null, sig: "", map: new Map() };
+function spritesNow(map: ProvinceMap, g: GameState): HexSprites {
+  const tiles = tilesApi.getTiles(g);
+  if (tiles !== placed.tiles) {
+    const nets = map.worldCities.length + ":" + [...new Set(map.worldCities.map((c) => c.owner))].filter((o) => { const n = intelApi.getNetwork(g, o); return n && !n.building; }).join(",");
+    const levels = citiesApi.getCities(g).map((c) => tilesApi.city(g, tilesApi.countyOfCity(g, c.id)).level).join("");
+    const sig = `${JSON.stringify(tiles)}|${nets}|${levels}`;
+    placed = sig === placed.sig ? { ...placed, tiles } : { tiles, sig, map: placeSprites(map, g) };
+  }
+  return placed.map;
+}
+
 const layer: MapLayer = {
   beforeDraw(map, k) {
     const g = game();
     if (!g || !tilesApi.isActive(g) || !map.hex || map.hex.hw * k < 30) { if (map.hexSprites.size) map.hexSprites = new Map(); return; }
-    map.hexSprites = placeSprites(map, g);
+    map.hexSprites = spritesNow(map, g);
   },
   drawWorld(map, ctx, k) {
     const g = game();

@@ -210,9 +210,16 @@ export class HexPainter {
   private grain: CanvasPattern | null = null;
   private stateOf: Uint16Array; // per province, a number per us state (0 abroad)
   private nationOf: Uint16Array; // per province, a number per owner
-  sprites: HexSprites = new Map();
+  private spriteMap: HexSprites = new Map();
+  // bumps whenever anything the ground shows changes (colors, states, sprites, a sprite image loading),
+  // so a cached picture of it knows when it's stale
+  version = 0;
+  get sprites(): HexSprites { return this.spriteMap; }
+  set sprites(m: HexSprites) { if (m !== this.spriteMap) { this.spriteMap = m; this.version++; } }
 
-  constructor(readonly w: HexWorld, private base: string, private redraw: () => void, usStates: string[]) {
+  private redraw: () => void;
+  constructor(readonly w: HexWorld, private base: string, redraw: () => void, usStates: string[]) {
+    this.redraw = () => { this.version++; redraw(); };
     const n = w.n, t = new Uint8ClampedArray(n * 3);
     for (let i = 0; i < n; i++) {
       if (w.own[i] === WATER) continue;
@@ -233,6 +240,7 @@ export class HexPainter {
     const ids = new Map<string, number>();
     states.forEach((s, p) => { if (!ids.has(s)) ids.set(s, ids.size + 1); this.stateOf[p] = ids.get(s)!; });
     this.borders?.clear();
+    this.version++;
   }
 
   // the color of every province for the current map mode
@@ -241,6 +249,7 @@ export class HexPainter {
     colors.forEach((c, p) => { pol[p * 3] = c[0]; pol[p * 3 + 1] = c[1]; pol[p * 3 + 2] = c[2]; });
     this.pol = pol;
     this.polVersion++;
+    this.version++;
   }
 
   // ---------- the smooth color images, per chunk ----------
@@ -311,6 +320,12 @@ export class HexPainter {
     const a = political ? [44, 76, 112] : [64, 128, 164], b = political ? [12, 23, 40] : [20, 54, 92], t = Math.min(1, (d - 1) / (political ? 8 : 7));
     return [(a[0] + (b[0] - a[0]) * t) * j, (a[1] + (b[1] - a[1]) * t) * j, (a[2] + (b[2] - a[2]) * t) * j];
   }
+  // make the far images ahead of time, `count` of them starting at `from`; false when all are made
+  warm(from: number, count: number, terrain: boolean): boolean {
+    const cols = Math.ceil(this.w.cols / FAR), rows = Math.ceil(this.w.rows / FAR), total = cols * rows;
+    for (let i = from; i < Math.min(total, from + count); i++) this.chunk("far", i % cols, Math.floor(i / cols), terrain ? 0.8 : 0.9);
+    return from + count < total;
+  }
   // draw one kind of image over the view, chunk by chunk (in map units, this world copy)
   private images(ctx: CanvasRenderingContext2D, view: number[], kind: string, mix: number, alpha = 1) {
     const w = this.w, far = kind === "far", size = far ? FAR : CH;
@@ -363,8 +378,10 @@ export class HexPainter {
   // returns true while baked tiles are still filling in (draw again soon)
   draw(ctx: CanvasRenderingContext2D, view: number[], k: number, dpr: number, terrain: boolean, busy: boolean): boolean {
     const w = this.w, hexPx = w.hw * k;
+    // bilinear: these images are only ever scaled up, where "high" looks the same and costs several
+    // times as much on the gpu
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
+    ctx.imageSmoothingQuality = "low";
     const mix = terrain ? 0.8 : 0.9;
     if (!this.grain) this.grain = makeGrain(ctx);
     if (hexPx < 6) {
