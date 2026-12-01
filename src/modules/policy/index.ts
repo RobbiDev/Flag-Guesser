@@ -1,7 +1,7 @@
 // policy: the laws of the land, their levels, and the custom policies from the builder
 
 import type { BusEvent, GameModule, ModuleContext } from "../../core";
-import { policyApi } from "./api";
+import { forgetEffects, policyApi } from "./api";
 import { POLICY_EVENTS } from "./events";
 import { handlePolicyOrder, setLaw } from "./orders";
 import { customPolicySchema, initPolicyState, type PolicyState } from "./state";
@@ -32,8 +32,9 @@ export const policyModule: GameModule<PolicyState> = {
   id: "policy",
   dependsOn: [],
   initState: initPolicyState,
-  handleOrder: handlePolicyOrder,
-  onEvent: onPolicyEvent,
+  // laws and policies can change: drop the cached effects of this policy state afterwards
+  handleOrder: (state, order, ctx) => { const next = handlePolicyOrder(state, order, ctx); forgetEffects(state); forgetEffects(next); return next; },
+  onEvent: (state, event, ctx) => { const next = onPolicyEvent(state, event, ctx); forgetEffects(state); forgetEffects(next); return next; },
 };
 
 export { policyApi, POLICY_EVENTS };

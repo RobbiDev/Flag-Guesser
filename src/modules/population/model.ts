@@ -43,13 +43,17 @@ function lawEffects(game: GameState, target: "approval" | "radicalism" | "crime"
   return found;
 }
 
-// sources indexed by target, state and group, built once per day
-const sourceIndexes = new WeakMap<GameState, { count: number; index: Map<string, Array<[string, PopulationState["sources"][string]]>> }>();
+// sources indexed by target, state and group, built once per day (and again after they change:
+// the population module calls forgetSources whenever it adds or drops one)
+const sourceIndexes = new WeakMap<GameState, { index: Map<string, Array<[string, PopulationState["sources"][string]]>> }>();
+export function forgetSources(game: GameState) {
+  sourceIndexes.delete(game);
+}
 
 function indexSources(game: GameState, pop: PopulationState) {
-  const keys = Object.keys(pop.sources);
   let cached = sourceIndexes.get(game);
-  if (cached && cached.count === keys.length) return cached.index;
+  if (cached) return cached.index;
+  const keys = Object.keys(pop.sources);
   const index = new Map<string, Array<[string, PopulationState["sources"][string]]>>();
   for (const key of keys.sort()) {
     const s = pop.sources[key];
@@ -58,7 +62,7 @@ function indexSources(game: GameState, pop: PopulationState) {
     if (!list) index.set(bucket, (list = []));
     list.push([key, s]);
   }
-  cached = { count: keys.length, index };
+  cached = { index };
   sourceIndexes.set(game, cached);
   return index;
 }

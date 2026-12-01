@@ -5,7 +5,7 @@ import { economyApi } from "../economy";
 import { GROUP_IDS } from "../policy";
 import { territoryApi } from "../territory";
 import { POPULATION_EVENTS } from "./events";
-import { approvalTarget, crimeTarget, radicalismTarget } from "./model";
+import { approvalTarget, crimeTarget, forgetSources, radicalismTarget } from "./model";
 import { groupShares, type PopulationState } from "./state";
 import { nationalApproval, nationalStability } from "./summary";
 
@@ -35,10 +35,12 @@ export function tickPopulation(pop: PopulationState, ctx: ModuleContext): Popula
   }
 
   // drop sources that ran out
+  let dropped = false;
   for (const key of Object.keys(pop.sources)) {
     const until = pop.sources[key].untilDay;
-    if (until !== undefined && until < game.meta.day) delete pop.sources[key];
+    if (until !== undefined && until < game.meta.day) { delete pop.sources[key]; dropped = true; }
   }
+  if (dropped) forgetSources(game);
 
   if (weekly) {
     pop.history.push({ day: game.meta.day, approval: round(nationalApproval(game, pop)), stability: round(nationalStability(game, pop)) });

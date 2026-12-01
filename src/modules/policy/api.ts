@@ -28,6 +28,32 @@ function matches(effect: Effect, filter: EffectFilter): boolean {
   return true;
 }
 
+// every effect in force, by target: laws at their current level, then active custom policies.
+// built once per policy state (a new one every day), since other modules ask hundreds of times a day
+type Active = { effect: Effect; source: string; label: string };
+const activeCache = new WeakMap<object, Map<string, Active[]>>();
+// the policy module calls this after it changes anything, so a law passed mid-day counts at once
+export function forgetEffects(state: object) {
+  activeCache.delete(state);
+}
+function activeEffects(state: NonNullable<ReturnType<typeof slice>>): Map<string, Active[]> {
+  let byTarget = activeCache.get(state);
+  if (byTarget) return byTarget;
+  byTarget = new Map();
+  const add = (effect: Effect, source: string, label: string) => {
+    let list = byTarget!.get(effect.target);
+    if (!list) byTarget!.set(effect.target, (list = []));
+    list.push({ effect, source, label });
+  };
+  for (const law of LAWS) {
+    const level = law.levels.find((l) => l.id === state.levels[law.id]);
+    if (level) for (const effect of level.effects) add(effect, `law:${law.id}`, `${law.name}: ${level.label}`);
+  }
+  for (const policy of state.custom) if (policy.active) for (const effect of policy.effects) add(effect, `policy:${policy.id}`, policy.name);
+  activeCache.set(state, byTarget);
+  return byTarget;
+}
+
 export const policyApi = {
   isActive: (game: GameState) => slice(game) !== undefined,
   getLaws(): Law[] {
@@ -61,20 +87,8 @@ export const policyApi = {
     const state = slice(game);
     if (!state) return [];
     const out: Modifier[] = [];
-    for (const law of LAWS) {
-      const level = law.levels.find((l) => l.id === state.levels[law.id]);
-      if (!level) continue;
-      for (const effect of level.effects) {
-        if (effect.target !== target || !matches(effect, filter)) continue;
-        out.push({ value: effect.value, source: `law:${law.id}`, label: `${law.name}: ${level.label}` });
-      }
-    }
-    for (const policy of state.custom) {
-      if (!policy.active) continue;
-      for (const effect of policy.effects) {
-        if (effect.target !== target || !matches(effect, filter)) continue;
-        out.push({ value: effect.value, source: `policy:${policy.id}`, label: policy.name });
-      }
+    for (const { effect, source, label } of activeEffects(state).get(target) ?? []) {
+      if (matches(effect, filter)) out.push({ value: effect.value, source, label });
     }
     return out;
   },
