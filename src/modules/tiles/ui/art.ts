@@ -24,7 +24,7 @@ interface BldgOpts {
   parapet?: boolean; win?: boolean; glass?: boolean; shadow?: number; depth?: number;
   top?: ((x: number, y: number, a: number, b: number, h: number) => void) | null;
 }
-interface Sprite { cv: HTMLCanvasElement; smokes: Pt[] }
+interface Sprite { cv: HTMLCanvasElement; smokes: Pt[]; mips: HTMLCanvasElement[] }
 
 export const ART = { U: 46, W: 460, H: 760, AX: 230, AY: 580 }; // ground unit in px, sprite size, anchor (tile center on the ground)
 const sprites = new Map<string, Sprite>();
@@ -577,25 +577,41 @@ function sprite(key: string): Sprite {
   sc.flush();
   // a warm late-afternoon grade over the whole tile
   g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(255,200,120,.05)"; g.fillRect(0, 0, ART.W, ART.H); g.globalCompositeOperation = "source-over";
-  const sp = { cv, smokes: sc.smokes };
+  const sp: Sprite = { cv, smokes: sc.smokes, mips: [cv] };
   sprites.set(key, sp);
   return sp;
 }
 // draw a tile on any canvas. s is the old "size" so the map code doesn't change: one ground unit = s / 3.3 px
+// the sprite pre-shrunk by halves, so stamping it small is a cheap copy instead of a big downscale
+function mip(sp: Sprite, scale: number): HTMLCanvasElement {
+  const level = Math.max(0, Math.min(5, Math.floor(Math.log2(1 / Math.max(scale, 1e-3)))));
+  while (sp.mips.length <= level) {
+    const prev = sp.mips[sp.mips.length - 1], cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.ceil(prev.width / 2));
+    cv.height = Math.max(1, Math.ceil(prev.height / 2));
+    const g = cv.getContext("2d")!;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(prev, 0, 0, cv.width, cv.height);
+    sp.mips.push(cv);
+  }
+  return sp.mips[level];
+}
+// smoke moves only up close, where you can see it (it means redrawing the map)
+export const SMOKE_MIN_PX = 40;
 export function drawTile(g: G, key: string, x: number, y: number, s: number, alpha = 1): boolean {
   const sp = sprite(key), k = s / 3.3 / ART.U;
-  g.save(); g.globalAlpha *= alpha; g.imageSmoothingQuality = "high";
-  g.drawImage(sp.cv, x - ART.AX * k, y - ART.AY * k, ART.W * k, ART.H * k);
+  g.save(); g.globalAlpha *= alpha;
+  g.drawImage(mip(sp, k), x - ART.AX * k, y - ART.AY * k, ART.W * k, ART.H * k);
   // smoke, live
   if (sp.smokes.length && s > 10) {
-    const t = performance.now() / 1400;
+    const t = s >= SMOKE_MIN_PX ? performance.now() / 1400 : 0.35;
     for (const [px, py] of sp.smokes) {
       const sx = x + (px - ART.AX) * k, sy = y + (py - ART.AY) * k;
       for (let i = 0; i < 6; i++) { const f = (t + i / 6) % 1; g.fillStyle = `rgba(214,208,196,${0.42 * (1 - f)})`; g.beginPath(); g.arc(sx + f * s * 0.5 + Math.sin(f * 6 + i) * s * 0.03, sy - f * s * 0.9, s * (0.04 + f * 0.12), 0, 7); g.fill(); }
     }
   }
   g.restore();
-  return sp.smokes.length > 0;
+  return sp.smokes.length > 0 && s >= SMOKE_MIN_PX;
 }
 // small pictures for the build tray
 const thumbs: Record<string, string> = {};

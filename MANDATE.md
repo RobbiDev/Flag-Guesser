@@ -306,6 +306,17 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [ ] real elevation data for the world (the ranges are hand-placed lines)
 - [ ] make terrain and baked tiles in a worker: new tiles stutter for a moment while you pan
 
+### Performance pass
+
+- [x] terrain tiles are made by web workers (src/render/terrain.worker.ts, math in terrainCore.ts), sampling the slow height and color math every other pixel; the map shows a coarser tile until the sharp one comes back
+- [x] the coast shelf and border glow tiles are only made once the camera stops moving, one a frame
+- [x] building sprites are pre-shrunk by halves, so stamping them small is a copy, not a big downscale
+- [x] smoke moves only up close (40px and bigger), a few times a second; the map no longer redraws nonstop with smoke on screen
+- [x] the map skips recoloring when nothing changed (the sim asks a few times a second), and build mode redraws only when the tiles change, not every sim day
+- [x] the see-through color layer draws at half resolution; the map canvas draws at 1.5x on retina screens instead of 2x
+- [x] build mode outlines a merged province once, not every old county inside it
+- [ ] headless chrome without a gpu still spends most of a frame filling pixels; a webgl map would be the next big step
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
@@ -1202,6 +1213,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: performance pass: terrain in web workers, baked tiles wait for the camera to stop, sprite mipmaps, smoke only up close, no redraws when nothing changed, half-resolution color wash, 1.5x canvas on retina. in headless chrome a frame went from about 300 ms to 14 ms at the start view and 70 ms to 4 ms over chicago; an idle map no longer redraws. build mode now outlines a merged province as one shape (Robby: the map was laggy)
 - 2026-12-01: hoi-style map: 3,142 counties merged into 1,493 provinces, a textured sea with shallow coasts, terrain under the whole world, a light glow inside every border (Robby asked for a simpler, hoi-like map with detailed water and fewer counties)
 - 2026-12-01: map terrain and the county builder (docs/HANDOFF-map-city.md): painted hoi-style terrain under north america with see-through political colors; a tiles module where every county is a tile with a city and slots, real costs on the treasury and weeks on the clock, effects on cities, goods, approval, crime and research; isometric cities and buildings on the map; build mode (B) with the tray; a baked water check per county; the zoom-in city editor removed
 - 2026-12-01: hoi-style layout: panel buttons in a strip under the top bar beside the news wire, every panel opens on the left, no stamps on panel headers, top bar numbers packed together, news view without its header bar (Robby asked)

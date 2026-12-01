@@ -134,6 +134,8 @@ export interface MapLayer {
   hover?(map: ProvinceMap, x: number, y: number): string | null; // tooltip html, or null
 }
 
+const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+
 // counties show (their lines and their shading) only from this zoom in
 const COUNTY_K = 6;
 const BLANK: MapPaint = { id: "blank", county: () => "#5e86ae", country: () => "#3c424b" };
@@ -149,6 +151,7 @@ export class ProvinceMap {
   // lakes painted over the land: the 1938 shapes and provinces abroad run straight across them
   private lakes: { path: Path2D; box: Box }[] = [];
   private flatFill: { color: string; path: Path2D }[] = [];
+  private flatColors: string[] = [];
   private waves: CanvasPattern | null = null;
   private usShape: Path2D | null = null;
   private shelfTiles: BakedTiles | null = null;
@@ -167,6 +170,7 @@ export class ProvinceMap {
   private view: Box = [0, 0, 0, 0];
   private arcs: LonLat[][] = [];
   private countyArcs: number[][] = []; // arc indexes per county
+  private outlines = new Map<number, Path2D>();
   private arcUsers: number[][] = [];
   private meshCounty = new Path2D();
   private meshState = new Path2D();
@@ -199,7 +203,8 @@ export class ProvinceMap {
   private screenBoxes: number[][] = [];
   private frameQueued = false;
   private fade: { img: HTMLCanvasElement; start: number } | null = null;
-  private animating = false;
+  private animating = 0;
+  private lastMove = 0;
 
   // callbacks
   onClick: (hit: MapHit | null, x: number, y: number) => void = () => {};
@@ -301,6 +306,21 @@ export class ProvinceMap {
   }
 
   // arcs whose users pass the filter, as one path (like topojson.mesh)
+  // the outer border of a province only: a province is several old counties, and the lines between
+  // them are used twice by the same province
+  outlineOf(index: number): Path2D | null {
+    const have = this.outlines.get(index);
+    if (have) return have;
+    const arcs = this.countyArcs[index];
+    if (!arcs) return null;
+    const p = new Path2D();
+    for (const k of new Set(arcs)) {
+      if (this.arcUsers[k].filter((u) => u === index).length > 1) continue;
+      this.arcs[k].forEach((pt, i) => { const [x, y] = project(pt); if (i) p.lineTo(x, y); else p.moveTo(x, y); });
+    }
+    this.outlines.set(index, p);
+    return p;
+  }
   private mesh(filter: (users: number[]) => boolean): Path2D {
     const p = new Path2D();
     this.arcUsers.forEach((users, k) => {
@@ -342,14 +362,16 @@ export class ProvinceMap {
   }
   private drawTerrainUnder(ctx: CanvasRenderingContext2D, k: number, seen: (pickId: number) => boolean) {
     if (!this.counties.length) return;
-    if (!this.terrain) this.terrain = new Terrain(this.terrainMask());
-    if (!this.terrain.draw(ctx, k, this.dpr, this.view)) this.schedule();
+    if (!this.terrain) this.terrain = new Terrain(this.terrainMask(), () => this.schedule());
+    this.terrain.draw(ctx, k, this.dpr, this.view); // the workers redraw the map when tiles come back
     // the colors over the land go through a layer of their own, so overlapping edges don't double up
     const o = this.overlay;
-    if (o.canvas.width !== this.canvas.width || o.canvas.height !== this.canvas.height) { o.canvas.width = this.canvas.width; o.canvas.height = this.canvas.height; }
+    // half resolution: the colors are see-through washes and the borders are drawn sharp on top later
+    const half = 0.5, w = Math.ceil(this.canvas.width * half), h = Math.ceil(this.canvas.height * half);
+    if (o.canvas.width !== w || o.canvas.height !== h) { o.canvas.width = w; o.canvas.height = h; }
     o.setTransform(1, 0, 0, 1, 0, 0);
-    o.clearRect(0, 0, o.canvas.width, o.canvas.height);
-    o.setTransform(ctx.getTransform());
+    o.clearRect(0, 0, w, h);
+    o.setTransform(new DOMMatrix().scale(half).multiply(ctx.getTransform()));
     this.countries.forEach((c, i) => { if (!this.covered(c) && seen(c.pickId)) { o.fillStyle = this.countryFill[i] ?? "#3c424b"; o.fill(c.path); } });
     const ownerFill = new Map<string, string>();
     this.countries.forEach((c, i) => { if (this.borderShape.has(c.owner) && !ownerFill.has(c.owner)) ownerFill.set(c.owner, this.countryFill[i] ?? "#3c424b"); });
@@ -358,13 +380,13 @@ export class ProvinceMap {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = politicalAlpha(k);
-    ctx.drawImage(o.canvas, 0, 0);
+    ctx.drawImage(o.canvas, 0, 0, this.canvas.width, this.canvas.height);
     ctx.restore();
   }
   // a light glow just inside every country's edge, like hoi. baked into world tiles: the shapes never change
   private drawGlow(ctx: CanvasRenderingContext2D, k: number) {
     if (!this.glowTiles) this.glowTiles = new BakedTiles((g, box, s) => this.paintGlow(g, box, s), this.worldBounds());
-    if (!this.glowTiles.draw(ctx, k, this.dpr, this.view)) this.schedule();
+    this.bake(this.glowTiles, ctx, k);
   }
   private paintGlow(g: CanvasRenderingContext2D, box: Box, s: number) {
     const wide = Math.min(1.6, 14 / s), thin = Math.min(0.5, 3.5 / s);
@@ -398,6 +420,11 @@ export class ProvinceMap {
       g.restore();
     }
   }
+  // draw a baked layer; new tiles are only made once the camera has stopped, one per frame
+  private bake(tiles: BakedTiles, ctx: CanvasRenderingContext2D, k: number) {
+    const busy = performance.now() - this.lastMove < 180;
+    if (!tiles.draw(ctx, k, this.dpr, this.view, busy ? 0 : 1)) this.keepAnimating(busy ? 200 : 16);
+  }
   private worldBounds(): Box {
     const [, top] = project([0, 85]), [, bottom] = project([0, -62]);
     return [WORLD_LEFT - 60, top, WORLD_LEFT + WORLD_W + 60, bottom];
@@ -414,7 +441,7 @@ export class ProvinceMap {
       ctx.restore();
     }
     if (!this.shelfTiles) this.shelfTiles = new BakedTiles((g, box, s) => this.paintShelf(g, box, s), this.worldBounds());
-    if (!this.shelfTiles.draw(ctx, k, this.dpr, this.view)) this.schedule();
+    this.bake(this.shelfTiles, ctx, k);
   }
   private paintShelf(g: CanvasRenderingContext2D, box: Box, s: number) {
     const near = (b: Box | undefined) => !b || (b[2] >= box[0] - 9 && b[0] <= box[2] + 9 && b[3] >= box[1] - 9 && b[1] <= box[3] + 9);
@@ -487,6 +514,7 @@ export class ProvinceMap {
         shape.addPath(path);
       }
     });
+    this.terrain?.dispose();
     this.terrain = null; // mexico and canada changed shape: cut the land again, redo the coasts and glow
     this.shelfTiles = null;
     this.glowTiles = null;
@@ -527,25 +555,35 @@ export class ProvinceMap {
       snap.getContext("2d")!.drawImage(this.canvas, 0, 0);
       this.fade = { img: snap, start: performance.now() };
     }
+    const countyFill = this.counties.map((c) => paint.county(c));
+    const countryFill = this.countries.map((c) => paint.country(c));
+    const flat = paint.countyFlat ? this.counties.map((c) => paint.countyFlat!(c)) : [];
+    const iconsSame = !paint.icons?.length && !this.paint.icons?.length;
+    // the sim recolors the map a few times a second while it runs; most of the time nothing changed
+    const same = !modeChanged && iconsSame && !!paint.terrain === !!this.paint.terrain && sameList(countyFill, this.countyFill) && sameList(countryFill, this.countryFill) && sameList(flat, this.flatColors);
     this.paint = paint;
-    this.countyFill = this.counties.map((c) => paint.county(c));
-    // one path per color: adjacent counties fill as one shape, so no hairline seams between them
-    const groups = new Map<string, Path2D>();
-    if (paint.countyFlat) for (const c of this.counties) {
-      const color = paint.countyFlat(c);
-      let g = groups.get(color);
-      if (!g) groups.set(color, (g = new Path2D()));
-      g.addPath(c.path);
+    if (same) return;
+    this.countyFill = countyFill;
+    this.countryFill = countryFill;
+    if (!sameList(flat, this.flatColors)) {
+      this.flatColors = flat;
+      // one path per color: adjacent counties fill as one shape, so no hairline seams between them
+      const groups = new Map<string, Path2D>();
+      flat.forEach((color, i) => {
+        let g = groups.get(color);
+        if (!g) groups.set(color, (g = new Path2D()));
+        g.addPath(this.counties[i].path);
+      });
+      this.flatFill = [...groups].map(([color, path]) => ({ color, path }));
     }
-    this.flatFill = [...groups].map(([color, path]) => ({ color, path }));
-    this.countryFill = this.countries.map((c) => paint.country(c));
     if (modeChanged && paint.world && this.cam.k > 2) this.flyTo(-45, 35, 1.05);
     this.schedule();
   }
 
   // ---------- camera ----------
   private resize() {
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    // retina screens draw at 1.5x, not 2x: almost as sharp, and nearly half the pixels to fill every frame
+    this.dpr = Math.min(1.5, window.devicePixelRatio || 1);
     this.vw = this.canvas.clientWidth;
     this.vh = this.canvas.clientHeight;
     this.canvas.width = Math.max(1, this.vw * this.dpr);
@@ -621,22 +659,24 @@ export class ProvinceMap {
   }
 
   // ---------- drawing ----------
-  // (callers still pass true when shapes moved; picking reads the shapes directly now)
-  schedule(_dirtyPick = false) {
+  // moved = the camera moved (pan or zoom): baked tiles wait until it settles
+  schedule(moved = false) {
+    if (moved) this.lastMove = performance.now();
     if (!this.frameQueued) {
       this.frameQueued = true;
       requestAnimationFrame(() => this.draw());
     }
   }
   // keep redrawing (pulsing markers, animated perimeters)
-  keepAnimating() {
-    this.animating = true;
+  // redraw again soon (pulsing markers, smoke): ms is how soon; the soonest request wins
+  keepAnimating(ms = 40) {
+    this.animating = this.animating ? Math.min(this.animating, ms) : ms;
   }
 
   private draw() {
     this.frameQueued = false;
     if (!this.ready || !this.vw) return;
-    this.animating = false;
+    this.animating = 0;
     const { ctx, dpr } = this;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sea = ctx.createLinearGradient(0, 0, 0, this.vh);
@@ -772,7 +812,7 @@ export class ProvinceMap {
     this.onAfterDraw();
     this.onZoom(this.cam.k);
     // pulsing markers and perimeters keep the map moving, at a gentler rate than full speed
-    if (this.animating) window.setTimeout(() => this.schedule(), 40);
+    if (this.animating) window.setTimeout(() => this.schedule(), this.animating);
   }
 
   private drawHighlight() {

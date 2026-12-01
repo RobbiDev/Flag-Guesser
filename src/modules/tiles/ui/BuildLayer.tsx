@@ -52,11 +52,11 @@ const layer: MapLayer = {
       ctx.save();
       ctx.strokeStyle = "rgba(214,173,85,.35)";
       ctx.lineWidth = 1.2 / k;
-      for (const key of Object.keys(tiles)) { const c = map.counties[Number(key)]; if (c) ctx.stroke(c.path); }
+      for (const key of Object.keys(tiles)) { const o = map.outlineOf(Number(key)); if (o) ctx.stroke(o); }
       const hover = ui.hover !== null ? map.counties[ui.hover] : null;
-      if (hover && ui.hover !== ui.sel) { ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fill(hover.path); ctx.strokeStyle = "rgba(242,234,214,.85)"; ctx.lineWidth = 1.6 / k; ctx.stroke(hover.path); }
+      if (hover && ui.hover !== ui.sel) { ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fill(hover.path); ctx.strokeStyle = "rgba(242,234,214,.85)"; ctx.lineWidth = 1.6 / k; ctx.stroke(map.outlineOf(hover.index) ?? hover.path); }
       const sel = ui.sel !== null ? map.counties[ui.sel] : null;
-      if (sel) { ctx.fillStyle = "rgba(214,173,85,.16)"; ctx.fill(sel.path); ctx.strokeStyle = "#d6ad55"; ctx.lineWidth = 2.6 / k; ctx.stroke(sel.path); }
+      if (sel) { ctx.fillStyle = "rgba(214,173,85,.16)"; ctx.fill(sel.path); ctx.strokeStyle = "#d6ad55"; ctx.lineWidth = 2.6 / k; ctx.stroke(map.outlineOf(sel.index) ?? sel.path); }
       ctx.restore();
     }
     if (k < CITY_K) return;
@@ -118,7 +118,7 @@ const layer: MapLayer = {
       }
     }
     ctx.restore();
-    if (moving) map.keepAnimating(); // keep the smoke moving
+    if (moving) map.keepAnimating(120); // keep the smoke moving, a few times a second
   },
   hit(map, x, y) {
     if (!useBuildUi.getState().on) return false;
@@ -194,8 +194,9 @@ export function BuildMode() {
       buildHook.enter = null;
     };
   }, []);
-  // a week passing changes what's on the map
-  useEffect(() => { mapHandle.map?.schedule(); }, [g]);
+  // redraw only when something on the tiles changed (a week passing, an order), not every sim day
+  const tilesSig = tilesApi.isActive(g) ? JSON.stringify(tilesApi.getTiles(g)) : "";
+  useEffect(() => { mapHandle.map?.schedule(); }, [tilesSig]);
 
   if (!tilesApi.isActive(g)) return null;
   return (
