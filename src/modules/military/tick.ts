@@ -153,6 +153,6 @@ export function onMilitaryEvent(military: MilitaryState, event: BusEvent, ctx: M
     military.readinessBoost = Math.max(0, military.readinessBoost - 0.01);
   }
   if (event.type === CLOCK_EVENTS.newYear) for (const g of military.generals) g.age += 1;
-  if (event.type === "diplomacy/peace" || event.type === "diplomacy/war_declared") military.pauseRequestedDay = ctx.game.meta.day;
+  if (event.type === "diplomacy/peace" || event.type === "diplomacy/war_declared" || event.type === "diplomacy/capitulated") military.pauseRequestedDay = ctx.game.meta.day;
   return military;
 }

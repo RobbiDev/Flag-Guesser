@@ -5,6 +5,7 @@ import { buildScenario } from "../../scenarios";
 import { diplomacyApi } from "../diplomacy";
 import { eventsApi } from "../events";
 import { militaryApi } from "./index";
+import { theaterApi } from "../theater";
 
 const start = () => newGame(registry, buildScenario("1936"), 41);
 
@@ -71,5 +72,57 @@ describe("military", () => {
     game = step(game, registry);
     expect(diplomacyApi.getWarsOf(game, "USA")).toHaveLength(0);
     expect(militaryApi.getFronts(game)).toHaveLength(0);
+  });
+
+  it("invades hands off, then writes a one sided peace", () => {
+    let game = start();
+    game = step(game, registry, [
+      { type: "diplomacy/declare_war", target: "MEX" },
+      { type: "military/dev_add_units", unitType: "armor", count: 8 },
+      { type: "military/dev_add_units", unitType: "infantry", count: 8 },
+    ]);
+    game = answerAll(game);
+    const war = diplomacyApi.getWarsOf(game, "USA")[0];
+    expect(theaterApi.isActive(game)).toBe(true);
+    game = step(game, registry, [{ type: "theater/invade", enemy: "MEX" }]);
+    const ours = theaterApi.getDivisions(game).filter((d) => d.owner === "USA");
+    expect(ours.every((d) => d.front === "MEX" && d.stance === "advance")).toBe(true);
+    // the generals run it: ground changes hands with no more orders
+    for (let week = 0; week < 30 && !Object.values(theaterApi.getControlOverrides(game)).includes("USA"); week++) game = answerAll(runDays(game, registry, 7));
+    expect(Object.values(theaterApi.getControlOverrides(game))).toContain("USA");
+    // a stance change by hand: fortify digs in and stays put
+    const one = theaterApi.getDivisions(game).find((d) => d.owner === "USA")!;
+    game = step(game, registry, [{ type: "theater/stance", divisionIds: [one.id], stance: "fortify" }]);
+    expect(theaterApi.getDivisions(game).find((d) => d.id === one.id)?.stance).toBe("fortify");
+    // keep fighting hands off until they're beaten, then keep the land and march through whenever we like
+    for (let week = 0; week < 60 && militaryApi.ourScore(game, war.id) < 40; week++) game = answerAll(runDays(game, registry, 7));
+    const score = militaryApi.ourScore(game, war.id);
+    expect(score).toBeGreaterThanOrEqual(40);
+    game = step(game, registry, [{ type: "military/peace", warId: war.id, demands: ["keep_land", "access"] }]);
+    game = step(game, registry);
+    expect(diplomacyApi.getWarsOf(game, "USA")).toHaveLength(0);
+    expect(Object.values(theaterApi.getCeded(game))).toContain("USA");
+    expect(diplomacyApi.hasTreaty(game, "USA", "MEX", "military_access")).toBe(true);
+    expect(theaterApi.getDivisions(game).filter((d) => d.owner === "USA").some((d) => d.stance === "advance")).toBe(false);
+  });
+
+  it("a beaten enemy surrenders and waits for our terms instead of the war ending by itself", () => {
+    let game = start();
+    game = step(game, registry, [{ type: "diplomacy/declare_war", target: "MEX" }]);
+    game = answerAll(game);
+    const id = diplomacyApi.getWarsOf(game, "USA")[0].id;
+    // they're beaten: the score maxes out
+    game = structuredClone(game);
+    (game.modules.diplomacy as { wars: Array<{ id: string; score: number }> }).wars.find((w) => w.id === id)!.score = 100;
+    game = answerAll(runDays(game, registry, 14));
+    const war = diplomacyApi.getWarsOf(game, "USA").find((w) => w.id === id);
+    expect(war?.capitulated).toBe(true);
+    expect(theaterApi.getDivisions(game).some((d) => d.owner === "MEX")).toBe(false);
+    game = answerAll(runDays(game, registry, 30));
+    expect(diplomacyApi.getWarsOf(game, "USA").some((w) => w.id === id)).toBe(true);
+    game = step(game, registry, [{ type: "military/peace", warId: id, demands: ["puppet"] }]);
+    game = step(game, registry);
+    expect(diplomacyApi.getWarsOf(game, "USA")).toHaveLength(0);
+    expect(diplomacyApi.hasTreaty(game, "USA", "MEX", "puppet")).toBe(true);
   });
 });

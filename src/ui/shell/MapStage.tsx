@@ -10,6 +10,7 @@ import { diplomacyApi } from "../../modules/diplomacy";
 import { citiesApi } from "../../modules/cities";
 import { eventsApi, fillText } from "../../modules/events";
 import { theaterApi } from "../../modules/theater";
+import { nationColor } from "../../modules/theater/ui";
 import type { GameState } from "../../core";
 import { useGameStore } from "../store";
 import { mapModes } from "../registry";
@@ -138,16 +139,21 @@ export function MapStage() {
       const game = store.game;
       if (!game) return;
       if (!hit) { store.showCard(null); return; }
+      // clicking what's already open closes it: one click shows the card, the next one hides it
+      const show = (card: NonNullable<typeof store.card>) => {
+        const open = store.card;
+        store.showCard(open && open.kind === card.kind && open.id === card.id ? null : card);
+      };
       if (hit.kind === "marker") { store.openFile({ kind: "event", id: hit.marker.id }); return; }
-      if (hit.kind === "city") { store.showCard({ kind: "city", id: hit.city.id, lon: hit.city.lon, lat: hit.city.lat }); return; }
+      if (hit.kind === "city") { show({ kind: "city", id: hit.city.id, lon: hit.city.lon, lat: hit.city.lat }); return; }
       // close in, where the cities stand, land clicks do nothing: only cities (and the map layers,
       // embassies, build mode) take a click, so a near miss doesn't open the province
       if (map.cam.k >= CITY_VIEW_K) return;
       if (hit.kind === "county") {
         // zoomed in far enough to see province lines: the province. further out: its state
-        if (map.provincesShown()) { store.showCard({ kind: "county", id: String(hit.county.index), lon: hit.county.lon, lat: hit.county.lat }); return; }
+        if (map.provincesShown()) { show({ kind: "county", id: String(hit.county.index), lon: hit.county.lon, lat: hit.county.lat }); return; }
         const id = territoryApi.resolve(game, hit.county.state);
-        store.showCard({ kind: "state", id, lon: hit.county.lon, lat: hit.county.lat });
+        show({ kind: "state", id, lon: hit.county.lon, lat: hit.county.lat });
         return;
       }
       if (hit.kind === "foreign") {
@@ -156,12 +162,12 @@ export function MapStage() {
         if (!g) return;
         const owner = diplomacyApi.getController(game, g.owner[hit.province.index]);
         if (owner === "USA") return;
-        store.showCard({ kind: "country", id: owner, lon: g.lon[hit.province.index], lat: g.lat[hit.province.index] });
+        show({ kind: "country", id: owner, lon: g.lon[hit.province.index], lat: g.lat[hit.province.index] });
         return;
       }
       const owner = diplomacyApi.getController(game, hit.country.owner);
       if (owner === "USA") return;
-      store.showCard({ kind: "country", id: owner, lon: hit.country.lon, lat: hit.country.lat });
+      show({ kind: "country", id: owner, lon: hit.country.lon, lat: hit.country.lat });
     };
 
     Promise.all([loadMapData(), fontsReady()]).then(([[file, regions, states]]) => {
@@ -170,6 +176,8 @@ export function MapStage() {
       map.load(file, regions, states, (owner) => (game ? diplomacyApi.getCountryName(game, owner) : owner));
       repaint();
       // the provinces abroad are big; they come in after the map is up
+      // each country's side of a border is banded in its own color up close, the color its troops wear
+      map.setNationColors(nationColor);
       loadHexWorld().then((w) => { if (!cancelled) map.loadHexes(w); }).catch((e) => console.error("hex map failed to load", e));
       // capitals and big cities abroad (our own cities come from the cities module)
       fetch(`${import.meta.env.BASE_URL}maps/world-cities.json`).then((r) => r.json()).then((f: { cities: ProvinceMap["worldCities"] }) => { if (!cancelled) { map.worldCities = f.cities.filter((c) => c.owner !== "USA" || c.capital); map.schedule(); } }).catch(() => undefined);

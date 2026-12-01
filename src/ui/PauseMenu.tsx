@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGameStore } from "./store";
 import { SLOTS, exportSave, importSaveFile, listSaves, loadFromSlot, saveToSlot } from "./saves";
 import { advisorEnabled, setAdvisorEnabled } from "./Advisor";
+import { setUnitAnimEnabled, unitAnimEnabled } from "../modules/theater/ui";
 import { clockApi } from "../modules/clock";
 
 type Page = "main" | "save" | "load" | "settings" | "quit";
@@ -85,6 +86,10 @@ export function PauseMenu() {
             <label className="pm-check">
               <input type="checkbox" defaultChecked={advisorEnabled()} onChange={(e) => { setAdvisorEnabled(e.target.checked); bump((n) => n + 1); }} />
               <span><b>Chief of staff tips</b><small>Advice slips about what needs your attention</small></span>
+            </label>
+            <label className="pm-check">
+              <input type="checkbox" defaultChecked={unitAnimEnabled()} onChange={(e) => { setUnitAnimEnabled(e.target.checked); bump((n) => n + 1); }} />
+              <span><b>Unit animations</b><small>Troops march, fight and fall on the map. Off shows them standing still</small></span>
             </label>
             <p className="pm-note">Seed {game.meta.seed}, day {game.meta.day}. The game autosaves on the first of every month.</p>
             <div className="pm-row">{back}</div>

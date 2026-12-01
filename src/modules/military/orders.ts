@@ -24,10 +24,27 @@ export type MilitaryOrder =
   | { type: "military/reopen_base"; baseId: string }
   | { type: "military/build_base"; kind: "army" | "air" | "naval" | "training"; stateId: string }
   | { type: "military/upgrade_base"; baseId: string; upgrade: string }
-  | { type: "military/peace"; warId: string; term: PeaceTerm }
+  | { type: "military/peace"; warId: string; term?: PeaceTerm; demands?: Demand[] }
   | { type: "military/dev_add_units"; unitType: UnitType; count: number };
 
 export type PeaceTerm = "white_peace" | "reparations" | "puppet" | "annex";
+// the peace conference (robby asked, like hoi4): pick what to demand, each costs war score. nothing
+// asked = a white peace (giving it all back). annex takes everything, so it goes alone
+export type Demand = "annex" | "puppet" | "keep_land" | "reparations" | "resources" | "bases" | "access" | "demilitarize";
+export const DEMANDS: Record<Demand, { label: string; cost: number; hint: string }> = {
+  annex: { label: "Annex them", cost: 85, hint: "The whole country becomes ours. Nothing else can go with it" },
+  puppet: { label: "Make them a puppet", cost: 50, hint: "Our friends run their government. Allied with us, our troops can cross, and they hate it less than annexing" },
+  keep_land: { label: "Keep what we hold", cost: 30, hint: "Every county and province we occupy stays ours when the war ends" },
+  reparations: { label: "Reparations", cost: 30, hint: "One payment, about 60 times their economy in $M, now" },
+  resources: { label: "Resource rights", cost: 25, hint: "A cut of their wealth every week for ten years" },
+  bases: { label: "Military bases", cost: 15, hint: "Basing rights: our bases go up by their capital, for good" },
+  access: { label: "Free military access", cost: 10, hint: "Our troops march through their land whenever we like" },
+  demilitarize: { label: "Demilitarize", cost: 15, hint: "Their army is cut to 40% and kept small for twenty years" },
+};
+const TERM_DEMANDS: Record<PeaceTerm, Demand[]> = { white_peace: [], reparations: ["reparations"], puppet: ["puppet"], annex: ["annex"] };
+export function demandsCost(demands: Demand[]): number {
+  return [...new Set(demands)].reduce((t, d) => t + (DEMANDS[d]?.cost ?? 0), 0);
+}
 // the war score you need for each term
 export const PEACE_TERMS: Record<PeaceTerm, { label: string; needs: number }> = {
   white_peace: { label: "White peace", needs: -25 },
@@ -183,26 +200,42 @@ export function handleMilitaryOrder(military: MilitaryState, order: Order, ctx: 
       break;
     }
     case "military/peace": {
-      const term = PEACE_TERMS[o.term];
       const war = diplomacyApi.getWarsOf(game, "USA").find((w) => w.id === o.warId);
-      if (!term || !war) break;
+      if (!war) break;
+      let demands = [...new Set(o.demands ?? (o.term ? TERM_DEMANDS[o.term] : undefined) ?? [])].filter((d) => DEMANDS[d]);
+      if (!o.demands && o.term && !TERM_DEMANDS[o.term]) break;
+      if (demands.includes("annex")) demands = ["annex"];
       const score = ourScore(game, war.id);
-      if (score < term.needs) {
-        ctx.emit({ type: "military/peace_refused", payload: { warId: war.id, term: o.term } });
+      const needs = demands.length ? demandsCost(demands) : -25;
+      if (score < needs) {
+        ctx.emit({ type: "military/peace_refused", payload: { warId: war.id, term: o.term ?? demands.join(",") } });
         break;
       }
       const enemy = war.attackers.includes("USA") ? war.target : war.attackers[0];
-      if (o.term === "reparations") {
-        const gdp = diplomacyApi.getCountry(game, enemy)?.gdp ?? 1;
-        ctx.emit({ type: "economy/adjust_treasury", payload: { amount: Math.round(gdp * 60), label: "War reparations" } });
+      const impose = (kind: string, years = 0) => ctx.emit({ type: "diplomacy/impose_treaty", payload: { kind, a: "USA", b: enemy, years } });
+      for (const d of demands) {
+        if (d === "reparations") {
+          const gdp = diplomacyApi.getCountry(game, enemy)?.gdp ?? 1;
+          ctx.emit({ type: "economy/adjust_treasury", payload: { amount: Math.round(gdp * 60), label: "War reparations" } });
+        }
+        if (d === "puppet") {
+          ctx.emit({ type: "diplomacy/set_alignment", payload: { country: enemy, alignment: "allies" } });
+          ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: enemy, value: 30, label: "Our friends run their government now" } });
+          impose("puppet");
+        }
+        if (d === "keep_land") ctx.emit({ type: "theater/cede", payload: { from: enemy, to: "USA" } });
+        if (d === "resources") impose("resource_rights", 10);
+        if (d === "bases") impose("basing_rights");
+        if (d === "access") impose("military_access");
+        if (d === "demilitarize") impose("demilitarized", 20);
       }
-      if (o.term === "puppet") {
-        ctx.emit({ type: "diplomacy/set_alignment", payload: { country: enemy, alignment: "allies" } });
-        ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: enemy, value: 30, label: "Our friends run their government now" } });
-      }
-      ctx.emit({ type: "diplomacy/end_war", payload: { warId: war.id, winner: o.term === "white_peace" ? "none" : "USA", annex: o.term === "annex", annexer: "USA" } });
+      // what it costs us with them: the more we take, the longer they remember
+      if (!demands.length && score > 0) ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: enemy, value: 15, label: "Gave back everything we took" } });
+      const harsh = demands.filter((d) => d !== "puppet" && d !== "annex").length;
+      if (harsh) ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: enemy, value: -6 * harsh, label: "A harsh peace" } });
+      ctx.emit({ type: "diplomacy/end_war", payload: { warId: war.id, winner: demands.length ? "USA" : "none", annex: demands.includes("annex"), annexer: "USA" } });
       military.fronts = military.fronts.filter((f) => f.warId !== war.id);
-      military.log.push({ day, text: `Peace: ${term.label}` });
+      military.log.push({ day, text: `Peace: ${demands.length ? demands.map((d) => DEMANDS[d].label).join(", ") : "white peace"}` });
       break;
     }
     case "military/dev_add_units": {

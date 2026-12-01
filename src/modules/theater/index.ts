@@ -27,7 +27,18 @@ export const theaterModule: GameModule<TheaterState> = {
   handleOrder: handleTheaterOrder,
   tick: tickTheater,
   // the county builder's bunker lines and coastal batteries
-  onEvent: (state, event) => {
+  onEvent: (state, event, ctx) => {
+    // a peace treaty keeps what we hold of theirs: the occupation becomes ours for good
+    if (event.type === "theater/cede") {
+      const g = graphOf(ctx.game), from = String(event.payload?.from ?? ""), to = String(event.payload?.to ?? "USA");
+      if (g && from) for (const [k, c] of Object.entries(state.control)) {
+        const p = Number(k);
+        if (g.owner[p] !== from && ctx.game && controllerOf(ctx.game, g, { ...state, control: {} }, p) !== from) continue;
+        if (c !== to) continue;
+        state.ceded = { ...(state.ceded ?? {}), [k]: to };
+        delete state.control[k];
+      }
+    }
     if (event.type === "theater/forts") {
       const forts = (event.payload?.forts ?? {}) as Record<string, { land: number; coast: number }>;
       if (Object.keys(forts).length) state.forts = forts;
@@ -46,6 +57,8 @@ export const theaterApi = {
   getBattles: (game: GameState) => slice(game)?.battles ?? [],
   getLog: (game: GameState) => slice(game)?.log ?? [],
   getControlOverrides: (game: GameState) => slice(game)?.control ?? {},
+  // provinces a peace treaty handed over (to the us, so far)
+  getCeded: (game: GameState) => slice(game)?.ceded ?? {},
   controller(game: GameState, province: number): string {
     const g = graphOf(game), s = slice(game);
     if (!g || !s) return "";
@@ -85,6 +98,13 @@ export const theaterApi = {
     if (!g || !s || !s.spawned.length) return { ours: [], theirs: [] };
     const friends = friendsOfUs(game), foes = new Set(enemiesOfUs(game));
     return { ours: frontier(game, g, s, (c) => friends.has(c), (c) => foes.has(c)), theirs: frontier(game, g, s, (c) => foes.has(c), (c) => friends.has(c)) };
+  },
+  // our side of the border with one country (any neighbor, at war or not): where a front against it runs
+  border(game: GameState, enemy: string): number[] {
+    const g = graphOf(game), s = slice(game);
+    if (!g || !s) return [];
+    const friends = friendsOfUs(game);
+    return frontier(game, g, s, (c) => friends.has(c), (c) => c === enemy);
   },
   forts: (game: GameState, province: number) => slice(game)?.forts?.[province] ?? null,
   stats: DIVISION_STATS,

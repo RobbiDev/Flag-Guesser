@@ -344,12 +344,21 @@ export class ProvinceMap {
     if (this.hex) return;
     this.hex = world;
     this.painter = new HexPainter(world, import.meta.env.BASE_URL, () => this.schedule(), this.stateList());
+    if (this.nationColors) this.painter.setNationColors(this.nationColors);
     const shapeOf = (p: number) => () => world.path(p);
     for (const c of this.counties) Object.defineProperty(c, "path", { get: shapeOf(c.index), configurable: true });
     for (const f of this.foreign) Object.defineProperty(f, "path", { get: shapeOf(f.index), configurable: true });
     this.applyColors(true);
     this.schedule(true);
     painter_warm(this);
+  }
+  // each country's own color, for the bands along its borders up close (the shell passes the same
+  // colors its troops wear)
+  private nationColors: ((owner: string) => string) | null = null;
+  setNationColors(colorOf: (owner: string) => string) {
+    this.nationColors = colorOf;
+    this.painter?.setNationColors(colorOf);
+    this.schedule();
   }
   // the us state of every province (resolved by the shell), "" abroad
   private stateList(): string[] {
@@ -779,7 +788,8 @@ export class ProvinceMap {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     // state names through the State Level, fading as the County Level's hexes come in
-    if (k > ZOOM_LEVELS.states && k < 18 && !this.paint.world) {
+    // (not in the military overlay: the troops and the front need the room, robby asked)
+    if (k > ZOOM_LEVELS.states && k < 18 && !this.paint.world && this.paint.id !== "military") {
       ctx.globalAlpha = clamp01((k - ZOOM_LEVELS.states) / 1.2) * clamp01((18 - k) / 5);
       ctx.lineJoin = "round";
       for (const s of this.stateLabels) {
@@ -1027,7 +1037,6 @@ export class ProvinceMap {
     this.cleanup.push(() => window.removeEventListener("blur", blur));
     on("pointerleave", () => { this.pointer = null; if (!pts.size) this.onHover(null, 0, 0, null); });
     on("wheel", (e) => { e.preventDefault(); this.zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
-    on("dblclick", (e) => this.zoomAt(e.offsetX, e.offsetY, 2));
     on("contextmenu", (e) => {
       e.preventDefault();
       const taken = this.layers.some((l) => l.rightClick?.(this, e.offsetX, e.offsetY));

@@ -216,6 +216,8 @@ export class HexPainter {
   private grain: CanvasPattern | null = null;
   private stateOf: Uint16Array; // per province, a number per us state (0 abroad)
   private nationOf: Uint16Array; // per province, a number per owner
+  private nationOwner: string[] = []; // that number back to the owner
+  private nationColor: string[] = []; // each country's color, for its side of a border
   private spriteMap: HexSprites = new Map();
   // bumps whenever anything the ground shows changes (colors, states, sprites, a sprite image loading),
   // so a cached picture of it knows when it's stale
@@ -237,7 +239,7 @@ export class HexPainter {
     this.nationOf = new Uint16Array(w.provinces);
     this.setStates(usStates);
     const owners = new Map<string, number>();
-    w.owner.forEach((o, p) => { if (!owners.has(o)) owners.set(o, owners.size + 1); this.nationOf[p] = owners.get(o)!; });
+    w.owner.forEach((o, p) => { if (!owners.has(o)) { owners.set(o, owners.size + 1); this.nationOwner[owners.size] = o; } this.nationOf[p] = owners.get(o)!; });
     this.borders = new BakedTiles((g, box, s) => this.paintBorders(g, box, s), [w.x0 - 40, w.y0 - 10, w.x0 + WORLD_W + 40, w.y0 + w.rows * w.rh + 10]);
   }
 
@@ -247,6 +249,42 @@ export class HexPainter {
     states.forEach((s, p) => { if (!ids.has(s)) ids.set(s, ids.size + 1); this.stateOf[p] = ids.get(s)!; });
     this.borders?.clear();
     this.version++;
+  }
+
+  // each country's own color (the same as its troops), for the band on its side of a border, like civ
+  setNationColors(colorOf: (owner: string) => string) {
+    this.nationColor = this.nationOwner.map((o) => (o ? colorOf(o) : "#888"));
+    this.version++;
+  }
+  // a band in a country's color just inside its side of a border segment: the segment moved `off`
+  // map units toward the middle of that country's hex
+  private band(bands: Map<number, Path2D>, n: number, ax: number, ay: number, bx: number, by: number, cx: number, cy: number, off: number) {
+    const mx = (ax + bx) / 2, my = (ay + by) / 2, dx = cx - mx, dy = cy - my, len = Math.hypot(dx, dy) || 1, ox = (dx / len) * off, oy = (dy / len) * off;
+    let path = bands.get(n);
+    if (!path) bands.set(n, (path = new Path2D()));
+    path.moveTo(ax + ox, ay + oy); path.lineTo(bx + ox, by + oy);
+  }
+  // both sides of every national border: a band each in its country's color, then the line itself
+  private drawBorder(ctx: CanvasRenderingContext2D, bands: Map<number, Path2D>, line: Path2D, k: number, bandPx: number, corePx: number) {
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const dev = ctx.getTransform().a / k; // device pixels per css pixel
+    // a soft glow in each country's color, spreading out from its band (like the old borders)
+    for (const [n, path] of bands) {
+      const c = this.nationColor[n] ?? "#888";
+      ctx.shadowColor = c; ctx.shadowBlur = bandPx * 3.2 * dev;
+      ctx.globalAlpha = 0.7; ctx.strokeStyle = c; ctx.lineWidth = (bandPx * 2.2) / k; ctx.stroke(path);
+      ctx.stroke(path); // twice, for a brighter halo
+    }
+    ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+    // the bands themselves
+    ctx.globalAlpha = 0.95;
+    for (const [n, path] of bands) { ctx.strokeStyle = this.nationColor[n] ?? "#888"; ctx.lineWidth = bandPx / k; ctx.stroke(path); }
+    ctx.globalAlpha = 1;
+    // the line between: dark, with a bright thread down its middle
+    ctx.strokeStyle = "rgba(10,12,16,.95)"; ctx.lineWidth = corePx / k; ctx.stroke(line);
+    ctx.strokeStyle = "rgba(255,244,214,.85)"; ctx.lineWidth = Math.max(0.8, corePx * 0.32) / k; ctx.stroke(line);
+    ctx.restore();
   }
 
   // the color of every province for the current map mode
@@ -428,6 +466,7 @@ export class HexPainter {
     const rr0 = Math.max(0, Math.floor((view[1] - w.y0) / w.rh) - 1), rr1 = Math.min(w.rows - 1, Math.ceil((view[3] - w.y0) / w.rh) + 1);
     const cc0 = Math.floor((view[0] - w.x0) / w.hw) - 1, cc1 = Math.ceil((view[2] - w.x0) / w.hw) + 1;
     const landP = new Path2D(), coast = new Path2D(), grid = new Path2D(), prov = new Path2D(), state = new Path2D(), nation = new Path2D();
+    const bands = new Map<number, Path2D>(), bandPx = 8 + 6 * u, corePx = 3 + 2 * u, off = (bandPx / 2 + corePx / 2) / k;
     const g = 1.01;
     for (let r = rr0; r <= rr1; r++) for (let c = cc0; c <= cc1; c++) {
       const i = w.index(c, r), p = w.own[i];
@@ -444,6 +483,12 @@ export class HexPainter {
         if (!path) continue;
         const a = w.corner(x, y, q), b = w.corner(x, y, q + 1);
         path.moveTo(a[0], a[1]); path.lineTo(b[0], b[1]);
+        if (path === nation) {
+          // a band each side: this hex's country toward its middle, the neighbor's toward the neighbor's
+          const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+          this.band(bands, this.nationOf[p], a[0], a[1], b[0], b[1], x, y, off);
+          this.band(bands, this.nationOf[o], a[0], a[1], b[0], b[1], 2 * mx - x, 2 * my - y, off);
+        }
       }
     }
     // the sea: smooth depth, then wave marks
@@ -463,7 +508,6 @@ export class HexPainter {
     // county and state lines keep a few pixels of width even on small hexes, so they read over the terrain
     ctx.strokeStyle = `rgba(30,26,12,${0.4 + 0.2 * u})`; ctx.lineWidth = (1.3 + 1.4 * u) / k; ctx.stroke(prov);
     ctx.strokeStyle = "rgba(20,16,8,.85)"; ctx.lineWidth = (2.8 + 3.4 * u) / k; ctx.stroke(state); ctx.strokeStyle = "rgba(232,210,140,.85)"; ctx.lineWidth = (1 + 1.1 * u) / k; ctx.stroke(state);
-    ctx.strokeStyle = "rgba(14,12,10,.92)"; ctx.lineWidth = (3 + 5 * u) / k; ctx.stroke(nation); ctx.strokeStyle = "rgba(255,236,170,.9)"; ctx.lineWidth = (1 + 1.4 * u) / k; ctx.stroke(nation);
     // sprites: terrain on every land hex, or what a layer put there
     if (hexPx >= SPRITE_PX) {
       ctx.globalAlpha = Math.min(1, (hexPx - SPRITE_PX) / 4 + 0.8);
@@ -477,6 +521,8 @@ export class HexPainter {
       }
       ctx.globalAlpha = 1;
     }
+    // national borders last, over the terrain and buildings: each side banded in its country's color
+    this.drawBorder(ctx, bands, nation, k, bandPx, corePx);
     return false;
   }
   // hex edges as lines: the grid between hexes of one county, then county, state and country lines
@@ -487,6 +533,7 @@ export class HexPainter {
     const rr0 = Math.max(0, Math.floor((view[1] - w.y0) / w.rh) - 1), rr1 = Math.min(w.rows - 1, Math.ceil((view[3] - w.y0) / w.rh) + 1);
     const cc0 = Math.floor((view[0] - w.x0) / w.hw) - 1, cc1 = Math.ceil((view[2] - w.x0) / w.hw) + 1;
     const coast = new Path2D(), prov = new Path2D(), state = new Path2D(), nationP = new Path2D();
+    const bands = new Map<number, Path2D>(), bandPx = 6, corePx = 2.4, off = (bandPx / 2 + corePx / 2) / k;
     const cs = Array.from({ length: 7 }, (_, q) => [Math.cos(-Math.PI / 6 + (q * Math.PI) / 3) * w.r, Math.sin(-Math.PI / 6 + (q * Math.PI) / 3) * w.r]);
     // neighbors worked out inline (this runs over tens of thousands of hexes): e, se, sw from the
     // offsets of the row's parity, w, nw, ne only for the coast
@@ -507,7 +554,13 @@ export class HexPainter {
           if (o === WATER) path = coast;
           else if (q < 3) path = o === p ? null : nation[o] !== nation[p] ? nationP : st[o] !== st[p] ? state : prov;
           if (!path) continue;
-          path.moveTo(x + cs[q][0], y + cs[q][1]); path.lineTo(x + cs[q + 1][0], y + cs[q + 1][1]);
+          const ax = x + cs[q][0], ay = y + cs[q][1], bx = x + cs[q + 1][0], by = y + cs[q + 1][1];
+          path.moveTo(ax, ay); path.lineTo(bx, by);
+          if (path === nationP) {
+            const mx = (ax + bx) / 2, my = (ay + by) / 2;
+            this.band(bands, nation[p], ax, ay, bx, by, x, y, off);
+            this.band(bands, nation[o], ax, ay, bx, by, 2 * mx - x, 2 * my - y, off);
+          }
         }
       }
     }
@@ -517,7 +570,7 @@ export class HexPainter {
     ctx.strokeStyle = "rgba(150,205,225,.25)"; ctx.lineWidth = 6 / k; ctx.stroke(coast);
     ctx.strokeStyle = "rgba(225,236,240,.7)"; ctx.lineWidth = 1.1 / k; ctx.stroke(coast);
     ctx.strokeStyle = "rgba(14,16,22,.75)"; ctx.lineWidth = 2 / k; ctx.stroke(state);
-    ctx.strokeStyle = "rgba(10,12,16,.9)"; ctx.lineWidth = 3 / k; ctx.stroke(nationP);
+    this.drawBorder(ctx, bands, nationP, k, bandPx, corePx);
   }
   // the hex grid, as a repeating pattern (one hex wide, two rows tall) laid over everything, then the
   // sea drawn again on top without its spill onto the land, so the grid is left only on the land.

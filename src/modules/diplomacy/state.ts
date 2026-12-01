@@ -41,7 +41,9 @@ export interface Relation {
   lastAction: Record<string, number>; // action -> day, for cooldowns
 }
 
-export type TreatyKind = "trade_agreement" | "non_aggression" | "defensive_alliance" | "military_access" | "guarantee" | "basing_rights";
+export type TreatyKind = "trade_agreement" | "non_aggression" | "defensive_alliance" | "military_access" | "guarantee" | "basing_rights"
+  // forced on a beaten country at the peace table (a is the winner): run by us, an army cut down, a cut of its wealth
+  | "puppet" | "demilitarized" | "resource_rights";
 
 export interface Treaty {
   id: string;
@@ -61,6 +63,7 @@ export interface War {
   goal: "annex" | "puppet" | "territory";
   startDay: number;
   score: number; // -100 to 100, positive = attackers winning
+  capitulated?: boolean; // beaten by us: they've laid down their arms and wait for our terms at the peace table
 }
 
 export interface Crisis {

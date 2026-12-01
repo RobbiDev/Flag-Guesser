@@ -55,6 +55,8 @@ export function storyFor(_game: GameState, event: BusEvent): Draft | null {
       return { headline: `WAR: ${String(p.attackerName ?? p.attacker).toUpperCase()} ATTACKS ${String(p.defenderName ?? p.defender).toUpperCase()}`, body: "Europe holds its breath.", kind: "world", weight: 3 };
     case "diplomacy/peace":
       return { headline: `PEACE BETWEEN ${String(p.aName ?? p.a).toUpperCase()} AND ${String(p.bName ?? p.b).toUpperCase()}`, body: "", kind: "world", weight: 2 };
+    case "diplomacy/capitulated":
+      return { headline: `${String(p.countryName ?? p.country).toUpperCase()} SURRENDERS`, body: "Their generals ask for terms. The peace conference waits on the President.", kind: "world", weight: 3 };
     case "diplomacy/treaty_signed":
       return { headline: `U.S. SIGNS ${String(p.label ?? "TREATY").toUpperCase()} WITH ${String(p.countryName ?? p.country).toUpperCase()}`, body: "", kind: "world", weight: 1 };
     case "diplomacy/trip_result":

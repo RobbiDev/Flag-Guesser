@@ -4,8 +4,8 @@ import type { BusEvent, ModuleContext } from "../../core";
 import { clockApi, CLOCK_EVENTS } from "../clock";
 import { policyApi } from "../policy";
 import { adjustTension } from "./actions";
-import { influenceIncome, remember } from "./model";
-import type { DiplomacyState, Government } from "./state";
+import { hasTreaty, influenceIncome, remember } from "./model";
+import type { DiplomacyState, Government, TreatyKind } from "./state";
 import { dailyTrips } from "./trips";
 import { annex, dailyCrises, declareWar, joinWar, startCrisis, weeklyWars } from "./wars";
 
@@ -13,7 +13,22 @@ export function tickDiplomacy(state: DiplomacyState, ctx: ModuleContext): Diplom
   dailyTrips(state, ctx);
   dailyCrises(state, ctx);
   if (ctx.game.meta.day % 7 === 5) weeklyWars(state, ctx);
+  if (ctx.game.meta.day % 7 === 6) weeklyTreaties(state, ctx);
   return state;
+}
+
+// one sided treaties at work: a cut of a beaten country's wealth comes in every week, and treaties
+// with an end run out
+function weeklyTreaties(state: DiplomacyState, ctx: ModuleContext) {
+  const day = ctx.game.meta.day;
+  state.treaties = state.treaties.filter((t) => !t.endDay || t.endDay > day);
+  let take = 0;
+  for (const t of state.treaties) {
+    if (t.kind !== "resource_rights" || t.a !== "USA") continue;
+    const c = state.countries[t.b];
+    if (c && c.controller === t.b) take += c.gdp * 0.6;
+  }
+  if (take >= 1) ctx.emit({ type: "economy/adjust_treasury", payload: { amount: Math.round(take), label: "Resource rights abroad" } });
 }
 
 function monthly(state: DiplomacyState, ctx: ModuleContext) {
@@ -123,6 +138,27 @@ export function onDiplomacyEvent(state: DiplomacyState, event: BusEvent, ctx: Mo
       if (state.countries[String(p.a)] && state.countries[String(p.b)]) {
         state.treaties.push({ id: `treaty_${state.nextId++}`, kind, a: String(p.a), b: String(p.b), startDay: day });
         adjustTension(state, 2, `${state.countries[String(p.a)].name} backs ${state.countries[String(p.b)].name}`, day);
+      }
+      break;
+    }
+    // the peace table: the winner writes a one sided treaty
+    case "diplomacy/impose_treaty": {
+      const kind = String(p.kind) as TreatyKind, a = String(p.a), b = String(p.b);
+      if (!state.countries[a] || !state.countries[b] || hasTreaty(state, a, b, kind)) break;
+      const years = Number(p.years ?? 0);
+      state.treaties.push({ id: `treaty_${state.nextId++}`, kind, a, b, startDay: day, ...(years ? { endDay: day + Math.round(years * 365) } : {}) });
+      if (kind === "demilitarized") state.countries[b].army = Math.round(state.countries[b].army * 0.4);
+      if (kind === "puppet") state.countries[b].alignment = "allies";
+      break;
+    }
+    // the war map says they have nothing left: they surrender to us and wait for terms
+    case "diplomacy/capitulate": {
+      const war = state.wars.find((w) => w.id === p.warId);
+      const enemy = String(p.country);
+      if (war && !war.capitulated && (war.attackers.includes("USA") || war.defenders.includes("USA"))) {
+        war.capitulated = true;
+        war.score = war.attackers.includes("USA") ? 100 : -100;
+        ctx.emit({ type: "diplomacy/capitulated", payload: { warId: war.id, country: enemy, countryName: state.countries[enemy]?.name ?? enemy } });
       }
       break;
     }

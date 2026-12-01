@@ -22,6 +22,8 @@ export function warBetween(game: GameState, a: string, b: string) {
   return diplomacyApi.getWars(game).find((w) => (w.attackers.includes(a) && w.defenders.includes(b)) || (w.defenders.includes(a) && w.attackers.includes(b)));
 }
 export const atWar = (game: GameState, a: string, b: string) => a !== b && !!warBetween(game, a, b);
+// they surrendered to us and wait for terms: no more fighting
+export const surrendered = (game: GameState, enemy: string) => !!warBetween(game, enemy, "USA")?.capitulated;
 
 // countries in the war with the us, on the other side
 export function enemiesOfUs(game: GameState): string[] {
@@ -37,8 +39,11 @@ export function friendsOfUs(game: GameState): Set<string> {
 }
 
 export function controllerOf(game: GameState, g: Graph, state: TheaterState, p: number): string {
-  return state.control[p] ?? diplomacyApi.getController(game, g.owner[p]);
+  return state.control[p] ?? state.ceded?.[p] ?? diplomacyApi.getController(game, g.owner[p]);
 }
+
+// the us may march through a country that gave it military access (a treaty, or a peace term)
+export const hasAccess = (game: GameState, owner: string, c: string) => owner === "USA" && c !== "USA" && (diplomacyApi.hasTreaty(game, "USA", c, "military_access") || diplomacyApi.hasTreaty(game, "USA", c, "puppet"));
 
 export function strengthOf(game: GameState, d: Division): number {
   if (!d.unitId) return d.strength;
@@ -62,7 +67,7 @@ export function landPath(game: GameState, g: Graph, state: TheaterState, owner: 
   const friends = owner === "USA" ? friendsOfUs(game) : new Set([owner]);
   const passable = (p: number) => {
     const c = controllerOf(game, g, state, p);
-    return friends.has(c) || (!safe && atWar(game, owner, c));
+    return friends.has(c) || hasAccess(game, owner, c) || (!safe && atWar(game, owner, c));
   };
   if (!passable(to)) return null;
   // dijkstra over terrain cost, with a small open list (fine for a few thousand nodes)

@@ -64,11 +64,12 @@ export function EventLogPanel() {
   rows.sort((a, b) => b.day - a.day);
   return (
     <div>
+      {pending.length > 0 && <h4 className="log-wait">Waiting on you ({pending.length})</h4>}
       {pending.map((p) => {
         const def = eventsApi.getDef(p.eventId);
         return (
           <Card2 key={p.id} onClick={() => openFile({ kind: "event", id: p.id })}>
-            <div className="lawc"><Photo id={eventPicture(def.id, `${def.title} ${def.kicker}`)} size="square" className="log-thumb" /><div><b>{fillText(def.title, p.vars)}</b><small>Waiting on you. Click to open.</small></div><Stamp>Waiting</Stamp></div>
+            <div className="lawc"><Photo id={eventPicture(def.id, `${def.title} ${def.kicker}`)} size="square" className="log-thumb" /><div><b>{fillText(def.title, p.vars)}</b><small>{p.stateId ? `${territoryApi.getStateName(game, p.stateId)}, ` : ""}{dateOf(p.day)}. Click to decide.</small></div><Stamp tone={def.important ? "red" : "black"}>{def.important ? "Urgent" : "Waiting"}</Stamp></div>
           </Card2>
         );
       })}
