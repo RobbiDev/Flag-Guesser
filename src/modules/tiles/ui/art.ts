@@ -539,6 +539,69 @@ function drawBuilding(sc: Scene, id: string) {
   }
 }
 
+// ---------- troops: little figures that stand on the map like the buildings ----------
+// key: "unit_<type>_<uniform hex without #>", e.g. unit_infantry_5b6b3a
+function soldier(sc: Scene, x: number, y: number, uniform: string, seed: number) {
+  const { g, P } = sc, rnd = RND(seed);
+  sc.shadow(() => { const [sx, sy] = P(x + 0.12, y - 0.02); g.fillStyle = "rgba(10,14,18,.32)"; g.beginPath(); g.ellipse(sx, sy, 11, 4.5, 0, 0, 7); g.fill(); });
+  sc.add(x + y, () => {
+    const [fx, fy] = P(x, y, 0), [, hip] = P(x, y, 0.34), [, sh] = P(x, y, 0.66), [, hd] = P(x, y, 0.8);
+    const lean = (rnd() - 0.5) * 2;
+    // legs and boots
+    g.fillStyle = tint(uniform, 0.7);
+    g.fillRect(fx - 4, hip, 3.2, fy - hip); g.fillRect(fx + 0.8, hip, 3.2, fy - hip);
+    g.fillStyle = "#2a2218"; g.fillRect(fx - 4.4, fy - 2.4, 3.8, 2.6); g.fillRect(fx + 0.6, fy - 2.4, 3.8, 2.6);
+    // body: lit left, shaded right
+    g.fillStyle = tint(uniform, 1.08); g.fillRect(fx - 5 + lean, sh, 5, hip - sh + 2);
+    g.fillStyle = tint(uniform, 0.78); g.fillRect(fx + lean, sh, 5, hip - sh + 2);
+    // pack
+    g.fillStyle = tint(uniform, 0.62); g.fillRect(fx + 3.4 + lean, sh + 2, 3, 7);
+    // head and helmet
+    g.fillStyle = "#d9b08c"; g.beginPath(); g.arc(fx + lean, hd + 1, 3.4, 0, 7); g.fill();
+    g.fillStyle = tint(uniform, 0.9); g.beginPath(); g.ellipse(fx + lean, hd - 0.6, 5.2, 2.6, 0, Math.PI, 0); g.fill();
+    g.fillRect(fx - 5.6 + lean, hd - 0.8, 11.2, 1.4);
+    // rifle on the shoulder
+    g.strokeStyle = "#3a2c1e"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(fx - 4 + lean, hip + 2); g.lineTo(fx + 3 + lean, hd - 9); g.stroke();
+    g.strokeStyle = "#1c1c1e"; g.lineWidth = 1; g.beginPath(); g.moveTo(fx + 1.5 + lean, hd - 5); g.lineTo(fx + 4 + lean, hd - 12); g.stroke();
+  });
+}
+function drawUnit(sc: Scene, type: string, uniform: string) {
+  const { g, P } = sc;
+  if (type === "infantry") {
+    [[-0.55, 0.2], [0.15, -0.35], [0.5, 0.55], [-0.15, 0.85], [0.95, 0.05]].forEach(([x, y], i) => soldier(sc, x, y, uniform, i + 3));
+    flagpole(sc, -0.95, -0.55, 0, 1.15);
+  }
+  if (type === "armor") {
+    // a tank: tracks, hull, turret, gun
+    const x = -0.85, y = -0.45, a = 1.7, b = 0.9;
+    sc.boxShadow(x, y, a, b, 0.5, 0.35);
+    sc.add(x + y + 1, () => {
+      const t = "#2b2b2a";
+      sc.poly([P(x - 0.05, y + b, 0), P(x + a + 0.05, y + b, 0), P(x + a + 0.12, y + b, 0.16), P(x - 0.12, y + b, 0.16)], t, "rgba(0,0,0,.6)");
+      sc.poly([P(x + a + 0.05, y, 0), P(x + a + 0.05, y + b, 0), P(x + a + 0.12, y + b, 0.16), P(x + a + 0.12, y, 0.16)], "#1f1f1e", "rgba(0,0,0,.6)");
+      g.strokeStyle = "rgba(200,200,190,.35)"; g.lineWidth = 0.8;
+      for (let i = 1; i < 7; i++) { const u = x + (a * i) / 7; g.beginPath(); g.moveTo(...P(u, y + b, 0.02)); g.lineTo(...P(u, y + b, 0.14)); g.stroke(); }
+    });
+    bldg(sc, x + 0.05, y + 0.05, a - 0.1, b - 0.1, 0.34, { wall: uniform, win: false, parapet: false, depth: x + y + 1.1, shadow: 0, roof: tint(uniform, 1.15) });
+    bldg(sc, x + 0.45, y + 0.2, 0.7, 0.55, 0.56, { wall: uniform, win: false, parapet: false, depth: x + y + 1.3, shadow: 0, roof: tint(uniform, 1.22),
+      top: () => { g.strokeStyle = "#1c1c1a"; g.lineWidth = 3.2; g.beginPath(); g.moveTo(...P(x + 0.8, y + 0.75, 0.47)); g.lineTo(...P(x + 0.8, y + 1.75, 0.5)); g.stroke(); g.strokeStyle = tint(uniform, 0.9); g.lineWidth = 2; g.stroke(); } });
+    flagpole(sc, x + 0.6, y + 0.3, 0.56, 0.7);
+  }
+  if (type === "artillery") {
+    // a field gun with its crew
+    sc.add(0.6, () => {
+      const wheel = (wx: number, wy: number) => { const [cx, cy] = P(wx, wy, 0.22); g.fillStyle = "#2c2418"; g.beginPath(); g.ellipse(cx, cy, 6.5, 8.5, 0, 0, 7); g.fill(); g.strokeStyle = "#5a4a34"; g.lineWidth = 1.2; g.stroke(); g.fillStyle = "#7a6a4a"; g.beginPath(); g.arc(cx, cy, 1.6, 0, 7); g.fill(); };
+      g.strokeStyle = tint(uniform, 0.85); g.lineWidth = 3; g.beginPath(); g.moveTo(...P(-0.1, 0.3, 0.22)); g.lineTo(...P(-0.9, 0.95, 0.02)); g.stroke(); // trail
+      wheel(0.0, -0.05);
+      g.strokeStyle = "#232320"; g.lineWidth = 4; g.beginPath(); g.moveTo(...P(0.05, 0.25, 0.32)); g.lineTo(...P(0.95, -0.35, 0.78)); g.stroke(); // barrel
+      g.fillStyle = tint(uniform, 1.05); const [sx, sy] = P(0.05, 0.25, 0.32); g.fillRect(sx - 6, sy - 7, 12, 9); // shield
+      wheel(0.2, 0.55);
+    });
+    soldier(sc, -0.8, -0.3, uniform, 11);
+    soldier(sc, 0.75, 0.75, uniform, 12);
+  }
+}
+
 // sprawl pieces that go around a city: a few houses with trees, or a couple of town blocks
 function drawHouses(sc: Scene, v: number) {
   const rnd = RND(v * 53 + 9), n = 4 + (v % 3);
@@ -564,6 +627,7 @@ function sprite(key: string): Sprite {
   if (key.startsWith("level")) drawLevel(sc, +key.slice(5));
   else if (key.startsWith("houses")) drawHouses(sc, +key.slice(6));
   else if (key.startsWith("blocks")) drawBlocks(sc, +key[6], +key[7]);
+  else if (key.startsWith("unit_")) { const [, type, hex] = key.split("_"); drawUnit(sc, type, `#${hex}`); }
   else drawBuilding(sc, key);
   // the ground (fields, streets, water) is drawn right away, buildings wait in the queue.
   // so fade the ground out to a soft round edge now, before the buildings go on top

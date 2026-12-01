@@ -330,6 +330,7 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] the war department's real bases stand on their province tiles: forts as army bases, fields as airfields, navy yards as harbors, named in the tray; they follow bases opening and closing, and are run from the military panel, not torn down from the tray. the starting map no longer makes up army bases around cities
 - [x] troops show in every overlay; clicking one outside the military overlay opens it with them selected, and orders are given there (or anywhere at war)
 - [x] cities and infrastructure are one overlay, Development (3): states by roads, rail and power, cities as circles with the trunk rail lines, the county builder up close; the Build button only shows there
+- [x] troops stand on the map as little figures in the building art's style (soldiers with a flag, a tank, a field gun with its crew, in their country's uniform color), above their counters, from the start view in
 - [ ] the next overlays to work this way: police and control, intel, diplomacy
 
 ### V1.1 (ideas after the UI pass)
@@ -1228,6 +1229,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: troops drawn as figures on the map; dispatch slips lose the stamp row and the date: the kind of slip is a big faint stamp in its color behind the text (Robby asked)
 - 2026-12-01: fix: event options and their effect chips fill in the event's details ("Feed {countryName}..." showed the raw placeholder, opinion chips said "Their"); a test checks every option only uses details its event has
 - 2026-12-01: fixes: event opinion chips name the country (one choice can move several countries), march arrows show the whole way to the destination, one per destination in a stack (they stopped after 14 provinces)
 - 2026-12-01: troops visible in every overlay (orders in the military one), the cities and infrastructure overlays merged into Development, the Build button only in Development (Robby asked)

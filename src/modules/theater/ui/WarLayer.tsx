@@ -13,6 +13,7 @@ import type { MapLayer, ProvinceMap } from "../../../render/ProvinceMap";
 import { mapHandle } from "../../../ui/shell/MapStage";
 import { useGameStore } from "../../../ui/store";
 import { politicalColor } from "../../../ui/mapkit";
+import { drawTile } from "../../tiles/ui";
 import type { GameState } from "../../../core";
 
 // ---------- selection (ui only, never saved) ----------
@@ -202,6 +203,27 @@ function crossedSwords(ctx: CanvasRenderingContext2D, x: number, y: number, k: n
   ctx.restore();
 }
 
+// uniforms for the little figures: olive drab for us, field grey, khaki and the rest for others
+const UNIFORM: Record<string, string> = { USA: "5b6b3a", GER: "6a6e62", JPN: "7a6a3a", MEX: "6e5c3c", ITA: "4e5a4a", SOV: "6a6440", GBR: "6b6040", FRA: "4f5f78" };
+const uniformOf = (owner: string) => UNIFORM[owner] ?? "625e50";
+// the troops as figures standing on the map (soldiers, a tank, a field gun), above each counter
+function figures(ctx: CanvasRenderingContext2D, stacks: Stack[], k: number) {
+  const px = Math.min(130, k * 16);
+  if (px < 30) return;
+  const m = ctx.getTransform(), dpr = m.a / k;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const list = stacks.map((s) => {
+    const kind = s.divisions.some((d) => d.type === "armor") ? "armor" : s.divisions.every((d) => d.type === "artillery") ? "artillery" : "infantry";
+    return { x: (m.a * s.at[0] + m.e) / dpr, y: (m.d * s.at[1] + m.f) / dpr - 11, key: `unit_${kind}_${uniformOf(s.owner)}` };
+  }).sort((a, b) => a.y - b.y);
+  for (const f of list) {
+    if (f.x < -80 || f.y < -120 || f.x > ctx.canvas.width / dpr + 80 || f.y > ctx.canvas.height / dpr + 80) continue;
+    drawTile(ctx, f.key, f.x, f.y, px);
+  }
+  ctx.restore();
+}
+
 // the counters and orders are on in the military overlay, and always while we're at war
 export function controlOn(game: GameState): boolean {
   return theaterApi.enemies(game).length > 0 || useGameStore.getState().mapMode === "military";
@@ -321,6 +343,7 @@ const layer: MapLayer = {
     }
 
     // the counters on top
+    figures(ctx, view.stacks, k);
     const sel = new Set(control ? ui.selected : []);
     for (const s of view.stacks) counter(ctx, s, game, k, s.divisions.some((d) => sel.has(d.id)));
     if (theaterApi.getBattles(game).length || theaterApi.getDivisions(game).some((d) => d.landing)) map.schedule();
