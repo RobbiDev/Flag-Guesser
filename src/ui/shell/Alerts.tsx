@@ -1,9 +1,9 @@
-// the alert icons under the panel strip, hoi style: each one is something that needs you (an idle
+// the alert tiles under the panel strip, hoi style (art pack 1's riveted tiles): each one is something that needs you (an idle
 // research slot, a bill on your desk, low approval, an enemy ready to give in). hover says what,
 // a click opens the place to fix it. the modules supply them (alerts in the registry).
 
 import { useGameStore } from "../store";
-import { Icon } from "../kit";
+import { ArtTile, ICON_ART } from "../art";
 import { alerts } from "../registry";
 
 export function Alerts() {
@@ -20,8 +20,7 @@ export function Alerts() {
     <nav id="alerts" aria-label="Needs your attention">
       {live.map((a) => (
         <button key={a.id} className={`alert ${a.tone}`} onClick={() => open(a)} aria-label={a.title(game)}>
-          <Icon name={a.icon} />
-          <i>!</i>
+          <ArtTile icon={a.art ?? ICON_ART[a.icon] ?? "events"} tone={a.tone === "bad" ? "problem" : "chance"} />
           <span className="al-tip"><b>{a.title(game)}</b>{a.text(game)}</span>
         </button>
       ))}

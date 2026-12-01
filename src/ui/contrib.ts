@@ -5,6 +5,7 @@ import type { ComponentType } from "react";
 import type { GameState, Order } from "../core";
 import type { County, Country, MapIcon } from "../render/ProvinceMap";
 import type { IconName } from "./kit";
+import type { ArtIcon } from "./art";
 import type { PlaceKind } from "./store";
 
 // an overview panel: on the top bar (government) or the right rail (everything else)
@@ -56,7 +57,8 @@ export interface CardSource {
 export interface AlertDef {
   id: string;
   icon: IconName;
-  tone: "bad" | "warn" | "good";
+  art?: ArtIcon; // the painted icon on its tile, when it isn't the icon's own
+  tone: "bad" | "warn" | "good"; // bad is a red tile (a problem); warn and good are green (something to do now)
   when: (game: GameState) => boolean;
   title: (game: GameState) => string;
   text: (game: GameState) => string;

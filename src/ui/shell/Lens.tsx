@@ -1,6 +1,8 @@
 // the map lenses, bottom right: one line with the mode's name, key and the map tools, the color
 // scale when the mode has one, and a row of mode icons. names and keys live in the tooltips.
+// the hide button tucks it off the right edge, leaving a small vertical tab to bring it back.
 
+import { useState } from "react";
 import { populationApi } from "../../modules/population";
 import { useGameStore } from "../store";
 import { mapModes } from "../registry";
@@ -16,11 +18,17 @@ export function Lens() {
   const mode = currentMode(mapMode);
   const legend = mode.legend({ game, group: mapGroup });
   const map = () => mapHandle.map;
+  const [tucked, setTucked] = useState(() => { try { return localStorage.getItem("mandate.lensTucked") === "1"; } catch { return false; } });
+  const tuck = (v: boolean) => { setTucked(v); try { localStorage.setItem("mandate.lensTucked", v ? "1" : "0"); } catch { /* storage blocked: it just won't be remembered */ } };
   const tool = (icon: IconName, name: string, onClick: () => void) => (
     <button className="ltool" data-name={name} aria-label={name} onClick={onClick}><Icon name={icon} /></button>
   );
   return (
-    <section id="lens" className="steel" aria-label="Map lenses">
+    <>
+    <button className={`lens-tab steel ${tucked ? "out" : ""}`} aria-label="Show the overlays" tabIndex={tucked ? 0 : -1} onClick={() => tuck(false)}>
+      <span className="lt-arrow">‹</span><span className="lt-name">{mode.name}</span>
+    </button>
+    <section id="lens" className={`steel ${tucked ? "tucked" : ""}`} aria-label="Map lenses" aria-hidden={tucked}>
       <div className="lhead">
         <b>{mode.name}</b>
         <span className="lkey">{mode.key}</span>
@@ -33,6 +41,7 @@ export function Lens() {
           {tool("thome", "Back to the US", () => map()?.home())}
           {tool("tminus", "Zoom out  -", () => map()?.zoomBy(1 / 1.6))}
           {tool("tplus", "Zoom in  =", () => map()?.zoomBy(1.6))}
+          <button className="ltool lhide" data-name="Hide" aria-label="Hide the overlays" onClick={() => tuck(true)}>›</button>
         </div>
       </div>
       {legend.bar && (
@@ -50,5 +59,6 @@ export function Lens() {
         ))}
       </div>
     </section>
+    </>
   );
 }

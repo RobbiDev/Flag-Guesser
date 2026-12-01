@@ -3,6 +3,7 @@
 // one look everywhere: copy these, don't invent new ones.
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { ICON_ART, artIconUrl } from "./art";
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -83,9 +84,10 @@ export type IconName = keyof typeof ICONS;
 // its 24px box still sits dead center in its button or badge
 export function Icon({ name, size }: { name: IconName; size?: number }) {
   const ref = useRef<SVGSVGElement>(null);
+  const art = ICON_ART[name];
   useLayoutEffect(() => {
     const svg = ref.current;
-    if (!svg || typeof svg.getBBox !== "function") return;
+    if (art || !svg || typeof svg.getBBox !== "function") return;
     try {
       const b = svg.getBBox();
       if (!b.width || !b.height) return;
@@ -94,7 +96,16 @@ export function Icon({ name, size }: { name: IconName; size?: number }) {
     } catch {
       // not rendered yet (hidden), keep the plain box
     }
-  }, [name]);
+  }, [name, art]);
+  // the painted icon from the art pack, when there is one: still an svg box, so every place that
+  // sizes icons keeps working
+  if (art) {
+    return (
+      <svg viewBox="0 0 24 24" className="ic-art" aria-hidden="true" style={size ? { width: size, height: size } : undefined}>
+        <image href={artIconUrl(art)} x="-1.5" y="-1.5" width="27" height="27" />
+      </svg>
+    );
+  }
   return <svg ref={ref} viewBox="0 0 24 24" aria-hidden="true" style={size ? { width: size, height: size } : undefined} dangerouslySetInnerHTML={{ __html: ICONS[name] }} />;
 }
 

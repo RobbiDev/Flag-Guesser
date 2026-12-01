@@ -88,7 +88,7 @@ export const territoryCard: CardSource = {
 };
 
 export const territoryFileTabs: FileTab[] = [
-  { kind: "state", id: "overview", label: "Overview", component: StateOverviewSection },
+  { kind: "state", id: "profile", label: "Profile", component: StateOverviewSection },
   { kind: "state", id: "redraw", label: "Redraw", component: RedrawSection },
 ];
 

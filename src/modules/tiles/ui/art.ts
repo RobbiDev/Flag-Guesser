@@ -620,7 +620,6 @@ function drawBuilding(sc: Scene, id: string) {
       fence(sc, [[-1.8, 1.7], [1.9, 1.7], [1.9, -1.8]], "#3a3530");
       [[-1.6, -1.6], [1.6, 1.2]].forEach(([x, y], i) => tree(sc, x, y, 0.9, i + 140));
     } else {
-      street(sc, "x", 1.3, -2.1, 2.1, 0.3, { lines: false });
       [[-1.9, -1.6], [-0.4, -1.6], [1.1, -1.6]].forEach(([x, y], i) => chancery(x, y, 1.0, 1.0, 0.55 + (i % 2) * 0.12, 4 + i));
       [[-1.9, 0.5], [-0.3, 0.5], [1.2, 0.5]].forEach(([x, y], i) => tree(sc, x + 0.4, y + 0.2, 0.75, i + 150));
     }

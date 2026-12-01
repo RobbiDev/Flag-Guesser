@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { clockApi } from "../../modules/clock";
 import { executiveApi } from "../../modules/executive";
 import { useGameStore } from "../store";
+import { artIconUrl } from "../art";
 import { Icon, UsFlag } from "../kit";
 import { topStats } from "../registry";
 import type { TopStat } from "../contrib";
@@ -72,7 +73,7 @@ export function TopBar() {
         })}
       </div>
       <div className="clock">
-        <div className="date">{date.day} {MONTHS[date.month - 1]} {date.year}</div>
+        <div className="date"><img className="date-ic" src={artIconUrl("date_clock")} alt="" draggable={false} />{date.day} {MONTHS[date.month - 1]} {date.year}</div>
         <div className="speed" aria-label="Game speed">
           <button aria-pressed={paused} title="Pause (space)" onClick={() => setPaused(!paused)}>II</button>
           {[1, 2, 3, 4, 5].map((n) => (

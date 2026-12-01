@@ -9,7 +9,8 @@ import { addDays } from "../../../core";
 import { useGame } from "../../../ui/components";
 import { useGameStore } from "../../../ui/store";
 import { Card2, Chips, Empty, Stamp, Tabs } from "../../../ui/kit";
-import { effectChips } from "./EventFile";
+import { effectChips, eventPicture } from "./EventFile";
+import { Photo } from "../../../ui/eventArt";
 import { headlineCase } from "../../../ui/format";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -33,6 +34,7 @@ export function EventLogPanel() {
         node: (
           <Card2 key={`e:${instance.id}`} onClick={() => setOpen(open === instance.id ? null : instance.id)}>
             <div className="lawc">
+              <Photo id={eventPicture(def.id, `${def.title} ${def.kicker}`)} size="square" className="log-thumb" />
               <div><b>{fillText(def.title, instance.vars)}</b><small>{where}, {dateOf(instance.day)}. {instance.outcome ? `Outcome: ${instance.outcome}.` : option ? `You chose: ${fillText(option.label, instance.vars)}` : ""}</small></div>
               <Stamp tone={def.important ? "red" : "black"}>{def.important ? "Major" : "Event"}</Stamp>
             </div>
@@ -66,7 +68,7 @@ export function EventLogPanel() {
         const def = eventsApi.getDef(p.eventId);
         return (
           <Card2 key={p.id} onClick={() => openFile({ kind: "event", id: p.id })}>
-            <div className="lawc"><div><b>{fillText(def.title, p.vars)}</b><small>Waiting on you. Click to open.</small></div><Stamp>Waiting</Stamp></div>
+            <div className="lawc"><Photo id={eventPicture(def.id, `${def.title} ${def.kicker}`)} size="square" className="log-thumb" /><div><b>{fillText(def.title, p.vars)}</b><small>Waiting on you. Click to open.</small></div><Stamp>Waiting</Stamp></div>
           </Card2>
         );
       })}

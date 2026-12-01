@@ -1,9 +1,7 @@
-// the file folder that slides up from the bottom center for a state, city or foreign file, and the
-// event card in the middle of the screen. the folder is not a popup: the map keeps working above it.
+// the event card in the middle of the screen. (a place's file is a tab of the left drawer now.)
 
 import { useEffect, useRef } from "react";
 import { useGameStore } from "../store";
-import { fileTabs } from "../registry";
 import { EventFile } from "../../modules/events/ui";
 import { eventsApi } from "../../modules/events";
 
@@ -41,32 +39,4 @@ export function useAutoOpenEvents() {
     check();
     return useGameStore.subscribe((s, prev) => { if (s.game !== prev.game || s.file !== prev.file) check(); });
   }, []);
-}
-
-export function Dossier() {
-  const game = useGameStore((s) => s.game)!;
-  const file = useGameStore((s) => s.file);
-  const openFile = useGameStore((s) => s.openFile);
-  const close = () => openFile(null);
-  let tabs: typeof fileTabs = [];
-  let body = null;
-  if (file && file.kind !== "event") {
-    tabs = fileTabs.filter((t) => t.kind === file.kind && (t.available?.(game, file.id) ?? true));
-    const tab = tabs.find((t) => t.id === file.tab) ?? tabs[0];
-    if (tab) body = <tab.component id={file.id} />;
-  }
-  const current = file && file.kind !== "event" ? (tabs.find((t) => t.id === file.tab) ?? tabs[0])?.id : undefined;
-  return (
-    <section id="dossier" className={file && file.kind !== "event" ? "open" : ""} aria-label="File">
-      <div className="tabs" role="tablist">
-        {tabs.map((t) => (
-          <button key={t.id} role="tab" aria-selected={t.id === current} onClick={() => file && file.kind !== "event" && openFile({ ...file, tab: t.id })}>{t.label}</button>
-        ))}
-      </div>
-      <div className="folder paper" style={{ position: "relative" }}>
-        {file && file.kind !== "event" && <button className="close" onClick={close} style={{ top: 14 }}>Close</button>}
-        {body}
-      </div>
-    </section>
-  );
 }

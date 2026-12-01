@@ -11,7 +11,7 @@ export const militaryAlerts: AlertDef[] = [
     when: (game) => ourWars(game).length > 0,
     title: () => "We are at war",
     text: (game) => `At war with ${ourWars(game).map((w) => enemyOf(game, w)).join(", ")}. The military overlay (8) shows the front.` },
-  { id: "peace_possible", icon: "handshake", tone: "good", panel: "military",
+  { id: "peace_possible", icon: "handshake", art: "diplomacy", tone: "good", panel: "military",
     when: (game) => ourWars(game).some((w) => militaryApi.ourScore(game, w.id) >= militaryApi.peaceTerms.reparations.needs),
     title: () => "The enemy would give in",
     text: (game) => { const w = ourWars(game).find((x) => militaryApi.ourScore(game, x.id) >= militaryApi.peaceTerms.reparations.needs)!; return `${enemyOf(game, w)} is beaten badly enough to concede. War score ${Math.round(militaryApi.ourScore(game, w.id))}: make peace on our terms.`; } },

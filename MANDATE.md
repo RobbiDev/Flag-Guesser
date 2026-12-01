@@ -46,7 +46,7 @@ This file is the single source of truth for the game. It is a living document, u
 
 - **Current layer:** First Run complete, plus the UI and map pass from docs/HANDOFF.md. Next: playtesting, balance, the V1.1 list, the open items under each layer, then Backlog
 - **Last updated:** 2026-11-30
-- **Playable right now:** the new screen from the handoff. A province map of 1,493 US provinces (the 3,142 real counties of us-atlas, small ones merged) over the 1938 world, on painted terrain with a detailed sea, with paper grain, county, state and glowing national borders, curved country names (hand-placed lines for big countries), state names that take over from the US name as you zoom, city names up close, world wrap east to west, pole limits, and 12 map modes (overlays) on their keys, each supplied by the module that owns the data. Click a state, city or country and a paper field card pins to it with real numbers and real actions (presidential visit, send the guard, curfew, perimeter, campaign stops, trade deals, embassies, envoys, sanctions, spy networks, city police, taking over city hall). The flag opens the nation view; Cabinet, Congress and Court sit in the top bar; 11 overviews live on the right rail (people, laws, budget, works, research, world, military, intelligence, police and control, elections, event log), all built from gauges, bars, portraits, seat charts, pips and chips. Events slide up in a folder with a halftone scene, a quoted official, the why chain and numbered choice cards with effect chips (keys 1 to 9). The news wire scrolls under the top bar and the news view looks like a 1930s broadsheet, a 1950s TV bulletin, a 2000s website or a live feed, by era. Cities and buildings stand on their provinces as isometric art; the Development overlay is the county builder, the Military overlay is where you order the army. Everything from the First Run is still there (see the changelog); the old left text menu and list panels are gone
+- **Playable right now:** the new screen from the handoff. A province map of 1,494 US provinces (the 3,142 real counties of us-atlas, small ones merged) over the 1938 world, on painted terrain with a detailed sea, with paper grain, county, state and glowing national borders, curved country names (hand-placed lines for big countries), state names that take over from the US name as you zoom, city names up close, world wrap east to west, pole limits, and 12 map modes (overlays) on their keys, each supplied by the module that owns the data. Click a state, city or country and a paper field card pins to it with real numbers and real actions (presidential visit, send the guard, curfew, perimeter, campaign stops, trade deals, embassies, envoys, sanctions, spy networks, city police, taking over city hall). The flag opens the nation view; Cabinet, Congress and Court sit in the top bar; 11 overviews live on the right rail (people, laws, budget, works, research, world, military, intelligence, police and control, elections, event log), all built from gauges, bars, portraits, seat charts, pips and chips. Events slide up in a folder with a halftone scene, a quoted official, the why chain and numbered choice cards with effect chips (keys 1 to 9). The news wire scrolls under the top bar and the news view looks like a 1930s broadsheet, a 1950s TV bulletin, a 2000s website or a live feed, by era. Cities and buildings stand on their provinces as isometric art; the Development overlay is the county builder, the Military overlay is where you order the army. Everything from the First Run is still there (see the changelog); the old left text menu and list panels are gone
 - **Last session summary:** rebuilt the map and the whole UI to match the handoff prototype, with real module data everywhere: a Canvas 2D province renderer with a color-pick buffer, a shared component kit, a plug-in contract so modules supply panels, field-card actions, file tabs, map modes and top-bar numbers, and a city editor tied to the cities module. Fixed United States v. Butler to 6 to 3 (real splits for the other historical rulings too). 83 tests pass, including a UI contract test. What's rough: the map draws in about 25ms a frame in a headless software renderer (fine on a GPU, worth a pass); counties take their state's numbers with a small wobble, since the sim works on states; roads and districts in the city editor are plans, not simulated; the event "voice" picks the official by the event's kicker. What's next: playtest the new screen, then the V1.1 list.
 
 ---
@@ -298,7 +298,7 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 
 ### HOI-style map pass
 
-- [x] fewer, bigger provinces: small counties join their smallest neighbor in the same state until each is about 0.22 square degrees (latitude-corrected), 3,142 counties into 1,493 provinces; big-city counties keep their names (tools/map/bake.mjs, MIN_AREA); the war graph, coasts and tiles follow
+- [x] fewer, bigger provinces: small counties join their smallest neighbor in the same state until each is about 0.22 square degrees (latitude-corrected), 3,142 counties into 1,494 provinces (dc stays its own); big-city counties keep their names (tools/map/bake.mjs, MIN_AREA); the war graph, coasts and tiles follow
 - [x] water: a bluer sea with soft swells that stay put as you pan, and shallow water glowing out from every coast and lake shore
 - [x] terrain under the whole world, not just north america: the big mountain ranges (andes, alps, himalaya, tibet, urals, atlas, caucasus and more), deserts, rain forest, boreal and tundra, blended into the hand-tuned north american colors
 - [x] a light glow just inside every country's edge (hoi style); the us, mexico and canada glow along their outline only, not between provinces
@@ -394,6 +394,27 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] the picked country shows as one dossier under the flags: on the left the flag, name, rank, government and capital over leader, army and economy; on the right the history with the select button beside it (no back button: you just pick another; main menu sits top left); select country opens a confirm window with leader name, difficulty and history mode. only the us starts; any other country says it isn't playable yet
 - [ ] playing a country other than the united states
 - [ ] the 1950, 2001 and 2026 starts
+
+### One drawer, pause glow, press photos (Robby asked)
+
+- [x] no text highlighting anywhere (inputs still select); the map stops panning as soon as no mouse button is held, loses its grip when the window loses focus, and can't start a native drag, so a swallowed right click release no longer leaves the camera stuck
+- [x] one left drawer for everything (places and panels): full height from under the panel strip to the bottom, sliding in from the left, with folder tabs down its right edge. every drawer has an "Overview" tab; a place's file tabs (fileTabs) sit next to it, so the old bottom file folder is gone and "open file" buttons open the drawer on its first file tab. tabs scroll when they don't fit, and the sheet slides when you switch
+- [x] the state file's old "Overview" tab is now "Profile", so it doesn't clash with the drawer's overview
+- [x] paused: a soft pulsing brass glow round the whole game under the top bar
+- [x] art pack 2 (press photos): event cards use the banner, the 1930s paper and the website lead use the rectangle, website cards and the event log use the square. one asset module (src/ui/eventArt.tsx) picks a picture from the event id and words, with a scene's setting or the story kind as fallback; the drawn halftone scenes are gone
+- [x] art pack 1 (painted icons): 49 icons in public/art/icons, loaded by name through src/ui/art.tsx. the kit's Icon draws the painted one wherever ICON_ART maps a name (top bar, panel strip, map modes, stat cards, groups, spirits), so every module switches at once; the date has the clock
+- [x] alerts are the pack's riveted tiles, drawn live (a port of tile() from the pack's make_alerts.py): red for a problem, green for something to do now; an alert can name its own painted icon (art)
+### Map and city fixes (Robby asked)
+
+- [x] flags never show as broken images: a flag file that fails to load falls back to the drawn flag, and the map's embassy poles draw the drawn 1936 flags (germany, the soviet union) instead of a plain stripe
+- [x] up close (zoom 9 and in, where the city art shows) a click on plain land does nothing: only cities, markers and map layers take a click; the report slips step aside there too
+- [x] no road in front of embassy row
+- [x] the overlays panel has a hide button: it slides off the right edge and leaves a small vertical tab (with the mode's name) that brings it back; remembered per browser
+- [x] washington dc is a province of its own again (the merge had folded four maryland counties into it); the map, the war graph and the coast flags were rebaked, so the us has 1,494 provinces and every foreign province moved up one index (old saves keep their old indexes)
+- [ ] painted icons for the political, states and terrain map modes and the map tools (the pack has none that fit yet)
+- [ ] diplomatic request tiles (blue, a flag plate) once ai countries make requests; ArtTile already takes a flag
+- [ ] photos for the dispatch slips and the news ticker header
+- [ ] more photos per kind, so two strikes in a row don't look the same
 
 ### V1.1 (ideas after the UI pass)
 
@@ -1291,6 +1312,9 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: flags fall back instead of breaking, land clicks off up close, report slips hide up close, no road at embassy row, a hideable overlays panel, dc its own province (Robby asked)
+- 2026-12-01: Robby's art pack 1: painted icons across the top bar, panel strip and map modes, and riveted alert tiles (Robby asked)
+- 2026-12-01: one left drawer with folder tabs down its right edge for places and panels, no text highlighting, a fix for the camera sticking after right clicks, a brass glow while paused, and Robby's press photos on events, the news and the event log (Robby asked)
 - 2026-12-01: a hoi-style main menu over the world map, a new game page with start dates, flags and pick-on-the-map country select, and a confirm window; the description next to the research slot is gone (Robby asked)
 - 2026-12-01: research slots with a hoi-style tech tree, the research budget moved to the budget, alerts under the panel strip (Robby asked)
 - 2026-12-01: embassies on the map: ours in each capital, theirs on one embassy row in washington with a clickable list (Robby asked)
@@ -1528,6 +1552,10 @@ Calls Claude Code made on its own, each with a one line reason.
 - an embassy is one relation flag in the sim (we have one there, they have one here), so the map draws ours in their capital and theirs in washington from the same flag; capitals with several embassies get one embassy row, so washington doesn't fill up with 58 buildings
 - the menu map is the real game map with labels and cities turned off, so it costs nothing extra to keep in step; countries other than the us can be picked and read about but the confirm window won't start them, and other start dates show but are disabled
 - the menu game seed is random per confirm window; the custom game options moved from the old menu into the confirm window
+- the place file folder at the bottom merged into the left drawer as tabs, so there is one place to look; tabs go down the right edge (Robby asked), and the drawer keeps one width so tabs don't jump
+- press photos are jpg only (the svg copies stay out of the build to keep it small); a picture is picked from the words with a short ordered rule list, specific subjects first
+- art pack 1's flags (30x18, simplified) aren't used: the game already has the full svg flag set; the request tiles are built at runtime with our flags instead of the pack's samples
+- a kit icon with no painted match keeps its line icon, so nothing goes blank when new names appear
 
 ### Questions for Robby
 
@@ -1536,7 +1564,7 @@ Things that need Robby's call. Don't block on them: pick a sensible default, log
 - where did the flag svgs come from, and under what license? (they look like the flag-icons set, which is MIT.) default: used as given, credited once we know the source
 - the army card cap is 24 divisions like hoi, shown on the card but not enforced yet. enforce it?
 - should foreign capitals show at every zoom (like hoi's world view), or only once state names show (now)?
-- provinces are about half as many as counties (1,493). default: MIN_AREA 0.22. want them bigger still (0.3 gives about 1,200, 0.55 about 700)?
+- provinces are about half as many as counties (1,494). default: MIN_AREA 0.22. want them bigger still (0.3 gives about 1,200, 0.55 about 700)?
 - tearing down a building is one click on it in the tray (it costs money and takes 2 weeks, and a site still going up just stops). default: no confirm. want a confirm step?
 - the 1938 world borders (aourednik/historical-basemaps) are GPL-3.0. that's fine for development but likely not for a paid closed game. default: keep them for now, replace before release (already in Backlog)
 - the 1936 republican nominee is a generated governor, not Alf Landon, since the rules say real people only on day one. default: generated. want Landon (he was nominated in June 1936, so arguably history, not a new leader)?

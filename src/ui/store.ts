@@ -8,15 +8,16 @@ import { buildScenario } from "../scenarios";
 
 export type PlaceKind = "state" | "country" | "city" | "county" | "embassies"; // county: a province of the map (old counties merged)
 
-// a paper card pinned to the place you clicked
+// the place open in the left drawer (what you clicked), and which of its tabs shows
 export interface FieldCard {
   kind: PlaceKind;
   id: string;
   lon: number;
   lat: number;
+  tab?: string; // a file tab id; none is the overview
 }
 
-// the folder that slides up from the bottom: an event, or a state, city or foreign file
+// an event card, or a place's file (a place's file opens as a tab of its drawer)
 export type FileRef = { kind: "event"; id: string } | { kind: PlaceKind; id: string; tab?: string };
 
 export interface Slip {
@@ -131,7 +132,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
   // closes the others, so they never pile up on top of each other. closing one leaves the rest alone
   setOpenPanel: (openPanel) => set(openPanel ? { openPanel, card: null, file: null, newsOpen: false } : { openPanel }),
   showCard: (card) => set(card ? { card, openPanel: null, file: null, newsOpen: false } : { card }),
-  openFile: (file) => set(file ? { file, card: null, openPanel: null, newsOpen: false } : { file }),
+  openFile: (file) => {
+    if (file && file.kind !== "event") {
+      // places have no folder of their own any more: their file is a tab of the left drawer
+      const prev = get().card;
+      const here = prev && prev.kind === file.kind && prev.id === file.id ? prev : null;
+      const tab = "tab" in file ? file.tab : undefined;
+      set({ card: { kind: file.kind, id: file.id, lon: here?.lon ?? 0, lat: here?.lat ?? 0, tab: tab ?? "__file" }, file: null, openPanel: null, newsOpen: false });
+      return;
+    }
+    set(file ? { file, card: null, openPanel: null, newsOpen: false } : { file });
+  },
   setNews: (open) => set(open ? { newsOpen: true, paused: true, card: null, openPanel: null, file: null } : { newsOpen: false }),
   setMapMode: (mapMode) => set({ mapMode }),
   setMapGroup: (mapGroup) => set({ mapGroup }),
