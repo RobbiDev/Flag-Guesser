@@ -3,6 +3,7 @@
 
 import type { Scenario } from "../../core";
 import geo from "./geo.json";
+import theater from "./theater.json";
 import { STATE_SEEDS } from "./states";
 import { courts1936, departments1936, executive1936 } from "./government";
 import { congress1936 } from "./congress";
@@ -36,6 +37,8 @@ export const scenario1936: Scenario = {
     ai: { goals: AI_GOALS_1936 },
     military: MILITARY_1936,
     cities: { cities: CITIES_1936 },
+    // the province graph for the ground war (tools/map/bake-world.mjs)
+    theater,
     territory: { states: STATE_SEEDS, neighbors: geo.stateNeighbors, centroids: geo.stateCentroids },
   },
 };

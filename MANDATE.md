@@ -261,6 +261,23 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] screenshots at 1440x900 against the prototype: start, nation, cabinet, congress, court, every rail panel, state card, state file, event, news in four eras, Support, Votes and Diplomacy modes, Chicago
 - [ ] map performance pass: about 25ms a frame in headless software rendering; cache the static layers to an offscreen canvas while panning
 
+### Ground war on the map (theater)
+
+- [x] bake the world's provinces from natural earth admin-1 (public domain), joined to the counties: owner from the 1938 regions, neighbors across datasets, coasts, terrain, capitals and big cities as objectives (tools/map/bake-world.mjs)
+- [x] theater module: divisions on provinces, marching with terrain and distance, battles with organization and strength, retreat or encirclement, capture, war score by share of the country's value
+- [x] naval invasions: coastal to coastal, needs 40% of the sea against that enemy, days at sea by distance, weak first fight off the boats
+- [x] enemy ai: man the thinnest part of the front, hit weak spots, retake its own land, island powers land on our coast when they hold the sea
+- [x] our divisions are the war department's land units; losses and casualties go back to it; the abstract enemy pressure stops where we fight on the map
+- [x] map: occupation stripes, a two-color front line on the real border, march and attack arrows, landing arcs with ships, battle markers, nato counters with strength and organization
+- [x] controls: click to select (shift adds), right click to march, attack or land, hover for odds and paths, H to hold, Esc to clear; a forces panel with front-line orders per enemy
+- [x] tests: the graph joins the us to its neighbors, a war with mexico takes ground and moves the score, a landing needs the sea, peace cleans the map, a war replays the same
+- [ ] supply: distance from friendly ports and rail, attrition when cut off
+- [ ] battle plans that keep pushing (hoi style): draw an offensive line and the divisions keep advancing along it
+- [ ] fleets as units on sea zones, convoys, and air zones
+- [ ] wars between ai countries on the map (now they stay abstract)
+- [ ] civ side: cities that grow under occupation, resistance, buildings to capture
+- [ ] 1936 borders for the provinces abroad (they're modern; owners come from the 1938 map)
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
@@ -1033,6 +1050,18 @@ Every country is a **data file** listing its regions, population groups, industr
 - **How modules plug in:** `src/ui/contrib.ts` defines panels, card sources, file tabs, map modes and top stats. Each module's `ui/` folder exports its own; `src/ui/registry.ts` lists them. The shell (`src/ui/shell`) only lays them out.
 - **Style tokens:** steel #151a20 to #1d232b with grain and a 1px rgba(230,222,200,.13) edge; paper #d8ceb2 to #cbbf9f with grain, ink #2a231a, muted #4d4333; brass #d6ad55; stamp red #a3352a; blue #2f4f7a; green #2f5a2c. Cut corners on steel panels, square everything else. Panels slide in 0.26s; news items fade in staggered; nothing else moves.
 
+### The ground war
+
+- **Where:** when the US goes to war, the war is fought on the province map: the 3,142 US counties plus about 4,400 provinces abroad (states, provinces and prefectures from Natural Earth), all joined into one graph of neighbors. Owners come from the 1938 country map, so Korea is Japan's and Austria is Germany's.
+- **Divisions:** our divisions are the War Department's land units (infantry, armor, artillery). The enemy fields one division per 20,000 men in its army, from 2 to 40. Each has strength (men, from the War Department for ours) and organization (how ready it is to fight right now). Holding still digs in, up to +50% defense.
+- **Starting positions:** both sides line up on their shared border. With no land border, ours wait in the ports nearest the enemy.
+- **Orders:** select divisions and right click a province. Over land they march along the cheapest path through ground we hold or are fighting for, slowed by hills (x1.5), mountains (x2.3) and the size of the province. A march into enemy ground with defenders is an attack; empty enemy ground is taken by walking in. A coastal province with no land path is a naval landing. Front line orders spread divisions evenly along the border with one enemy.
+- **Battles:** attack against defense, scaled by organization, terrain (hills x1.35, mountains x1.8 for the defender), digging in, and half strength for troops coming off the boats. Organization breaks before men die. When the defenders break they fall back to a friendly neighbor, or are destroyed if there isn't one; the attackers move in. Attacks that run out of organization stop.
+- **The sea:** a landing needs at least 40% of the sea against that enemy (the War Department's naval superiority), and takes 3 days plus a day per 450 km.
+- **War score:** a province is worth its share of its country's victory points (capitals 10, big cities 3 to 6, the rest 1), times 90, plus 15 for a capital. A county is a sliver of the US; a Mexican state is a real chunk of Mexico.
+- **The enemy:** every other day it retakes its own ground, attacks where the odds are better than 58%, walks into empty ground only when it started the war, and moves idle divisions to the thinnest part of the front. An island power that holds the sea lands three divisions on our nearest coast every 30 days.
+- **Peace:** occupied ground goes back to its owner (an annexation has already changed the owner), the enemy army leaves the map, and once we're at peace with everyone, ours leave it too.
+
 ### Design decisions
 
 These are the answers to all 44 design questions, all confirmed.
@@ -1137,6 +1166,8 @@ Nothing open right now.
 ## 5. Changelog
 
 Newest first. One line per change: date, what changed, why.
+
+- 2026-12-01: ground war on the province map: divisions, fronts on real borders, attacks, capture, naval landings, enemy ai, arrows and counters (Robby asked)
 
 - 2026-11-30: the 2026 news is a modern news website with four made-up american outlets to switch between, each leading with what it cares about (Robby asked)
 
@@ -1322,6 +1353,12 @@ Calls Claude Code made on its own, each with a one line reason.
 - only events marked important pause the game and open by themselves; everyday events wait on the slips so the clock keeps running
 - number keys 1 to 0 now pick map modes, so game speed moved to the speed buttons only (space still pauses)
 
+- the ground war is a new theater module beside the war department's abstract fronts. the abstract fronts stay for now; the map war replaces the abstract enemy pressure for enemies we fight on the map
+- provinces abroad are natural earth admin-1 (public domain): modern borders, owners from the 1938 regions; tiny ones (slovenian municipalities, maltese councils) are kept as they are for now
+- the war graph lives in src/scenarios/1936/theater.json (about 500 KB) and is cached by scenario id outside the save, since it never changes
+- the front line is drawn by clipping each side's frontier provinces and stroking the other side's outlines, so it sits exactly on the border in two colors
+- wars between ai countries stay abstract; only wars with the us are fought on the map
+
 ### Questions for Robby
 
 Things that need Robby's call. Don't block on them: pick a sensible default, log it in the Decision log, keep going.
@@ -1333,4 +1370,5 @@ Things that need Robby's call. Don't block on them: pick a sensible default, log
 - split-off states have no map shape of their own yet (they share their parent's). default: leave it until a real border editor. ok to push this to the backlog?
 - historical mode keeps the 1936 Supreme Court intact until 1937 and fires real rulings on their real dates. default: on. ok?
 - the handoff asked for world-atlas (modern borders) for the world layer; I kept the 1938 regions because the sim's countries are 1936 ones. default: keep 1938 until the license is sorted. ok?
+- the ground war only covers wars the us is in. default: ai-vs-ai wars stay abstract. want them on the map too (slower, busier)?
 - speed keys 1 to 5 clashed with the map mode keys 1 to 0, so speed is buttons only now. default: buttons only. want shift+1 to 5 for speed?

@@ -1,0 +1,351 @@
+// a day of ground war: armies take the field when a war starts, divisions march, battles grind,
+// provinces change hands, landings come ashore, the enemy plans, and peace sends everyone home
+
+import type { ModuleContext } from "../../core";
+import { diplomacyApi } from "../diplomacy";
+import { militaryApi } from "../military";
+import { distanceKm, graphOf, type Graph } from "./graph";
+import { DIVISION_STATS, atWar, battleOdds, controllerOf, daysToEnter, enemiesOfUs, friendsOfUs, frontier, landPath, power, strengthOf, warBetween } from "./model";
+import type { Division, DivisionType, TheaterState } from "./state";
+
+const MEN_PER_DIVISION = 15000;
+
+export function tickTheater(state: TheaterState, ctx: ModuleContext): TheaterState {
+  const game = ctx.game;
+  const g = graphOf(game);
+  if (!g) return state;
+  const day = game.meta.day;
+  const enemies = enemiesOfUs(game);
+
+  // peace: every province goes back, enemy armies leave the map, ours come home
+  for (const id of [...state.spawned]) if (!enemies.includes(id)) endWar(state, ctx, g, id);
+  if (!enemies.length && !state.divisions.length) return state;
+
+  // a new war: both armies take the field
+  for (const enemy of enemies) if (!state.spawned.includes(enemy)) startWar(state, ctx, g, enemy);
+  syncOurUnits(state, ctx, g);
+
+  // landings at sea
+  for (const d of state.divisions) if (d.landing && day >= d.landing.arriveDay) comeAshore(state, ctx, g, d);
+
+  // marching and attacking
+  const attacking = new Map<number, Division[]>();
+  for (const d of state.divisions) {
+    if (d.landing || !d.path.length) continue;
+    const next = d.path[0];
+    const holder = controllerOf(game, g, state, next);
+    if (!g.nb[d.province].includes(next)) { d.path = []; continue; }
+    const hostile = atWar(game, d.owner, holder);
+    const foes = hostile ? state.divisions.filter((o) => o.province === next && !o.landing && atWar(game, d.owner, o.owner)) : [];
+    if (!hostile && !sameSide(game, d.owner, holder)) { d.path = []; continue; } // a neutral border: stop
+    if (foes.length) {
+      // a fight: stay put and attack
+      const list = attacking.get(next) ?? [];
+      list.push(d);
+      attacking.set(next, list);
+      continue;
+    }
+    d.entrench = 0;
+    d.progress += 1 / daysToEnter(g, d, next);
+    d.org = Math.max(0.3, d.org - 0.01);
+    if (d.progress >= 1) {
+      d.progress = 0;
+      d.path.shift();
+      d.province = next;
+      if (hostile) capture(state, ctx, g, next, d.owner);
+    }
+  }
+
+  // battles
+  const battles = [];
+  for (const [province, attackers] of attacking) {
+    const defenders = state.divisions.filter((o) => o.province === province && !o.landing && atWar(game, attackers[0].owner, o.owner));
+    if (!defenders.length) continue;
+    fight(state, ctx, g, province, attackers, defenders);
+    const prior = state.battles.find((b) => b.province === province);
+    battles.push({ province, attackers: attackers.map((d) => d.id), defenders: defenders.map((d) => d.id), startDay: prior?.startDay ?? day });
+  }
+  state.battles = battles;
+
+  // rest: organization comes back, holding troops dig in
+  const fighting = new Set(battles.flatMap((b) => [...b.attackers, ...b.defenders]));
+  for (const d of state.divisions) {
+    if (fighting.has(d.id)) continue;
+    if (!d.path.length && !d.landing) {
+      d.org = Math.min(1, d.org + 0.04);
+      d.entrench = Math.min(0.5, d.entrench + 0.015);
+      d.amphibious = false;
+      if (!d.unitId && d.strength < 1) d.strength = Math.min(1, d.strength + 0.002);
+    }
+  }
+  for (const d of state.divisions) { d.org = r4(d.org); d.entrench = r4(d.entrench); d.progress = r4(d.progress); d.strength = r4(d.strength); }
+
+  // the enemy thinks every other day
+  if (day % 2 === 0) for (const enemy of enemies) enemyPlans(state, ctx, g, enemy);
+
+  // the military module stops counting abstract enemy pressure where we fight on the map
+  if (day % 7 === 3) for (const enemy of enemies) ctx.emit({ type: "military/ground_war", payload: { enemy } });
+  if (state.log.length > 40) state.log.splice(0, state.log.length - 40);
+  return state;
+}
+
+const r4 = (v: number) => Math.round(v * 10000) / 10000;
+
+function sameSide(game: ModuleContext["game"], a: string, b: string) {
+  if (a === b) return true;
+  if (a === "USA" || b === "USA") return friendsOfUs(game).has(a === "USA" ? b : a);
+  return false;
+}
+
+function log(state: TheaterState, ctx: ModuleContext, text: string) {
+  state.log.push({ day: ctx.game.meta.day, text });
+}
+
+// ---------- the war starts ----------
+function startWar(state: TheaterState, ctx: ModuleContext, g: Graph, enemy: string) {
+  const game = ctx.game;
+  state.spawned.push(enemy);
+  const country = diplomacyApi.getCountry(game, enemy);
+  if (!country) return;
+  const own = (g.byOwner.get(enemy) ?? []).filter((p) => controllerOf(game, g, state, p) === enemy);
+  if (!own.length) return;
+  // their army: one division per 20,000 men, at least two, at most 40
+  const count = Math.max(2, Math.min(40, Math.round(country.army / 20)));
+  const facing = frontier(game, g, state, (c) => c === enemy, (c) => friendsOfUs(game).has(c));
+  const coast = own.filter((p) => g.coastal[p]);
+  const spots = spread(g, facing.length ? facing : coast.length ? coast : own, count);
+  for (let i = 0; i < count; i++) {
+    const type: DivisionType = i % 7 === 6 ? "armor" : i % 5 === 4 ? "artillery" : "infantry";
+    state.divisions.push({
+      id: `div_${state.nextId++}`, owner: enemy, name: `${country.name} ${ordinal(i + 1)} ${DIVISION_STATS[type].label}`, type,
+      strength: 1, org: 0.9, entrench: 0.2, province: spots[i % spots.length], path: [], progress: 0,
+    });
+  }
+  log(state, ctx, `${country.name} puts ${count} divisions in the field`);
+}
+
+// keep our map divisions in step with the war department's land units
+function syncOurUnits(state: TheaterState, ctx: ModuleContext, g: Graph) {
+  const game = ctx.game;
+  const units = militaryApi.getUnits(game).filter((u) => militaryApi.units[u.type].domain === "land");
+  const alive = new Set(units.map((u) => u.id));
+  const lost = state.divisions.filter((d) => d.unitId && !alive.has(d.unitId));
+  if (lost.length) state.divisions = state.divisions.filter((d) => !d.unitId || alive.has(d.unitId));
+  const placed = new Set(state.divisions.map((d) => d.unitId).filter(Boolean));
+  const fresh = units.filter((u) => !placed.has(u.id));
+  if (!fresh.length) return;
+  const enemies = enemiesOfUs(game);
+  const ours = (c: string) => friendsOfUs(game).has(c);
+  const facing = frontier(game, g, state, (c) => c === "USA", (c) => enemies.includes(c));
+  // no land border: gather in the ports nearest the enemy
+  let spots = facing;
+  if (!spots.length) {
+    const target = (g.byOwner.get(enemies[0]) ?? [])[0];
+    const coast = (g.byOwner.get("USA") ?? []).filter((p) => g.coastal[p] && ours(controllerOf(game, g, state, p)) && p < g.counties);
+    spots = target === undefined ? coast : [...coast].sort((a, b) => distanceKm(g, a, target) - distanceKm(g, b, target)).slice(0, Math.max(4, fresh.length));
+  }
+  if (!spots.length) return;
+  const slots = spread(g, spots, fresh.length);
+  fresh.forEach((u, i) => {
+    const type = (u.type === "armor" || u.type === "artillery" ? u.type : "infantry") as DivisionType;
+    state.divisions.push({ id: `div_${state.nextId++}`, owner: "USA", name: u.name, type, unitId: u.id, strength: 1, org: 0.85, entrench: 0.1, province: slots[i % slots.length], path: [], progress: 0 });
+  });
+}
+
+// pick n provinces spread evenly along a list (sorted west to east so a front fills out)
+export function spread(g: Graph, list: number[], n: number): number[] {
+  if (!list.length) return [];
+  const sorted = [...list].sort((a, b) => g.lon[a] - g.lon[b] || g.lat[a] - g.lat[b]);
+  if (sorted.length <= n) return sorted;
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) out.push(sorted[Math.floor(((i + 0.5) * sorted.length) / n)]);
+  return out;
+}
+
+function ordinal(n: number) {
+  const s = ["th", "st", "nd", "rd"], v = n % 100;
+  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
+}
+
+// ---------- taking ground ----------
+function capture(state: TheaterState, ctx: ModuleContext, g: Graph, p: number, by: string) {
+  const game = ctx.game;
+  const owner = diplomacyApi.getController(game, g.owner[p]);
+  const before = controllerOf(game, g, state, p);
+  // liberating your own land clears the override
+  const side = by === "USA" || friendsOfUs(game).has(by) ? (owner === "USA" || friendsOfUs(game).has(owner) ? owner : "USA") : by;
+  if (side === owner) delete state.control[p];
+  else state.control[p] = side;
+  const war = warBetween(game, by, before);
+  if (!war) return;
+  // war score: what the province is worth to whoever lost it
+  const total = (g.byOwner.get(g.owner[p]) ?? []).reduce((t, i) => t + g.value[i], 0) || 1;
+  // a province is worth its share of the country it was taken from (so a county is a sliver of the us)
+  const share = (g.value[p] / total) * 90 + (g.value[p] >= 10 ? 15 : 0);
+  const attackersGain = war.attackers.includes(by) ? 1 : -1;
+  ctx.emit({ type: "diplomacy/war_score", payload: { warId: war.id, delta: Math.round(attackersGain * share * 100) / 100 } });
+  if (g.value[p] >= 3) {
+    const name = diplomacyApi.getCountryName(game, by);
+    log(state, ctx, `${name} takes ${g.name[p]}`);
+    ctx.emit({ type: "military/battle", payload: { headline: `${name.toUpperCase()} TAKES ${g.name[p].toUpperCase()}`, won: by === "USA" } });
+  }
+}
+
+// ---------- battle ----------
+function fight(state: TheaterState, ctx: ModuleContext, g: Graph, province: number, attackers: Division[], defenders: Division[]) {
+  const game = ctx.game;
+  const odds = battleOdds(game, g, attackers, defenders, province);
+  const ratio = odds.attack / Math.max(0.05, odds.defense);
+  const luck = () => 0.75 + ctx.rng.next() * 0.5;
+  // organization breaks first, men die slower
+  for (const d of defenders) {
+    d.org = Math.max(0, d.org - 0.07 * Math.min(3, ratio) * luck());
+    hurt(ctx, d, 0.006 * Math.min(3, ratio) * luck());
+  }
+  for (const d of attackers) {
+    d.org = Math.max(0, d.org - (0.05 / Math.max(0.35, ratio)) * luck());
+    hurt(ctx, d, (0.005 / Math.max(0.35, ratio)) * luck());
+  }
+  // the defense breaks: they fall back, or they're cut off and destroyed
+  if (defenders.every((d) => d.org < 0.12)) {
+    for (const d of defenders) {
+      const back = g.nb[province].filter((n) => sameSide(game, d.owner, controllerOf(game, g, state, n)) && !state.divisions.some((o) => o.province === n && atWar(game, d.owner, o.owner)));
+      if (back.length) {
+        d.province = back[0];
+        d.path = [];
+        d.entrench = 0;
+      } else {
+        d.org = 0;
+        if (d.unitId) ctx.emit({ type: "military/unit_damage", payload: { unitId: d.unitId, loss: 1, men: MEN_PER_DIVISION } });
+        else d.strength = 0;
+        log(state, ctx, `${d.name} is surrounded and destroyed`);
+      }
+    }
+    state.divisions = state.divisions.filter((d) => d.unitId ? true : d.strength > 0.05);
+    const lead = attackers[0];
+    lead.path.shift();
+    lead.province = province;
+    lead.progress = 0;
+    capture(state, ctx, g, province, lead.owner);
+  } else if (attackers.every((d) => d.org < 0.12)) {
+    // the attack runs out of steam
+    for (const d of attackers) d.path = [];
+  }
+}
+
+function hurt(ctx: ModuleContext, d: Division, loss: number) {
+  const l = Math.round(loss * 10000) / 10000;
+  if (d.unitId) ctx.emit({ type: "military/unit_damage", payload: { unitId: d.unitId, loss: l, men: Math.round(MEN_PER_DIVISION * l) } });
+  else {
+    d.strength = Math.max(0, d.strength - l);
+    ctx.emit({ type: "diplomacy/army_change", payload: { country: d.owner, factor: -Math.min(0.01, l * 0.05) } });
+  }
+}
+
+// ---------- the sea ----------
+function comeAshore(state: TheaterState, ctx: ModuleContext, g: Graph, d: Division) {
+  const game = ctx.game;
+  const to = d.landing!.to;
+  d.landing = undefined;
+  d.amphibious = true;
+  d.org = Math.max(0.5, d.org);
+  const holder = controllerOf(game, g, state, to);
+  const foes = state.divisions.filter((o) => o.province === to && !o.landing && atWar(game, d.owner, o.owner));
+  if (!atWar(game, d.owner, holder) && !sameSide(game, d.owner, holder)) { log(state, ctx, `${d.name} turned back: no war there`); return; }
+  if (foes.length) {
+    // fight for the beach from the boats: the landing waits offshore in the province it attacks
+    const beach = g.nb[to].find((n) => sameSide(game, d.owner, controllerOf(game, g, state, n)));
+    d.province = beach ?? to;
+    d.path = beach !== undefined ? [to] : [];
+    if (beach === undefined) {
+      // nowhere to stand: hit the beach head on
+      fight(state, ctx, g, to, [d], foes);
+      d.province = to;
+    }
+  } else {
+    d.province = to;
+    d.path = [];
+    if (atWar(game, d.owner, holder)) capture(state, ctx, g, to, d.owner);
+  }
+  log(state, ctx, `${d.name} lands in ${g.name[to]}`);
+}
+
+// ---------- peace ----------
+function endWar(state: TheaterState, ctx: ModuleContext, g: Graph, enemy: string) {
+  const game = ctx.game;
+  state.spawned = state.spawned.filter((e) => e !== enemy);
+  // occupied ground goes back to its owner (an annexation already moved the owner)
+  for (const [k, c] of Object.entries(state.control)) {
+    const p = Number(k);
+    if (c === enemy || diplomacyApi.getController(game, g.owner[p]) === enemy || g.owner[p] === enemy) delete state.control[k];
+  }
+  state.divisions = state.divisions.filter((d) => d.owner !== enemy);
+  // our troops standing on what is no longer ours sail home
+  const enemies = enemiesOfUs(game);
+  if (!enemies.length) {
+    state.divisions = state.divisions.filter((d) => d.owner !== "USA");
+    state.control = {};
+    state.battles = [];
+    return;
+  }
+  for (const d of state.divisions) {
+    if (d.owner !== "USA") continue;
+    if (!friendsOfUs(game).has(controllerOf(game, g, state, d.province))) {
+      d.province = (g.byOwner.get("USA") ?? [0]).find((p) => g.coastal[p]) ?? 0;
+      d.path = [];
+      d.landing = undefined;
+    }
+  }
+}
+
+// ---------- the enemy's plans ----------
+function enemyPlans(state: TheaterState, ctx: ModuleContext, g: Graph, enemy: string) {
+  const game = ctx.game;
+  const mine = state.divisions.filter((d) => d.owner === enemy && !d.landing && !d.path.length);
+  if (!mine.length) return;
+  const isFoe = (c: string) => friendsOfUs(game).has(c);
+  const front = frontier(game, g, state, (c) => c === enemy, isFoe);
+  const war = warBetween(game, enemy, "USA");
+  const aggressive = !!war && war.attackers.includes(enemy);
+  // retake our own land first, then hit weak spots, otherwise man the front
+  for (const d of mine) {
+    const targets = g.nb[d.province].filter((n) => isFoe(controllerOf(game, g, state, n)));
+    let best: number | null = null;
+    let bestScore = 0;
+    for (const t of targets) {
+      const defenders = state.divisions.filter((o) => o.province === t && isFoe(o.owner) && !o.landing);
+      const friends = state.divisions.filter((o) => o.owner === enemy && !o.path.length && g.nb[o.province].includes(t));
+      const odds = battleOdds(game, g, friends.length ? friends : [d], defenders, t).odds;
+      const ownLand = g.owner[t] === enemy ? 0.35 : 0;
+      const score = odds + ownLand + (aggressive ? 0.1 : -0.05) + g.value[t] * 0.02;
+      // fight when the odds are good; walk into empty ground only when on the attack or taking back their own
+      const go = defenders.length ? odds > 0.58 : aggressive || ownLand > 0;
+      if (score > bestScore && go) { bestScore = score; best = t; }
+    }
+    if (best !== null && power(game, d, "attack") > 0.1 && d.org > 0.5) { d.path = [best]; d.progress = 0; continue; }
+    // not on the front: go where it's thinnest
+    if (!front.includes(d.province) && front.length) {
+      const thin = [...front].sort((a, b) => count(state, a, enemy) - count(state, b, enemy) || distanceKm(g, d.province, a) - distanceKm(g, d.province, b))[0];
+      const path = landPath(game, g, state, enemy, d.province, thin);
+      if (path && path.length) d.path = path.slice(0, 12);
+    }
+  }
+  // an island power with the sea in hand lands on our coast now and then
+  if (front.length === 0 && aggressive && game.meta.day % 30 === 0) {
+    const theirSea = 1 - militaryApi.getNavalSuperiority(game, enemy);
+    const ready = mine.filter((d) => strengthOf(game, d) > 0.7).slice(0, 3);
+    if (theirSea > 0.55 && ready.length) {
+      const from = ready[0].province;
+      const beaches = (g.byOwner.get("USA") ?? []).filter((p) => g.coastal[p] && isFoe(controllerOf(game, g, state, p)));
+      const target = beaches.sort((a, b) => distanceKm(g, from, a) - distanceKm(g, from, b))[0];
+      if (target !== undefined) {
+        const days = Math.ceil(distanceKm(g, from, target) / 450) + 4;
+        for (const d of ready) d.landing = { from: d.province, to: target, departDay: game.meta.day, arriveDay: game.meta.day + days };
+        log(state, ctx, `${diplomacyApi.getCountryName(game, enemy)} sends a landing force toward ${g.name[target]}`);
+        ctx.emit({ type: "military/battle", payload: { headline: `ENEMY FLEET SIGHTED OFF ${g.name[target].toUpperCase()}`, won: false } });
+      }
+    }
+  }
+}
+
+const count = (state: TheaterState, p: number, owner: string) => state.divisions.filter((d) => d.province === p && d.owner === owner).length;

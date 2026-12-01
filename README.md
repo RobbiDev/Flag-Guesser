@@ -21,8 +21,10 @@ npm run build   # production build
 - `Esc` closes the news, the file folder, the field card or the panel; with nothing open it opens the game menu
 - hover a number on the top bar to see what's moving it; `Enter` acknowledges an event with nothing to decide
 - keep zooming into a big city to open the city editor
+- at war: click a division counter to select it (shift adds), right click a province to march or attack there, right click a coastal province across the sea to land; `H` holds and digs in, `Esc` clears the selection
 - `` ` `` (backtick) developer menu
 
 ## Maps
 
 `npm run maps:provinces` rebakes `public/maps/provinces.json` (us counties from us-atlas) with `tools/map/bake.mjs`.
+`npm run maps:world -- <admin1.geojson> <places.geojson>` rebakes the world's provinces and the war graph (`public/maps/world-provinces.json`, `src/scenarios/1936/theater.json`) from Natural Earth's `ne_10m_admin_1_states_provinces` and `ne_10m_populated_places_simple`.

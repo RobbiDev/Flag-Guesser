@@ -17,6 +17,7 @@ import { Dossier, EventModal, useAutoOpenEvents } from "./shell/Dossier";
 import { NewsWire, NewsView } from "../modules/news/ui";
 import { CityEditor, useInCity } from "../modules/cities/ui";
 import { SiegeOverlay } from "../modules/unrest/ui";
+import { WarMap } from "../modules/theater/ui";
 import { DevMenu } from "./DevMenu";
 import { panels } from "./registry";
 
@@ -55,6 +56,7 @@ export function GameScreen() {
       <FieldCard />
       <Dossier />
       <CityEditor />
+      <WarMap />
       <NewsView />
       <EventModal />
       <SiegeOverlay />

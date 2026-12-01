@@ -65,7 +65,20 @@ export interface Country {
   path: Path2D;
   area: number;
 }
-export type Province = County | Country;
+// a province abroad (a state, province or prefecture): the war map's ground outside the us
+export interface Foreign {
+  kind: "foreign";
+  index: number; // its index in the war graph (after the counties)
+  name: string;
+  pickId: number;
+  path: Path2D;
+}
+export interface ForeignFile {
+  offset: number;
+  provinces: Array<{ name: string; polygons: number[][] }>;
+}
+
+export type Province = County | Country | Foreign;
 
 export interface MapCity {
   id: string;
@@ -102,13 +115,15 @@ export type MapHit =
   | { kind: "county"; county: County }
   | { kind: "country"; country: Country }
   | { kind: "city"; city: MapCity }
-  | { kind: "marker"; marker: MapMarker };
+  | { kind: "marker"; marker: MapMarker }
+  | { kind: "foreign"; province: Foreign };
 
 // extra drawing (the city editor) plugs in here
 export interface MapLayer {
   drawWorld?(map: ProvinceMap, ctx: CanvasRenderingContext2D, k: number): void;
   suppressLabels?(map: ProvinceMap): boolean;
-  hit?(map: ProvinceMap, x: number, y: number): boolean; // true = the layer took the click
+  hit?(map: ProvinceMap, x: number, y: number, e?: { shift: boolean }): boolean; // true = the layer took the click
+  rightClick?(map: ProvinceMap, x: number, y: number): boolean;
   hover?(map: ProvinceMap, x: number, y: number): string | null; // tooltip html, or null
 }
 
@@ -123,6 +138,8 @@ export class ProvinceMap {
   counties: County[] = [];
   countries: Country[] = [];
   private byPickId = new Map<number, Province>();
+  foreign: Foreign[] = [];
+  private foreignOffset = 0;
   private boxes = new Map<number, Box>(); // world-space bounds per province, to skip what's off screen
   private view: Box = [0, 0, 0, 0];
   private arcs: LonLat[][] = [];
@@ -136,6 +153,7 @@ export class ProvinceMap {
   private countryLabels: CountryLabel[] = [];
   private stateLabels: Array<{ id: string; xy: XY; room: number; size: number }> = [];
   private ready = false;
+  private pickSeed = 1;
 
   // what to draw
   private paint: MapPaint = BLANK;
@@ -164,6 +182,7 @@ export class ProvinceMap {
 
   // callbacks
   onClick: (hit: MapHit | null, x: number, y: number) => void = () => {};
+  onRightClick: (hit: MapHit | null, x: number, y: number) => void = () => {};
   onHover: (hit: MapHit | null, x: number, y: number, html: string | null) => void = () => {};
   onAfterDraw: () => void = () => {};
   onZoom: (k: number) => void = () => {};
@@ -244,6 +263,7 @@ export class ProvinceMap {
     this.stateLabels.sort((a, b) => b.size - a.size);
 
     this.countryLabels = buildCountryLabels(regions, countryName);
+    this.pickSeed = pickId;
     this.buildPaper();
     this.ready = true;
     this.resize();
@@ -274,6 +294,39 @@ export class ProvinceMap {
     const owner = (i: number) => this.stateOf(this.counties[i].state);
     this.meshState = this.mesh((u) => u.length === 2 && owner(u[0]) !== owner(u[1]));
     this.meshCounty = this.mesh((u) => u.length === 2 && owner(u[0]) === owner(u[1]));
+  }
+
+  // the provinces abroad come in a second file, after the base map is up
+  loadForeign(file: ForeignFile) {
+    if (this.foreign.length) return;
+    this.foreignOffset = file.offset;
+    let pickId = this.pickSeed;
+    file.provinces.forEach((p, i) => {
+      const box = emptyBox();
+      const rings = p.polygons.map((flat) => { const out: LonLat[] = []; for (let j = 0; j < flat.length; j += 2) out.push([flat[j], flat[j + 1]]); return out; });
+      const path = ringsPath(rings, box);
+      this.boxes.set(pickId, box);
+      const f: Foreign = { kind: "foreign", index: file.offset + i, name: p.name, pickId, path };
+      this.foreign.push(f);
+      this.byPickId.set(pickId++, f);
+    });
+    this.schedule(true);
+  }
+
+  // the shape of a war-graph province (a county or a province abroad)
+  pathOf(index: number): Path2D | null {
+    if (index < this.counties.length) return this.counties[index]?.path ?? null;
+    return this.foreign[index - this.foreignOffset]?.path ?? null;
+  }
+  // world-space bounds of a war-graph province
+  boxOf(index: number): [number, number, number, number] | null {
+    const p = index < this.counties.length ? this.counties[index] : this.foreign[index - this.foreignOffset];
+    return (p && this.boxes.get(p.pickId)) ?? null;
+  }
+  // is this world box on screen in the current copy
+  inView(b: [number, number, number, number]): boolean {
+    const v = this.view;
+    return b[2] >= v[0] && b[0] <= v[2] && b[3] >= v[1] && b[1] <= v[3];
   }
 
   // ---------- inputs from the shell ----------
@@ -446,7 +499,12 @@ export class ProvinceMap {
     for (const n of copies) {
       if (this.showIds) break;
       world(n);
-      if (k > 2.2) { ctx.strokeStyle = `rgba(15,18,22,${Math.min(0.35, (k - 2.2) * 0.12)})`; ctx.lineWidth = 0.5 / k; ctx.stroke(this.meshCounty); }
+      if (k > 2.2) {
+        ctx.strokeStyle = `rgba(15,18,22,${Math.min(0.35, (k - 2.2) * 0.12)})`;
+        ctx.lineWidth = 0.5 / k;
+        ctx.stroke(this.meshCounty);
+        if (!this.paint.world) for (const f of this.foreign) if (seen(f.pickId)) ctx.stroke(f.path);
+      }
       ctx.strokeStyle = "rgba(15,18,22,.55)";
       ctx.lineWidth = 0.9 / k;
       for (const c of this.countries) if (seen(c.pickId)) ctx.stroke(c.path);
@@ -690,6 +748,7 @@ export class ProvinceMap {
     }
     const p = this.provinceAt(x, y);
     if (!p) return null;
+    if (p.kind === "foreign") return { kind: "foreign", province: p };
     return p.kind === "county" ? { kind: "county", county: p } : { kind: "country", country: p };
   }
   // is a world point on land (used by the city editor to stop at the coast)
@@ -741,7 +800,7 @@ export class ProvinceMap {
     });
     const up = (e: PointerEvent) => {
       if (downAt && pts.size === 1 && e.type === "pointerup" && Math.hypot(e.offsetX - downAt[0], e.offsetY - downAt[1]) < 5) {
-        const taken = this.layers.some((l) => l.hit?.(this, e.offsetX, e.offsetY));
+        const taken = this.layers.some((l) => l.hit?.(this, e.offsetX, e.offsetY, { shift: e.shiftKey }));
         if (!taken) this.onClick(this.hitAt(e.offsetX, e.offsetY), e.offsetX, e.offsetY);
       }
       downAt = null;
@@ -753,6 +812,11 @@ export class ProvinceMap {
     on("pointerleave", () => { this.pointer = null; if (!pts.size) this.onHover(null, 0, 0, null); });
     on("wheel", (e) => { e.preventDefault(); this.zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
     on("dblclick", (e) => this.zoomAt(e.offsetX, e.offsetY, 2));
+    on("contextmenu", (e) => {
+      e.preventDefault();
+      const taken = this.layers.some((l) => l.rightClick?.(this, e.offsetX, e.offsetY));
+      if (!taken) this.onRightClick(this.hitAt(e.offsetX, e.offsetY), e.offsetX, e.offsetY);
+    });
   }
 
   // ---------- paper texture ----------

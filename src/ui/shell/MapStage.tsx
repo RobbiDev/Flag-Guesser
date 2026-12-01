@@ -8,6 +8,7 @@ import { territoryApi } from "../../modules/territory";
 import { diplomacyApi } from "../../modules/diplomacy";
 import { citiesApi } from "../../modules/cities";
 import { eventsApi } from "../../modules/events";
+import { theaterApi } from "../../modules/theater";
 import type { GameState } from "../../core";
 import { useGameStore } from "../store";
 import { mapModes } from "../registry";
@@ -121,6 +122,15 @@ export function MapStage() {
         store.showCard({ kind: "state", id, lon: hit.county.lon, lat: hit.county.lat });
         return;
       }
+      if (hit.kind === "foreign") {
+        // a province abroad: the card of whoever owns the country it's in
+        const g = theaterApi.graph(game);
+        if (!g) return;
+        const owner = diplomacyApi.getController(game, g.owner[hit.province.index]);
+        if (owner === "USA") return;
+        store.showCard({ kind: "country", id: owner, lon: g.lon[hit.province.index], lat: g.lat[hit.province.index] });
+        return;
+      }
       const owner = diplomacyApi.getController(game, hit.country.owner);
       if (owner === "USA") return;
       store.showCard({ kind: "country", id: owner, lon: hit.country.lon, lat: hit.country.lat });
@@ -131,6 +141,8 @@ export function MapStage() {
       const game = useGameStore.getState().game;
       map.load(file, regions, states, (owner) => (game ? diplomacyApi.getCountryName(game, owner) : owner));
       repaint();
+      // the provinces abroad are big; they come in after the map is up
+      fetch(`${import.meta.env.BASE_URL}maps/world-provinces.json`).then((r) => r.json()).then((f) => { if (!cancelled) map.loadForeign(f); }).catch(() => undefined);
     });
 
     const unsub = useGameStore.subscribe((s, prev) => {
@@ -171,6 +183,15 @@ function tipFor(hit: MapHit): string | null {
     const st = territoryApi.resolve(game, hit.county.state);
     const line = mode.describeCounty?.(ctx, hit.county) ?? mode.describeState?.(ctx, st) ?? "";
     return `<b>${esc(hit.county.name)}</b><span>${esc(territoryApi.getStateName(game, st))}</span>${line ? `<em>${esc(line)}</em>` : ""}`;
+  }
+  if (hit.kind === "foreign") {
+    const g = theaterApi.graph(game);
+    if (!g) return null;
+    const i = hit.province.index;
+    const owner = diplomacyApi.getController(game, g.owner[i]);
+    const holder = theaterApi.controller(game, i);
+    const line = holder !== owner ? `Occupied by ${diplomacyApi.getCountryName(game, holder)}` : mode.describeCountry?.(ctx, owner) ?? "";
+    return `<b>${esc(hit.province.name)}</b><span>${esc(diplomacyApi.getCountryName(game, owner))}</span>${line ? `<em>${esc(line)}</em>` : ""}`;
   }
   const owner = diplomacyApi.getController(game, hit.country.owner);
   const line = mode.describeCountry?.(ctx, owner) ?? (owner === "USA" ? "United States" : "AI nation");

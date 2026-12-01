@@ -17,6 +17,7 @@ import { newsModule } from "./news";
 import { diplomacyModule } from "./diplomacy";
 import { aiModule } from "./ai";
 import { militaryModule } from "./military";
+import { theaterModule } from "./theater";
 import { intelModule } from "./intel";
 import { citiesModule } from "./cities";
 import { projectsModule } from "./projects";
@@ -44,6 +45,7 @@ export const allModules: AnyModule[] = [
   diplomacyModule,
   aiModule,
   militaryModule,
+  theaterModule,
   intelModule,
   citiesModule,
   projectsModule,

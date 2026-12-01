@@ -340,3 +340,20 @@ section#lens{padding:8px}
 .m-card em{display:block;margin-bottom:3px}
 .m-card b{font:700 15px/1.3 Inter;text-wrap:balance}
 .m-empty{padding:30px 18px;color:var(--muted)}
+
+/* the forces panel, bottom left, while at war */
+#warpanel{position:fixed;left:12px;bottom:12px;width:330px;z-index:4;padding:10px 12px;clip-path:var(--cut)}
+#warpanel .wp-head{display:flex;flex-direction:column;gap:1px}
+#warpanel .wp-head b{white-space:nowrap;font:800 16px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--brass)}
+#warpanel .wp-head span{font:12.5px Inter;color:#bdb4a0;white-space:nowrap}
+#warpanel .wp-bars{display:grid;gap:4px;margin:8px 0}
+#warpanel .wp-bars div{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:8px;font:12.5px Inter;color:#d9d1bd}
+#warpanel .wp-bars i{height:6px;background:rgba(255,255,255,.08)}
+#warpanel .wp-bars i b{display:block;height:100%;background:#7fbf6a}
+#warpanel .wp-bars i b.org{background:var(--brass)}
+#warpanel .wp-acts{display:flex;flex-wrap:wrap;gap:4px}
+#warpanel .wp-acts button{min-height:28px;padding:0 9px;border:1px solid var(--edge);background:rgba(0,0,0,.28);color:var(--ink);cursor:pointer;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em}
+#warpanel .wp-acts button:hover{color:var(--brass);border-color:rgba(214,173,85,.6)}
+#warpanel .wp-acts small{font:600 10px Inter;color:#8a7f69;margin-left:4px}
+#warpanel .wp-hint{margin:8px 0 0;font:12.5px/1.4 Inter;color:#a39b88}
+#warpanel .wp-log{margin:4px 0 0;font:12.5px/1.35 "Source Serif 4",Georgia,serif;color:#d9d1bd}
