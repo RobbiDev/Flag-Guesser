@@ -18,6 +18,7 @@ import { NewsWire, NewsView } from "../modules/news/ui";
 import { BuildMode } from "../modules/tiles/ui";
 import { SiegeOverlay } from "../modules/unrest/ui";
 import { WarMap } from "../modules/theater/ui";
+import { EmbassyLayer } from "../modules/diplomacy/ui";
 import { DevMenu } from "./DevMenu";
 import { panels } from "./registry";
 
@@ -59,6 +60,7 @@ export function GameScreen() {
       <Dossier />
       <BuildMode />
       <WarMap />
+      <EmbassyLayer />
       <NewsView />
       <EventModal />
       <SiegeOverlay />

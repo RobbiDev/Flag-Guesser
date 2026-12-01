@@ -614,3 +614,12 @@ section#lens{width:262px;box-sizing:border-box}
 .cf-btns button{flex:1;height:42px;border:1px solid var(--edge);background:rgba(0,0,0,.3);color:var(--ink);cursor:pointer;font:700 16px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase}
 .cf-btns .cf-yes{border-color:var(--brass);background:rgba(214,173,85,.18);color:#fff}
 .cf-btns button:hover{background:rgba(214,173,85,.12)}
+/* embassy row: every embassy in a city, by flag */
+.embrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:4px 0 12px;clear:both}
+.emb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;border:1px solid rgba(42,35,26,.35);background:rgba(255,250,235,.3);cursor:pointer;text-align:left;color:#2a231a}
+.emb:hover{background:#2a231a;color:#f1ead8}
+.emb .embflag{width:30px;height:20px;object-fit:contain;display:block}
+.emb b{font:600 13px Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emb span{font:600 12px Inter;color:#5a5040}
+.emb span.good{color:#2f4f7a}.emb span.bad{color:#a3302a}
+.emb:hover span{color:inherit}

@@ -369,6 +369,14 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] one window at a time: opening a panel, the inspector, a file or the news closes whichever was open, so pop-ups never stack on each other (only the confirm window sits over its own drawer, and the pause menu over everything)
 - [ ] richer "what happens" lines: modules can give actions structured costs and effects instead of the short hint
 
+### Embassies on the map
+
+- [x] our embassy stands in the capital of every country we have one in (a stone chancery behind a fence, the stars and stripes on the pole, a US EMBASSY tag), from about zoom 12, beside the city art; clicking it opens that country
+- [x] a capital with more than one embassy gets one embassy row (a street of chanceries with the first flags on their poles and a count) instead of a building each: washington starts with 58. clicking it lists every embassy there by flag, majors first, with how they see us; one more click opens that country
+- [x] opening or closing an embassy shows on the map right away
+- [ ] embassies between other countries (the sim only knows ours, so only ours abroad and theirs in washington show)
+- [ ] an embassy row in a foreign capital once ai countries open embassies with each other
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
@@ -1265,6 +1273,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: embassies on the map: ours in each capital, theirs on one embassy row in washington with a clickable list (Robby asked)
 - 2026-12-01: real flags from Robby's svg set (1936 versions drawn where the flag has changed), flags at their own shape, the stance as a plain line instead of a stamp (Robby asked)
 - 2026-12-01: the inspector is the nation view's left drawer (flag, leader, numbers, buttons); only one window open at a time (Robby asked)
 - 2026-12-01: the inspector drawer with flags and confirm windows replaces the pinned field card; states highlight their border; province clicks once province lines show (Robby asked)
@@ -1495,6 +1504,8 @@ Calls Claude Code made on its own, each with a one line reason.
 - capitals and cities abroad come from natural earth's populated places (public domain), matched to the 1936 capital names (Nanking, Ciudad Trujillo...); their sizes use today's numbers, only to rank the labels
 - farms and quarries need no town (they're land, not a town's buildings); housing, industry, power, transport and services do
 - state buildings take one of the state's 3 slots wherever in the state they stand; national buildings stand on a county but use none of its slots
+
+- an embassy is one relation flag in the sim (we have one there, they have one here), so the map draws ours in their capital and theirs in washington from the same flag; capitals with several embassies get one embassy row, so washington doesn't fill up with 58 buildings
 
 ### Questions for Robby
 

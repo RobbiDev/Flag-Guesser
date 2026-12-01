@@ -250,3 +250,4 @@ export function diplomacyStats(game: GameState): TopStat[] {
 }
 
 export { diplomacyMode } from "./mapModes";
+export { EmbassyLayer, embassyRowCard } from "./Embassies";

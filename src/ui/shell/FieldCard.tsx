@@ -31,6 +31,7 @@ export function FieldCard() {
   const sources = cardSources.filter((s) => s.kind === card.kind);
   let header: CardHeader | null = null;
   const meters: CardMeter[] = [];
+  const Body = sources.find((x) => x.body)?.body;
   const actions: CardAction[] = [];
   for (const s of sources) {
     header ??= s.header?.(game, card.id) ?? null;
@@ -43,7 +44,7 @@ export function FieldCard() {
   const list = actions.filter((a) => a.ui !== "file");
   const go = (a: CardAction) => {
     const store = useGameStore.getState();
-    if (a.ui === "file") store.openFile({ kind: card.kind as "state" | "country" | "city", id: card.id });
+    if (a.ui === "file") store.openFile({ kind: card.kind, id: card.id });
     if (a.ui === "panel" && a.panel) store.setOpenPanel(a.panel);
     if (a.ui === "enter_city") { enterCity(card.lon, card.lat, card.kind === "county" ? Number(card.id) : undefined); store.showCard(null); }
     if (a.ui === "state" && a.panel) store.showCard({ kind: "state", id: a.panel, lon: card.lon, lat: card.lat });
@@ -74,6 +75,7 @@ export function FieldCard() {
             {meters.slice(0, 6).map((m) => <Bar3 key={m.label} label={m.label} value={m.value} text={m.text} />)}
           </>
         )}
+        {Body && <Body id={card.id} />}
         {list.length > 0 && (
           <>
             <H>Actions</H>
