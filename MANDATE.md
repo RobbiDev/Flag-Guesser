@@ -361,9 +361,10 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 
 ### The inspector and province clicks
 
-- [x] clicking a country, state, city or province opens a drawer from the right (the inspector) instead of the paper card pinned to the map: a flag for countries (simple 1936 flags for the majors, plain bands in the map color for the rest), a seal for the others, the numbers that matter, and the actions as plain buttons with no description under each
+- [x] clicking a country, state, city or province opens the same left paper drawer as the nation view (the flag in the top bar), instead of the paper card pinned to the map: a big flag for countries with their leader (simple 1936 flags for the majors, plain bands in the map color for the rest), a seal for the others, the numbers that matter, and the actions as plain buttons with no description under each
 - [x] actions that do something ask first in a small window that says what will happen (enter does it, esc backs out); buttons that only open things (the full file, a panel, build mode) go straight there
 - [x] a picked state's border is drawn in gold; zoomed in far enough to see province lines, a click picks the province (its own inspector: town, slots, build here, found a town, its state) with its outline in gold; zoom out to pick the state
+- [x] one window at a time: opening a panel, the inspector, a file or the news closes whichever was open, so pop-ups never stack on each other (only the confirm window sits over its own drawer, and the pause menu over everything)
 - [ ] richer "what happens" lines: modules can give actions structured costs and effects instead of the short hint
 
 ### V1.1 (ideas after the UI pass)
@@ -1262,6 +1263,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: the inspector is the nation view's left drawer (flag, leader, numbers, buttons); only one window open at a time (Robby asked)
 - 2026-12-01: the inspector drawer with flags and confirm windows replaces the pinned field card; states highlight their border; province clicks once province lines show (Robby asked)
 - 2026-12-01: full-screen panels over a blurred map, a research tech tree, and a pause menu in the middle of the screen (Robby asked)
 - 2026-12-01: cleanup and performance pass: sim days about 45% faster, no idle map redraws, fast picking, smaller css, dead code removed, a round of polish (Robby asked)

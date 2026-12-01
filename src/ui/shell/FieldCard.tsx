@@ -1,5 +1,5 @@
-// the inspector: click a country, state, city or (zoomed in) a province and a drawer slides in from
-// the right with its flag or seal, the numbers that matter and its actions as plain buttons. an
+// the inspector: click a country, state, city or (zoomed in) a province and the left drawer slides in
+// (the same one as the nation view) with its flag or seal, the numbers that matter and its actions as plain buttons. an
 // action that does something asks first in a small window that says what will happen; buttons that
 // only open things (the full file, a panel, build mode) go straight there. modules supply the
 // content through cardSources in the registry.
@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { project } from "../../render/geo";
 import { useGameStore } from "../store";
-import { Meter } from "../kit";
+import { Bar3, H, PanelHead, Portrait } from "../kit";
 import { cardSources } from "../registry";
 import type { CardAction, CardHeader, CardMeter } from "../contrib";
 import { mapHandle } from "./MapStage";
@@ -26,10 +26,6 @@ export function FieldCard() {
   const showCard = useGameStore((s) => s.showCard);
   const [confirm, setConfirm] = useState<CardAction | null>(null);
   useEffect(() => { setConfirm(null); }, [card?.kind, card?.id]);
-  useEffect(() => {
-    document.body.classList.toggle("inspecting", !!card);
-    return () => document.body.classList.remove("inspecting");
-  }, [card]);
 
   if (!card) return null;
   const sources = cardSources.filter((s) => s.kind === card.kind);
@@ -55,25 +51,36 @@ export function FieldCard() {
   const run = (a: CardAction) => (a.order ? setConfirm(a) : go(a));
   return (
     <>
-      <aside id="inspector" className="steel" aria-label={header.title}>
-        <div className="in-head">
-          {card.kind === "country" ? <Flag id={card.id} /> : <span className={`in-seal ${card.kind}`}>{header.stamp}</span>}
-          <div className="in-title">
-            <h3>{header.title}</h3>
-            <span>{header.sub}</span>
-          </div>
-          <button className="in-x" aria-label="Close" title="Close (Esc)" onClick={() => showCard(null)}>×</button>
-        </div>
-        {meters.length > 0 && <div className="in-meters">{meters.slice(0, 6).map((m) => <Meter key={m.label} label={m.label} value={m.value} text={m.text} />)}</div>}
-        {list.length > 0 && (
-          <div className="in-acts">
-            {list.map((a) => (
-              <button key={a.id} className="in-act" disabled={a.disabled} title={a.disabled ? a.hint : undefined} onClick={() => run(a)}>{a.label}</button>
-            ))}
+      {/* the same paper drawer as the nation view (the flag in the top bar), for whatever you clicked */}
+      <section id="inspector" className="paper drawer open" aria-label={header.title}>
+        <PanelHead title={header.title} onClose={() => showCard(null)} />
+        {card.kind === "country" ? <Flag id={card.id} className="bigflag" /> : <span className={`bigseal ${card.kind}`}>{header.stamp}</span>}
+        <p className="gov">{header.sub}</p>
+        {card.kind === "country" && <span className={`relstamp ${header.stampTone}`}>{header.stamp}</span>}
+        {header.leader && (
+          <div className="leader">
+            <Portrait name={header.leader} />
+            <div><b>{header.leader}</b><small>{card.kind === "country" ? "Head of government" : ""}</small></div>
           </div>
         )}
+        {meters.length > 0 && (
+          <>
+            <H>At a glance</H>
+            {meters.slice(0, 6).map((m) => <Bar3 key={m.label} label={m.label} value={m.value} text={m.text} />)}
+          </>
+        )}
+        {list.length > 0 && (
+          <>
+            <H>Actions</H>
+            <div className="in-acts">
+              {list.map((a) => (
+                <button key={a.id} className="in-act" disabled={a.disabled} title={a.disabled ? a.hint : undefined} onClick={() => run(a)}>{a.label}</button>
+              ))}
+            </div>
+          </>
+        )}
         {file && <button className="in-file" onClick={() => go(file)}>{file.label}</button>}
-      </aside>
+      </section>
       {confirm && (
         <div className="confirm" role="dialog" aria-label={confirm.label} onMouseDown={(e) => { if (e.target === e.currentTarget) setConfirm(null); }}
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setConfirm(null); } }}>

@@ -119,11 +119,11 @@ select{flex:1;min-width:120px;min-height:30px;font:500 13px Inter,sans-serif;bac
 #wire:hover .roll{animation-play-state:paused}
 @keyframes roll{to{transform:translateX(-50%)}}
 /* nation view from the flag */
-#nation{position:fixed;left:10px;top:100px;width:min(440px,calc(100% - 20px));max-height:calc(100% - 112px);overflow:auto;z-index:6;padding:18px 20px 20px;transform:translateX(-112%);transition:transform .28s ease}
-#nation.open{transform:none}
-#nation .bigflag{width:120px;height:75px;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.35);float:right;margin:0 0 8px 12px}
-#nation h2{margin:0;font:800 30px/1 "Barlow Condensed";text-transform:uppercase}
-#nation .gov{font:16px/1.4 "Source Serif 4",Georgia,serif;color:#4d4333;margin:6px 0 12px}
+#nation,.drawer{position:fixed;left:10px;top:100px;width:min(440px,calc(100% - 20px));max-height:calc(100% - 112px);overflow:auto;z-index:6;padding:18px 20px 20px;transform:translateX(-112%);transition:transform .28s ease}
+#nation.open,.drawer.open{transform:none}
+#nation .bigflag,.drawer .bigflag{width:120px;height:75px;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.35);float:right;margin:0 0 8px 12px}
+#nation h2,.drawer h2{margin:0;font:800 30px/1 "Barlow Condensed";text-transform:uppercase}
+#nation .gov,.drawer .gov{font:16px/1.4 "Source Serif 4",Georgia,serif;color:#4d4333;margin:6px 0 12px}
 .leader{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border:1.5px solid rgba(42,35,26,.5);background:rgba(255,255,255,.12);clear:both}
 .portrait{width:72px;height:86px;background:linear-gradient(#5a4c38,#2b231a);display:grid;place-items:end center;overflow:hidden}
 .leader b{font:800 20px/1 "Barlow Condensed";text-transform:uppercase;display:block}

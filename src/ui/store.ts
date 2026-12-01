@@ -127,10 +127,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setPaused: (paused) => set({ paused }),
   togglePause: () => set({ paused: !get().paused }),
   setSpeed: (speed) => set({ speed: Math.max(1, Math.min(5, speed)) }),
-  setOpenPanel: (openPanel) => set({ openPanel, card: openPanel ? null : get().card }),
-  showCard: (card) => set({ card }),
-  openFile: (file) => set({ file, card: file ? null : get().card }),
-  setNews: (open) => set({ newsOpen: open, paused: open ? true : get().paused }),
+  // only one window is open at a time (a panel, the inspector, a file or the news): opening one
+  // closes the others, so they never pile up on top of each other. closing one leaves the rest alone
+  setOpenPanel: (openPanel) => set(openPanel ? { openPanel, card: null, file: null, newsOpen: false } : { openPanel }),
+  showCard: (card) => set(card ? { card, openPanel: null, file: null, newsOpen: false } : { card }),
+  openFile: (file) => set(file ? { file, card: null, openPanel: null, newsOpen: false } : { file }),
+  setNews: (open) => set(open ? { newsOpen: true, paused: true, card: null, openPanel: null, file: null } : { newsOpen: false }),
   setMapMode: (mapMode) => set({ mapMode }),
   setMapGroup: (mapGroup) => set({ mapGroup }),
   addSlip: (slip) => {

@@ -175,7 +175,8 @@ export const countryCard: CardSource = {
     const rel = diplomacyApi.getRelation(game, id);
     return {
       title: c.name,
-      sub: `${GOV_LABEL[c.government] ?? "Nation"}, led by ${c.leader.name}. ${rel?.embassy ? "Embassy open." : "No embassy."}`,
+      leader: c.leader.name,
+      sub: `${GOV_LABEL[c.government] ?? "Nation"}. ${rel?.embassy ? "Embassy open." : "No embassy."}`,
       stamp: atWar ? "At war" : o > 30 ? "Friendly" : o < -20 ? "Hostile" : "Neutral",
       stampTone: atWar || o < -20 ? "red" : o > 30 ? "blue" : "black",
     };

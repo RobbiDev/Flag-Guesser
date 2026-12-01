@@ -38,6 +38,7 @@ export interface CardAction {
 }
 export interface CardHeader {
   title: string;
+  leader?: string; // a person to show with a portrait (a country's leader)
   sub: string;
   stamp: string;
   stampTone: "red" | "blue" | "black";

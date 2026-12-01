@@ -586,26 +586,19 @@ section#lens{width:262px;box-sizing:border-box}
 .rs-y{font:600 11px Inter;letter-spacing:0;color:#7a6a50;flex:none}
 .fp-body .bar3{grid-template-columns:220px minmax(0,1fr) 80px;font-size:15px}
 
-/* ---------- the inspector: a drawer from the right for whatever you clicked ---------- */
-#inspector{position:fixed;right:12px;top:112px;width:340px;max-height:calc(100vh - 290px);z-index:6;display:flex;flex-direction:column;padding:14px 14px 12px;clip-path:var(--cut);box-shadow:0 20px 50px rgba(0,0,0,.55);animation:inslide .18s ease-out;overflow:auto}
-@keyframes inslide{from{transform:translateX(30px);opacity:0}}
-body.inspecting #dispatches{opacity:0;pointer-events:none}
-.in-head{display:flex;gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--edge);margin-bottom:10px}
-.in-head .cflag,.in-head .flag{flex:none;width:72px;height:48px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.in-seal{flex:none;display:grid;place-items:center;width:58px;height:48px;border:1px solid rgba(214,173,85,.55);background:rgba(214,173,85,.1);font:800 12px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--brass);text-align:center;line-height:1.05;padding:2px}
-.in-title{flex:1;min-width:0}
-.in-title h3{margin:0;font:800 24px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em;color:var(--ink)}
-.in-title span{display:block;margin-top:3px;font:13px/1.4 Inter;color:var(--dim)}
-.in-x{flex:none;align-self:flex-start;width:28px;height:28px;border:1px solid var(--edge);background:rgba(0,0,0,.3);color:var(--ink);cursor:pointer;font:700 16px Inter}
-.in-meters .meter{grid-template-columns:118px minmax(0,1fr) 48px;color:var(--ink);font-size:14px}
-.in-meters .meter .track{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18)}
-.in-meters .meter .fill{background:var(--brass)}
-.in-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
-.in-act{min-height:40px;padding:6px 10px;border:1px solid var(--edge);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.2));color:var(--ink);cursor:pointer;font:700 14px/1.15 "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;text-align:center}
-.in-act:hover:not(:disabled){border-color:var(--brass);background:rgba(214,173,85,.12);color:#fff}
-.in-act:disabled{opacity:.4;cursor:not-allowed}
-.in-file{margin-top:10px;height:34px;border:1px solid rgba(214,173,85,.45);background:rgba(214,173,85,.08);color:var(--brass);cursor:pointer;font:700 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase}
-.in-file:hover{background:rgba(214,173,85,.18)}
+/* ---------- the inspector: the same paper drawer as the nation view ---------- */
+.drawer{top:108px;max-height:calc(100% - 120px);width:min(440px,calc(100% - 20px))}
+.drawer .phead h2{margin-top:0}
+.drawer .bigflag{width:120px;height:80px}
+.bigseal{float:right;display:grid;place-items:center;width:96px;height:64px;margin:0 0 8px 12px;border:2px solid #2a231a;font:800 15px/1.05 "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;color:#2a231a;text-align:center;transform:rotate(-3deg);opacity:.8}
+.relstamp{display:inline-block;font:800 13px "Barlow Condensed";letter-spacing:.12em;text-transform:uppercase;border:2px solid currentColor;padding:1px 8px;transform:rotate(-3deg);margin:0 0 10px;color:#2a231a}
+.relstamp.red{color:#a3302a}.relstamp.blue{color:#2f4f7a}
+.drawer .in-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;clear:both}
+.drawer .in-act{min-height:42px;padding:6px 10px;border:1px solid rgba(42,35,26,.55);background:rgba(255,250,235,.35);color:#2a231a;cursor:pointer;font:700 15px/1.15 "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;text-align:center;box-shadow:0 2px 0 rgba(42,35,26,.2)}
+.drawer .in-act:hover:not(:disabled){background:#2a231a;color:#f1ead8}
+.drawer .in-act:disabled{opacity:.4;cursor:not-allowed}
+.drawer .in-file{width:100%;margin-top:10px;height:38px;border:1px solid #2a231a;background:#2a231a;color:#f1ead8;cursor:pointer;font:700 14px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase}
+.drawer .in-file:hover{background:#3d3326}
 
 /* ---------- confirm: what an action will do, before it happens ---------- */
 .confirm{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:rgba(8,10,14,.45);backdrop-filter:blur(4px);animation:pmfade .12s ease-out}
