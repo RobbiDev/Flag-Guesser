@@ -34,7 +34,7 @@ export function chooseOption(state: EventsState, instance: EventInstance, option
       day: ctx.game.meta.day + option.next.days,
       ...(instance.stateId ? { stateId: instance.stateId } : {}),
       vars: instance.vars,
-      causes: [...instance.causes, { label: `You chose: ${option.label}` }],
+      causes: [...instance.causes, { label: `You chose: ${fillText(option.label, instance.vars)}` }],
     });
   }
   finish(state, instance, ctx);

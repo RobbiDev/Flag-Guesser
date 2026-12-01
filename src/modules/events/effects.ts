@@ -80,7 +80,7 @@ export function applyEffects(ctx: ModuleContext, effects: EventEffect[], stateId
 }
 
 // a short readable line for an effect, shown under each option
-export function describeEffect(game: GameState, effect: EventEffect, stateId?: string): string {
+export function describeEffect(game: GameState, effect: EventEffect, stateId?: string, vars: Record<string, string> = {}): string {
   const where = effect.scope === "state" && stateId ? ` in ${territoryApi.getStateName(game, stateId)}` : "";
   const v = effect.value ?? 0;
   const sign = v > 0 ? "+" : "";
@@ -100,8 +100,8 @@ export function describeEffect(game: GameState, effect: EventEffect, stateId?: s
     case "infrastructure": return `${effect.key ?? "roads"} ${sign}${Math.round(v * 100)}${where}`;
     case "opinion": {
       // name the country: one choice can move several countries' opinions
-      const id = effect.country ?? "";
-      const name = id && !id.includes("{") ? diplomacyApi.getCountryName(game, id) : "";
+      const id = (effect.country ?? "").replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+      const name = id ? diplomacyApi.getCountryName(game, id) : "";
       return `${name ? `${name}${name.endsWith("s") ? "'" : "'s"}` : "Their"} opinion of us ${sign}${v}`;
     }
     case "tension": return `World tension ${sign}${v}`;

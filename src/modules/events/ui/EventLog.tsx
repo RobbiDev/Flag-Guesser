@@ -33,12 +33,12 @@ export function EventLogPanel() {
         node: (
           <Card2 key={`e:${instance.id}`} onClick={() => setOpen(open === instance.id ? null : instance.id)}>
             <div className="lawc">
-              <div><b>{fillText(def.title, instance.vars)}</b><small>{where}, {dateOf(instance.day)}. {instance.outcome ? `Outcome: ${instance.outcome}.` : option ? `You chose: ${option.label}` : ""}</small></div>
+              <div><b>{fillText(def.title, instance.vars)}</b><small>{where}, {dateOf(instance.day)}. {instance.outcome ? `Outcome: ${instance.outcome}.` : option ? `You chose: ${fillText(option.label, instance.vars)}` : ""}</small></div>
               <Stamp tone={def.important ? "red" : "black"}>{def.important ? "Major" : "Event"}</Stamp>
             </div>
             {open === instance.id && (
               <>
-                {option && <Chips effects={effectChips(game, option.effects, instance.stateId)} />}
+                {option && <Chips effects={effectChips(game, option.effects, instance.stateId, instance.vars)} />}
                 <div className="chain">{instance.causes.map((c, i) => <span key={i} style={{ display: "contents" }}><span>{c.label}</span>{i < instance.causes.length - 1 && <i>→</i>}</span>)}</div>
               </>
             )}

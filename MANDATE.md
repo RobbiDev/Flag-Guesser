@@ -1228,6 +1228,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: fix: event options and their effect chips fill in the event's details ("Feed {countryName}..." showed the raw placeholder, opinion chips said "Their"); a test checks every option only uses details its event has
 - 2026-12-01: fixes: event opinion chips name the country (one choice can move several countries), march arrows show the whole way to the destination, one per destination in a stack (they stopped after 14 provinces)
 - 2026-12-01: troops visible in every overlay (orders in the military one), the cities and infrastructure overlays merged into Development, the Build button only in Development (Robby asked)
 - 2026-12-01: bases on the map tiles (army bases, airfields and navy yards where the war department's real bases are) and build mode tied to the cities overlay (Robby asked)
