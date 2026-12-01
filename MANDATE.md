@@ -386,6 +386,15 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [ ] ai countries actually offering peace (now the alert only says when they'd accept our terms)
 - [ ] national spirits being developed (a focus tree) and its alert
 
+### Main menu and country select (hoi style)
+
+- [x] the title page sits over our world map, blurred: continue (the latest save), new game, load game (saves and file import) and settings (chief of staff tips)
+- [x] new game shows the whole world map sharp behind the menu, just land and political colors, no cities or names; start dates across the top (1936 open, 1950, 2001 and 2026 marked soon)
+- [x] the country picker: the seven majors as big flags, a curated row of others (china, canada, mexico, spain, poland, czechoslovakia, turkey, brazil, argentina, australia, sweden, ethiopia), and "other countries" hides the panel so you click any country on the map; the picked country is lit on the map and the rest dim
+- [x] the picked country shows its leader, government, capital, army and economy, and a short history; select country opens a confirm window with leader name, difficulty and history mode. only the us starts; any other country says it isn't playable yet
+- [ ] playing a country other than the united states
+- [ ] the 1950, 2001 and 2026 starts
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
@@ -1282,6 +1291,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: a hoi-style main menu over the world map, a new game page with start dates, flags and pick-on-the-map country select, and a confirm window; the description next to the research slot is gone (Robby asked)
 - 2026-12-01: research slots with a hoi-style tech tree, the research budget moved to the budget, alerts under the panel strip (Robby asked)
 - 2026-12-01: embassies on the map: ours in each capital, theirs on one embassy row in washington with a clickable list (Robby asked)
 - 2026-12-01: real flags from Robby's svg set (1936 versions drawn where the flag has changed), flags at their own shape, the stance as a plain line instead of a stamp (Robby asked)
@@ -1516,6 +1526,8 @@ Calls Claude Code made on its own, each with a one line reason.
 - state buildings take one of the state's 3 slots wherever in the state they stand; national buildings stand on a county but use none of its slots
 
 - an embassy is one relation flag in the sim (we have one there, they have one here), so the map draws ours in their capital and theirs in washington from the same flag; capitals with several embassies get one embassy row, so washington doesn't fill up with 58 buildings
+- the menu map is the real game map with labels and cities turned off, so it costs nothing extra to keep in step; countries other than the us can be picked and read about but the confirm window won't start them, and other start dates show but are disabled
+- the menu game seed is random per confirm window; the custom game options moved from the old menu into the confirm window
 
 ### Questions for Robby
 

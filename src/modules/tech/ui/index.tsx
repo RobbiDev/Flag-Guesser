@@ -96,7 +96,7 @@ function TechTree({ slot, onClose, onPick }: { slot: number; onClose: () => void
       <div className="tt-sheet">
         <div className="tt-head">
           <b>Research slot {slot + 1}</b>
-          <span>Pick a technology. Gold ones are open now; grey ones need what leads to them.</span>
+          <span />
           <button className="tt-x" onClick={onClose}>Close</button>
         </div>
         <div className="tt-scroll">

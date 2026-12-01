@@ -18,7 +18,7 @@ import type { MapModeContext, MapModeDef } from "../contrib";
 export const mapHandle: { map: ProvinceMap | null; afterDraw: Set<() => void> } = { map: null, afterDraw: new Set() };
 
 let dataPromise: Promise<[ProvinceFile, RegionData[], StateShape[]]> | null = null;
-function loadData() {
+export function loadMapData() {
   if (!dataPromise) {
     const base = import.meta.env.BASE_URL;
     const get = (f: string) => fetch(`${base}maps/${f}`).then((r) => r.json());
@@ -143,7 +143,7 @@ export function MapStage() {
       store.showCard({ kind: "country", id: owner, lon: hit.country.lon, lat: hit.country.lat });
     };
 
-    Promise.all([loadData(), fontsReady()]).then(([[file, regions, states]]) => {
+    Promise.all([loadMapData(), fontsReady()]).then(([[file, regions, states]]) => {
       if (cancelled) return;
       const game = useGameStore.getState().game;
       map.load(file, regions, states, (owner) => (game ? diplomacyApi.getCountryName(game, owner) : owner));
