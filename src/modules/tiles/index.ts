@@ -260,6 +260,12 @@ export const tilesApi = {
     const hit = Object.entries(tiles).find(([, t]) => t.cityId === cityId);
     return hit ? Number(hit[0]) : -1;
   },
+  // research labs and national research centers standing: each is one more research slot
+  researchFacilities(game: GameState): number {
+    let n = 0;
+    for (const t of Object.values(slice(game)?.tiles ?? {})) for (const b of t.items) if (b.weeks === 0 && !b.razing && (b.kind === "research_lab" || b.kind === "nuclear_center")) n++;
+    return n;
+  },
   // universities built during the game, for research
   universities(game: GameState): number {
     let n = 0;

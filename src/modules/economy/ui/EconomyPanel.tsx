@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { economyApi, GOODS } from "../index";
+import { techApi } from "../../tech";
 import { useDispatch, useGame, Sparkline } from "../../../ui/components";
 import { ArcGauge, Bar3, BigStat, Card2, H, Slider, Tabs, TONE, Tile } from "../../../ui/kit";
 import { money, pct } from "../../../ui/format";
@@ -67,6 +68,10 @@ function Control() {
       {Object.entries(base).map(([line, value]) => (
         <Slider key={line} label={economyApi.lineLabel(game, line)} value={value} min={0} max={Math.max(value * 3, 100)} step={5} text={money(value)} onChange={(v) => dispatch({ type: "economy/set_spending", line, value: v })} />
       ))}
+      {techApi.isActive(game) && (() => {
+        const budget = techApi.getState(game)!.budget;
+        return <Slider label="Federal research" value={budget} min={0} max={200} step={5} text={money(budget)} onChange={(value) => dispatch({ type: "tech/set_budget", value })} />;
+      })()}
       <p className="note2">The rest of the budget comes from laws and programs. Change those in Laws.</p>
     </div>
   );

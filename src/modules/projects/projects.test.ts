@@ -48,7 +48,7 @@ describe("cities, projects and tech", () => {
   });
 
   it("researches a tech", () => {
-    let game = step(start(), registry, [{ type: "tech/set_budget", value: 200 }, { type: "tech/research", techId: "hybrid_corn" }]);
+    let game = step(start(), registry, [{ type: "tech/set_budget", value: 200 }, { type: "tech/research", techId: "hybrid_corn", slot: 0 }]);
     for (let i = 0; i < 20 && !techApi.has(game, "hybrid_corn"); i++) game = runDays(game, registry, 15);
     expect(techApi.has(game, "hybrid_corn")).toBe(true);
     expect(techApi.techs.length).toBeGreaterThanOrEqual(30);

@@ -51,6 +51,19 @@ export interface CardSource {
   body?: ComponentType<{ id: string }>; // anything else the inspector should show (a list, a grid)
 }
 
+// a warning icon under the panel strip, hoi style: shows while when() is true, says what's wrong on
+// hover, and opens the right place on click (a panel id, or a file)
+export interface AlertDef {
+  id: string;
+  icon: IconName;
+  tone: "bad" | "warn" | "good";
+  when: (game: GameState) => boolean;
+  title: (game: GameState) => string;
+  text: (game: GameState) => string;
+  panel?: string; // the panel to open
+  file?: (game: GameState) => { kind: "event"; id: string } | null;
+}
+
 // one tab of a state, city or foreign file (the folder at the bottom)
 export interface FileTab {
   kind: PlaceKind;

@@ -66,8 +66,8 @@ export const BUILDS: Record<BuildKind, BuildDef> = {
   mine: { name: "Quarry", cat: "land", cost: 2, weeks: 6, note: "Stone and gravel", year: 1900, jobs: 2, capacity: { good: "steel", amount: 0.03 } },
   steel_mill: { name: "Steel mill", cat: "state", scope: "state", cost: 14, weeks: 20, note: "Steel +++, smoke ++", year: 1900, town: true, jobs: 15, smoke: 3, capacity: { good: "steel", amount: 0.2 } },
   shipyard: { name: "Shipyard", cat: "state", scope: "state", cost: 16, weeks: 24, note: "Ships and arms", year: 1900, town: true, water: true, jobs: 12, smoke: 1, capacity: { good: "arms", amount: 0.1 } },
-  research_lab: { name: "Research lab", cat: "state", scope: "state", cost: 10, weeks: 18, note: "Research +++", year: 1900, town: true, jobs: 2, research: 2 },
-  nuclear_center: { name: "Nuclear research center", cat: "nation", scope: "nation", limit: 1, cost: 60, weeks: 52, note: "Research +++++, one in the country", year: 1942, town: true, jobs: 6, research: 6 },
+  research_lab: { name: "Research lab", cat: "state", scope: "state", cost: 10, weeks: 18, note: "Research ++, one more research slot", year: 1900, town: true, jobs: 2, research: 2 },
+  nuclear_center: { name: "Nuclear research center", cat: "nation", scope: "nation", limit: 1, cost: 60, weeks: 52, note: "Research +++, one more research slot, one in the country", year: 1942, town: true, jobs: 6, research: 6 },
   proving_ground: { name: "Army proving ground", cat: "nation", scope: "nation", limit: 1, cost: 15, weeks: 26, note: "Weapons research, one in the country", year: 1900, jobs: 3, research: 2, capacity: { good: "arms", amount: 0.1 } },
 };
 
