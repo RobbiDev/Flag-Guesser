@@ -47,8 +47,8 @@ export const panels: PanelDef[] = [
     lede: () => "Where the money comes from and where it goes, per year." },
   { id: "works", slot: "rail", name: "Public works", icon: "works", component: ProjectsPanel, available: on("projects"),
     lede: () => "Big projects take years, need Congress to fund them, and put people to work." },
-  { id: "research", slot: "rail", size: "full", name: "Research", icon: "research", component: TechPanel, available: on("tech"),
-    lede: () => "Pick what your scientists and engineers work on." },
+  { id: "research", slot: "rail", name: "Research", icon: "research", component: TechPanel, available: on("tech"),
+    lede: () => "Each slot works on one technology. Click a slot to pick one." },
   { id: "world", slot: "rail", size: "full", name: "The world", icon: "world", component: WorldPanel, available: on("diplomacy"),
     lede: (game) => `How the major powers see you right now. World tension is ${Math.round(diplomacyApi.getTension(game))}.` },
   { id: "military", slot: "rail", size: "full", name: "Military", icon: "military", component: MilitaryPanel, available: on("military"),
@@ -85,3 +85,17 @@ export const mapModes: MapModeDef[] = [
 export function topStats(game: GameState): TopStat[] {
   return [...economyStats(game).slice(0, 1), ...executiveStats(game), ...populationStats(game), ...economyStats(game).slice(1), ...diplomacyStats(game)];
 }
+
+// alerts under the panel strip, most urgent first
+import { techAlerts } from "../modules/tech/ui";
+import { populationAlerts } from "../modules/population/ui";
+import { economyAlerts } from "../modules/economy/ui";
+import { congressAlerts } from "../modules/congress/ui";
+import { eventAlerts } from "../modules/events/ui";
+import { militaryAlerts } from "../modules/military/ui";
+import { unrestAlerts } from "../modules/unrest/ui";
+import { projectAlerts } from "../modules/projects/ui";
+import type { AlertDef } from "./contrib";
+export const alerts: AlertDef[] = [
+  ...militaryAlerts, ...unrestAlerts, ...eventAlerts, ...congressAlerts, ...economyAlerts, ...populationAlerts, ...techAlerts, ...projectAlerts,
+];

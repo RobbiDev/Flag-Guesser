@@ -377,6 +377,15 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [ ] embassies between other countries (the sim only knows ours, so only ours abroad and theirs in washington show)
 - [ ] an embassy row in a foreign capital once ai countries open embassies with each other
 
+### Research slots and alerts (hoi style)
+
+- [x] research has slots: the us starts with 3 (scenario data researchSlots), plus one for each research lab and national research center standing, up to 6. every slot works at the national rate; switching a slot keeps half its progress; a tech can't be in two slots
+- [x] the research drawer lists the slots (what, how far, days left; idle ones dashed); click a slot and the tech tree opens over the map: years across the top, a band per branch, elbow lines to what each tech leads to, green done, gold open, blue in a slot, grey locked; hover for what it does, click to put it in that slot
+- [x] the research budget slider moved to the budget's set spending tab
+- [x] alerts under the panel strip: an idle research slot, a bill on your desk, an event waiting, low approval or stability, an empty treasury, mass unemployment, an uprising, at war, an enemy beaten badly enough to concede, no public works under way. hover says what, a click opens the place to fix it; modules supply them (AlertDef)
+- [ ] ai countries actually offering peace (now the alert only says when they'd accept our terms)
+- [ ] national spirits being developed (a focus tree) and its alert
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
@@ -1273,6 +1282,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: research slots with a hoi-style tech tree, the research budget moved to the budget, alerts under the panel strip (Robby asked)
 - 2026-12-01: embassies on the map: ours in each capital, theirs on one embassy row in washington with a clickable list (Robby asked)
 - 2026-12-01: real flags from Robby's svg set (1936 versions drawn where the flag has changed), flags at their own shape, the stance as a plain line instead of a stamp (Robby asked)
 - 2026-12-01: the inspector is the nation view's left drawer (flag, leader, numbers, buttons); only one window open at a time (Robby asked)

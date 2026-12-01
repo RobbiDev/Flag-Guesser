@@ -16,6 +16,7 @@ import { FieldCard } from "./shell/FieldCard";
 import { Dossier, EventModal, useAutoOpenEvents } from "./shell/Dossier";
 import { NewsWire, NewsView } from "../modules/news/ui";
 import { BuildMode } from "../modules/tiles/ui";
+import { Alerts } from "./shell/Alerts";
 import { SiegeOverlay } from "../modules/unrest/ui";
 import { WarMap } from "../modules/theater/ui";
 import { EmbassyLayer } from "../modules/diplomacy/ui";
@@ -53,6 +54,7 @@ export function GameScreen() {
         <PanelBar />
         <NewsWire />
       </div>
+      <Alerts />
       <PanelSlots />
       <Dispatches />
       <Lens />

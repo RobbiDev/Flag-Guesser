@@ -275,3 +275,4 @@ function Wars() {
 }
 
 export { armyMode } from "./mapModes";
+export { militaryAlerts } from "./alerts";
