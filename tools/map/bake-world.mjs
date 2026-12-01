@@ -236,7 +236,11 @@ const out = {
   nb,
 };
 fs.writeFileSync(path.join(root, "src/scenarios/1936/theater.json"), JSON.stringify(out));
-fs.writeFileSync(path.join(root, "public/maps/world-provinces.json"), JSON.stringify({ source: out.source, offset: countyCount, provinces: shapes }));
+// the countries that share a land border with the counties. the map draws them from these provinces
+// instead of their 1938 shapes, so their border lines up with the county border
+const borderOwners = [...new Set(nb.flatMap((list, i) => (i < countyCount ? list.filter((j) => j >= countyCount).map((j) => provinces[j].owner) : [])))].sort();
+shapes.forEach((sh, i) => { sh.owner = provinces[countyCount + i].owner; });
+fs.writeFileSync(path.join(root, "public/maps/world-provinces.json"), JSON.stringify({ source: out.source, offset: countyCount, border: borderOwners, provinces: shapes }));
 const owners = new Map();
 for (const p of provinces) owners.set(p.owner, (owners.get(p.owner) ?? 0) + 1);
 console.log(`baked ${provinces.length} provinces (${countyCount} counties, ${shapes.length} foreign, ${skipped} skipped), ${capitals.length} capitals, ${owners.size} owners`);

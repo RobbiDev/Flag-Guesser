@@ -3,11 +3,11 @@
 // how it works:
 // 1. us counties (topology, shared arcs) and 1938 world regions are projected once into cached Path2Ds
 // 2. a map mode is a color per county and per country, plus optional icons
-// 3. hover and clicks read a hidden pick canvas where every province is filled with its own color
+// 3. hover and clicks test the real shapes under the cursor (bounding box, then point in path)
 // 4. the world is drawn in copies east to west so it wraps; up and down stop at the poles
 //
 // canvas 2d instead of pixi: ~3,300 static filled paths redraw faster as cached Path2Ds than as pixi
-// graphics, and the pick buffer, curved per-letter labels and paper grain are all plain canvas calls.
+// graphics, curved per-letter labels and paper grain are all plain canvas calls.
 
 import { WORLD_LEFT, WORLD_W, clamp01, fbm, hash, project, unproject, type LonLat, type XY } from "./geo";
 import { buildCountryLabels, type CountryLabel } from "./labels";
@@ -75,7 +75,9 @@ export interface Foreign {
 }
 export interface ForeignFile {
   offset: number;
-  provinces: Array<{ name: string; polygons: number[][] }>;
+  // countries with a land border on the counties: drawn from their provinces, not their 1938 shape
+  border?: string[];
+  provinces: Array<{ name: string; owner?: string; polygons: number[][] }>;
 }
 
 export type Province = County | Country | Foreign;
@@ -106,6 +108,8 @@ export interface MapPaint {
   id: string;
   world?: boolean;
   county: (c: County) => string;
+  // the same color without the per-county wobble: zoomed out, counties merge into flat states
+  countyFlat?: (c: County) => string;
   country: (c: Country) => string;
   icons?: MapIcon[];
   showCities?: boolean;
@@ -127,13 +131,13 @@ export interface MapLayer {
   hover?(map: ProvinceMap, x: number, y: number): string | null; // tooltip html, or null
 }
 
+// counties show (their lines and their shading) only from this zoom in
+const COUNTY_K = 6;
 const BLANK: MapPaint = { id: "blank", county: () => "#5e86ae", country: () => "#3c424b" };
 
 export class ProvinceMap {
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
-  private pick = document.createElement("canvas");
-  private pctx = this.pick.getContext("2d", { willReadFrequently: true })!;
 
   counties: County[] = [];
   countries: Country[] = [];
@@ -141,6 +145,9 @@ export class ProvinceMap {
   foreign: Foreign[] = [];
   // lakes painted over the land: the 1938 shapes and provinces abroad run straight across them
   private lakes: { path: Path2D; box: Box }[] = [];
+  private flatFill: { color: string; path: Path2D }[] = [];
+  // mexico and canada as one shape each, built from their provinces so the border meets the counties
+  private borderShape = new Map<string, Path2D>();
   private foreignOffset = 0;
   private boxes = new Map<number, Box>(); // world-space bounds per province, to skip what's off screen
   private view: Box = [0, 0, 0, 0];
@@ -177,8 +184,6 @@ export class ProvinceMap {
   private ox = 0;
   private screenBoxes: number[][] = [];
   private frameQueued = false;
-  private pickDirty = true;
-  private pickTimer = 0;
   private fade: { img: HTMLCanvasElement; start: number } | null = null;
   private animating = false;
 
@@ -203,7 +208,6 @@ export class ProvinceMap {
   destroy() {
     this.observer.disconnect();
     for (const f of this.cleanup) f();
-    clearTimeout(this.pickTimer);
     this.ready = false;
   }
 
@@ -323,6 +327,11 @@ export class ProvinceMap {
       const f: Foreign = { kind: "foreign", index: file.offset + i, name: p.name, pickId, path };
       this.foreign.push(f);
       this.byPickId.set(pickId++, f);
+      if (p.owner && file.border?.includes(p.owner)) {
+        let shape = this.borderShape.get(p.owner);
+        if (!shape) this.borderShape.set(p.owner, (shape = new Path2D()));
+        shape.addPath(path);
+      }
     });
     this.schedule(true);
   }
@@ -363,6 +372,15 @@ export class ProvinceMap {
     }
     this.paint = paint;
     this.countyFill = this.counties.map((c) => paint.county(c));
+    // one path per color: adjacent counties fill as one shape, so no hairline seams between them
+    const groups = new Map<string, Path2D>();
+    if (paint.countyFlat) for (const c of this.counties) {
+      const color = paint.countyFlat(c);
+      let g = groups.get(color);
+      if (!g) groups.set(color, (g = new Path2D()));
+      g.addPath(c.path);
+    }
+    this.flatFill = [...groups].map(([color, path]) => ({ color, path }));
     this.countryFill = this.countries.map((c) => paint.country(c));
     if (modeChanged && paint.world && this.cam.k > 2) this.flyTo(-45, 35, 1.05);
     this.schedule();
@@ -375,8 +393,6 @@ export class ProvinceMap {
     this.vh = this.canvas.clientHeight;
     this.canvas.width = Math.max(1, this.vw * this.dpr);
     this.canvas.height = Math.max(1, this.vh * this.dpr);
-    this.pick.width = Math.max(1, this.vw);
-    this.pick.height = Math.max(1, this.vh);
     this.schedule(true);
   }
 
@@ -448,12 +464,8 @@ export class ProvinceMap {
   }
 
   // ---------- drawing ----------
-  schedule(dirtyPick = false) {
-    if (dirtyPick) {
-      this.pickDirty = true;
-      clearTimeout(this.pickTimer);
-      this.pickTimer = window.setTimeout(() => this.renderPick(), 140);
-    }
+  // (callers still pass true when shapes moved; picking reads the shapes directly now)
+  schedule(_dirtyPick = false) {
     if (!this.frameQueued) {
       this.frameQueued = true;
       requestAnimationFrame(() => this.draw());
@@ -496,8 +508,14 @@ export class ProvinceMap {
       if (this.showIds) {
         for (const p of this.byPickId.values()) { ctx.fillStyle = `hsl(${(p.pickId * 137.5) % 360},70%,${45 + (p.pickId % 3) * 8}%)`; ctx.fill(p.path); }
       } else {
-        this.countries.forEach((c, i) => { if (seen(c.pickId)) { ctx.fillStyle = this.countryFill[i] ?? "#3c424b"; ctx.fill(c.path); } });
-        this.counties.forEach((c, i) => { if (seen(c.pickId)) { ctx.fillStyle = this.countyFill[i] ?? "#5e86ae"; ctx.fill(c.path); } });
+        const ownerFill = new Map<string, string>();
+        this.countries.forEach((c, i) => {
+          if (this.borderShape.has(c.owner)) { if (!ownerFill.has(c.owner)) ownerFill.set(c.owner, this.countryFill[i] ?? "#3c424b"); return; }
+          if (seen(c.pickId)) { ctx.fillStyle = this.countryFill[i] ?? "#3c424b"; ctx.fill(c.path); }
+        });
+        for (const [owner, shape] of this.borderShape) { ctx.fillStyle = ownerFill.get(owner) ?? "#3c424b"; ctx.fill(shape); }
+        if (k < COUNTY_K && this.flatFill.length) for (const f of this.flatFill) { ctx.fillStyle = f.color; ctx.fill(f.path); }
+        else this.counties.forEach((c, i) => { if (seen(c.pickId)) { ctx.fillStyle = this.countyFill[i] ?? "#5e86ae"; ctx.fill(c.path); } });
       }
       if (this.lakes.length) {
         ctx.fillStyle = "#16202a";
@@ -519,15 +537,30 @@ export class ProvinceMap {
     for (const n of copies) {
       if (this.showIds) break;
       world(n);
-      if (k > 2.2) {
-        ctx.strokeStyle = `rgba(15,18,22,${Math.min(0.35, (k - 2.2) * 0.12)})`;
+      if (k > COUNTY_K) {
+        ctx.strokeStyle = `rgba(15,18,22,${Math.min(0.35, (k - COUNTY_K) * 0.08)})`;
         ctx.lineWidth = 0.5 / k;
         ctx.stroke(this.meshCounty);
-        if (!this.paint.world) for (const f of this.foreign) if (seen(f.pickId)) ctx.stroke(f.path);
+      }
+      if (k > 2.2 && !this.paint.world) {
+        ctx.strokeStyle = `rgba(15,18,22,${Math.min(0.35, (k - 2.2) * 0.12)})`;
+        ctx.lineWidth = 0.5 / k;
+        for (const f of this.foreign) if (seen(f.pickId)) ctx.stroke(f.path);
       }
       ctx.strokeStyle = "rgba(15,18,22,.55)";
       ctx.lineWidth = 0.9 / k;
-      for (const c of this.countries) if (seen(c.pickId)) ctx.stroke(c.path);
+      for (const c of this.countries) if (seen(c.pickId) && !this.borderShape.has(c.owner)) ctx.stroke(c.path);
+      // only the outline of each merged shape: stroke it twice as wide, clipped to the outside
+      for (const shape of this.borderShape.values()) {
+        const outside = new Path2D();
+        outside.rect(-WORLD_W * 3, -1e5, WORLD_W * 7, 2e5);
+        outside.addPath(shape);
+        ctx.save();
+        ctx.clip(outside, "evenodd");
+        ctx.lineWidth *= 2;
+        ctx.stroke(shape);
+        ctx.restore();
+      }
       ctx.strokeStyle = "rgba(15,18,22,.6)";
       ctx.lineWidth = Math.max(0.6, Math.min(1.6, k / 3)) / k;
       ctx.stroke(this.meshState);
@@ -738,30 +771,23 @@ export class ProvinceMap {
   }
 
   // ---------- picking ----------
-  private renderPick() {
-    if (!this.ready) return;
-    const p = this.pctx;
-    p.setTransform(1, 0, 0, 1, 0, 0);
-    p.fillStyle = "#000";
-    p.fillRect(0, 0, this.vw, this.vh);
-    for (const n of this.worldCopies()) {
-      p.setTransform(this.cam.k, 0, 0, this.cam.k, this.cam.x + n * WORLD_W * this.cam.k, this.cam.y);
-      const v: Box = [(-this.cam.x - n * WORLD_W * this.cam.k) / this.cam.k, -this.cam.y / this.cam.k, (this.vw - this.cam.x - n * WORLD_W * this.cam.k) / this.cam.k, (this.vh - this.cam.y) / this.cam.k];
-      for (const prov of this.byPickId.values()) {
-        const b = this.boxes.get(prov.pickId);
-        if (b && (b[2] < v[0] || b[0] > v[2] || b[3] < v[1] || b[1] > v[3])) continue;
-        p.fillStyle = `rgb(${prov.pickId & 255},${(prov.pickId >> 8) & 255},${(prov.pickId >> 16) & 255})`; p.fill(prov.path);
-      }
-      p.fillStyle = "#000";
-      for (const l of this.lakes) if (this.lakeSeen(l.box, v)) p.fill(l.path, "evenodd");
-    }
-    this.pickDirty = false;
-  }
+  // exact picking: test the real shapes under the point. (a color pick buffer blended colors on
+  // edges into the ids of provinces far away.)
+  private probe = document.createElement("canvas").getContext("2d")!;
   provinceAt(x: number, y: number): Province | undefined {
     if (!this.ready) return undefined;
-    if (this.pickDirty) this.renderPick();
-    const d = this.pctx.getImageData(x | 0, y | 0, 1, 1).data;
-    return this.byPickId.get(d[0] | (d[1] << 8) | (d[2] << 16));
+    const [wx0, wy] = this.toWorld(x, y);
+    const inside = (p: Province, wx: number) => {
+      const b = this.boxes.get(p.pickId);
+      return (!b || (wx >= b[0] && wx <= b[2] && wy >= b[1] && wy <= b[3])) && this.probe.isPointInPath(p.path, wx, wy);
+    };
+    for (const wx of [wx0, wx0 - WORLD_W, wx0 + WORLD_W]) {
+      if (this.lakes.some((l) => wx >= l.box[0] && wx <= l.box[2] && wy >= l.box[1] && wy <= l.box[3] && this.probe.isPointInPath(l.path, wx, wy, "evenodd"))) return undefined;
+      // counties draw on top, then the provinces abroad, then the 1938 country shapes under them
+      const hit = this.counties.find((c) => inside(c, wx)) ?? this.foreign.find((f) => inside(f, wx)) ?? [...this.countries].reverse().find((c) => !this.borderShape.has(c.owner) && inside(c, wx));
+      if (hit) return hit;
+    }
+    return undefined;
   }
   hitAt(x: number, y: number): MapHit | null {
     for (const m of this.markers) { const [sx, sy] = this.screenOf([m.lon, m.lat]); if (Math.hypot(sx - x, sy - y) < 14) return { kind: "marker", marker: m }; }
