@@ -47,18 +47,14 @@ export function NewsWire() {
 export function NewsView() {
   const game = useGame();
   const open = useGameStore((s) => s.newsOpen);
-  const preview = useGameStore((s) => s.newsEra);
   const setNews = useGameStore((s) => s.setNews);
   if (!open) return null;
-  const era = preview ? eraOf(preview) : eraOf(clockApi.getDate(game).year);
+  const era = eraOf(clockApi.getDate(game).year);
   const name = era === "1936" ? newsApi.getPaperName(game) : OUTLET[era];
   return (
     <div className="newsmodal" onMouseDown={(e) => { if (e.target === e.currentTarget) setNews(false); }}>
       <section id="news" className="steel open" aria-label="The news">
         <div className="newsctl" aria-label="News controls">
-          {(["1936", "2001", "2026"] as Era[]).map((e) => (
-            <button key={e} aria-pressed={e === era} title={`See the news as it looked in ${e}`} onClick={() => setNews(true, Number(e))}>{e}</button>
-          ))}
           <button className="x" aria-label="Close" title="Close (Esc)" onClick={() => setNews(false)}>×</button>
         </div>
         <div className="stage">

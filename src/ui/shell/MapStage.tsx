@@ -55,6 +55,7 @@ function buildPaint(def: MapModeDef, ctx: MapModeContext): MapPaint {
       // counties wobble a little around their state's color, so the map reads as provinces
       return shade(stateColor(st), (hash(c.index, 7, 3) - 0.5) * 0.07);
     },
+    countyFlat: def.county ? undefined : (c) => stateColor(territoryApi.resolve(game, c.state)),
     country: (r) => def.country(ctx, r, diplomacyApi.getController(game, r.owner)),
     icons: def.icons?.(ctx),
   };
@@ -142,6 +143,7 @@ export function MapStage() {
       map.load(file, regions, states, (owner) => (game ? diplomacyApi.getCountryName(game, owner) : owner));
       repaint();
       // the provinces abroad are big; they come in after the map is up
+      fetch(`${import.meta.env.BASE_URL}maps/lakes.json`).then((r) => r.json()).then((f) => { if (!cancelled) map.loadLakes(f); }).catch(() => undefined);
       fetch(`${import.meta.env.BASE_URL}maps/world-provinces.json`).then((r) => r.json()).then((f) => { if (!cancelled) map.loadForeign(f); }).catch(() => undefined);
     });
 

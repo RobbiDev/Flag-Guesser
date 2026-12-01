@@ -41,7 +41,6 @@ interface GameStore {
   card: FieldCard | null;
   file: FileRef | null;
   newsOpen: boolean;
-  newsEra: number | null; // preview a different era, or null for the game's year
   mapMode: string;
   mapGroup: string; // which group the Support map mode shows
   slips: Slip[];
@@ -62,7 +61,7 @@ interface GameStore {
   setOpenPanel: (panel: string | null) => void;
   showCard: (card: FieldCard | null) => void;
   openFile: (file: FileRef | null) => void;
-  setNews: (open: boolean, era?: number | null) => void;
+  setNews: (open: boolean) => void;
   setMapMode: (mode: string) => void;
   setMapGroup: (group: string) => void;
   addSlip: (slip: Omit<Slip, "id" | "day">) => void;
@@ -82,7 +81,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
   card: null,
   file: null,
   newsOpen: false,
-  newsEra: null,
   mapMode: "political",
   mapGroup: "industrial_workers",
   slips: [],
@@ -132,7 +130,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setOpenPanel: (openPanel) => set({ openPanel, card: openPanel ? null : get().card }),
   showCard: (card) => set({ card }),
   openFile: (file) => set({ file, card: file ? null : get().card }),
-  setNews: (open, era = null) => set({ newsOpen: open, newsEra: era, paused: open ? true : get().paused }),
+  setNews: (open) => set({ newsOpen: open, paused: open ? true : get().paused }),
   setMapMode: (mapMode) => set({ mapMode }),
   setMapGroup: (mapGroup) => set({ mapGroup }),
   addSlip: (slip) => {
