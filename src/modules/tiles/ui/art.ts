@@ -607,6 +607,24 @@ function drawBuilding(sc: Scene, id: string) {
     bldg(sc, -1.9, 0.6, 0.8, 0.5, 0.3, { wall: "#a8a394", win: false, seed: 4 });
     flagpole(sc, -0.7, -0.4, 0, 1.2);
   }
+  if (id === "embassy" || id === "embassy_row") {
+    // a stone chancery behind a fence and gates; the row is three of them on one street. the flags on
+    // the poles are drawn live by the map, so they can be any country's
+    slab(sc, "#7d9258", { seed: id === "embassy" ? 50 : 51 });
+    const chancery = (x: number, y: number, a: number, b: number, h: number, seed: number) => {
+      bldg(sc, x, y, a, b, h, { wall: ["#e4dccb", "#d8cfb8", "#e9e2d2"][seed % 3], floor: 0.22, colw: 0.16, seed, cornice: true, roof: "#b8ae98", top: (xx, yy, aa, bb, hh) => columns(sc, xx, yy, aa, bb, hh, 4) });
+    };
+    if (id === "embassy") {
+      sc.quad(-1.4, 0.9, 1.6, 1.4, 0.006, "#a8a294");
+      chancery(-1.2, -1.3, 2.0, 1.4, 0.75, 3);
+      fence(sc, [[-1.8, 1.7], [1.9, 1.7], [1.9, -1.8]], "#3a3530");
+      [[-1.6, -1.6], [1.6, 1.2]].forEach(([x, y], i) => tree(sc, x, y, 0.9, i + 140));
+    } else {
+      street(sc, "x", 1.3, -2.1, 2.1, 0.3, { lines: false });
+      [[-1.9, -1.6], [-0.4, -1.6], [1.1, -1.6]].forEach(([x, y], i) => chancery(x, y, 1.0, 1.0, 0.55 + (i % 2) * 0.12, 4 + i));
+      [[-1.9, 0.5], [-0.3, 0.5], [1.2, 0.5]].forEach(([x, y], i) => tree(sc, x + 0.4, y + 0.2, 0.75, i + 150));
+    }
+  }
   if (id === "construction") {
     slab(sc, "#8a7a5a", { seed: 35, side: "#5d4a32" });
     sc.quad(-1.2, -1.2, 1.2, 1.2, 0.005, "#7a6a4e");

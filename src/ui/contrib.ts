@@ -48,6 +48,7 @@ export interface CardSource {
   header?: (game: GameState, id: string) => CardHeader | null;
   meters?: (game: GameState, id: string) => CardMeter[];
   actions?: (game: GameState, id: string) => CardAction[];
+  body?: ComponentType<{ id: string }>; // anything else the inspector should show (a list, a grid)
 }
 
 // one tab of a state, city or foreign file (the folder at the bottom)

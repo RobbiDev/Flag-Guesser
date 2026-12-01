@@ -13,7 +13,7 @@ import { LawsPanel } from "../modules/policy/ui";
 import { EconomyPanel, economyCard, economyFileTabs, economyStats, jobsMode } from "../modules/economy/ui";
 import { ProjectsPanel } from "../modules/projects/ui";
 import { TechPanel } from "../modules/tech/ui";
-import { WorldPanel, countryCard, countryFileTabs, diplomacyMode, diplomacyStats } from "../modules/diplomacy/ui";
+import { WorldPanel, countryCard, countryFileTabs, diplomacyMode, diplomacyStats, embassyRowCard } from "../modules/diplomacy/ui";
 import { MilitaryPanel, armyMode } from "../modules/military/ui";
 import { IntelPanel, intelCard, intelFileTabs, intelMode } from "../modules/intel/ui";
 import { ControlPanel, crimeMode, policeCard, policeFileTabs } from "../modules/police/ui";
@@ -68,7 +68,7 @@ export const panels: PanelDef[] = [
 export const cardSources: CardSource[] = [
   executiveCard, stateCardLocal, territoryCard, populationCard, economyCard, unrestCard, policeCard, electionsCard,
   countryCard, intelCard,
-  cityCard, provinceCard,
+  cityCard, provinceCard, embassyRowCard,
 ];
 
 export const fileTabs: FileTab[] = [

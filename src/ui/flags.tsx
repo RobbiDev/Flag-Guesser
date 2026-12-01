@@ -45,6 +45,12 @@ const DRAWN: Record<string, ReactNode> = {
   NFL: <><rect width={W} height={H} fill="#c8102e" />{union(W / 2, H / 2)}</>,
 };
 
+// the file for a country's flag, or null when it's drawn here (the map draws a plain flag in its color then)
+export function flagUrl(id: string): string | null {
+  const file = FILE[id];
+  return file ? `${import.meta.env.BASE_URL}flags/${file}.svg` : null;
+}
+
 export function Flag({ id, className = "cflag" }: { id: string; className?: string }) {
   const file = FILE[id];
   if (file) return <img className={className} src={`${import.meta.env.BASE_URL}flags/${file}.svg`} alt="" draggable={false} />;
