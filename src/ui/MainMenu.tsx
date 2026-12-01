@@ -133,7 +133,7 @@ function NewGame({ picked, setPicked, onOthers, onBack, onSelect }: { picked: st
       <div className="mm-dates steel">
         {scenarios.map((s) => (
           <button key={s.id} aria-pressed={s.id === scenarioId} disabled={!s.playable} title={s.playable ? s.date : "Coming soon"} onClick={() => setScenarioId(s.id)}>
-            <b>{s.id}</b><span>{s.name}</span>{!s.playable && <small>Soon</small>}
+            <b>{s.id}</b><span>{s.name}</span>
           </button>
         ))}
       </div>
