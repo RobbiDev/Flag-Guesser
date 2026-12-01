@@ -9,7 +9,7 @@
 // - zoomed out: those images, with coast, state and country lines baked into tiles
 // - from 16px hexes: the land is clipped to its hexes, with a beach and foam on the coast and grid,
 //   county, state and country lines along the hex edges; the political tint fades as you zoom in
-// - from 34px hexes: terrain and building sprites on every hex
+// - from 18px hexes: terrain and building sprites on every hex
 
 import { BakedTiles } from "./bakedTiles";
 import { WORLD_W, type XY } from "./geo";
@@ -178,7 +178,7 @@ export class HexWorld {
 // ---------- sprites ----------
 // 512 x 704 images, a hex 480 wide anchored at (256, 419). kept at three sizes so they scale down clean
 const SPR = { w: 512, h: 704, cx: 256, cy: 419, hexW: 480 };
-type Sprite = [HTMLCanvasElement, HTMLCanvasElement, HTMLImageElement];
+type Sprite = [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement, HTMLImageElement];
 const sprites = new Map<string, Sprite | null>();
 function sprite(name: string, base: string, onLoad: () => void): Sprite | null {
   if (sprites.has(name)) return sprites.get(name)!;
@@ -186,7 +186,7 @@ function sprite(name: string, base: string, onLoad: () => void): Sprite | null {
   const img = new Image();
   img.onload = () => {
     const mk = (w: number) => { const c = document.createElement("canvas"), k = w / SPR.hexW; c.width = Math.ceil(SPR.w * k); c.height = Math.ceil(SPR.h * k); const g = c.getContext("2d")!; g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, c.width, c.height); return c; };
-    sprites.set(name, [mk(72), mk(200), img]);
+    sprites.set(name, [mk(24), mk(72), mk(200), img]);
     onLoad();
   };
   img.src = `${base}art/hex/${name}.png`;
@@ -197,6 +197,12 @@ function sprite(name: string, base: string, onLoad: () => void): Sprite | null {
 export type HexSprites = Map<number, string[]>;
 
 // ---------- the painter ----------
+// hex sizes on screen where the drawing changes: under 6px one image a hex, from 8px (the County
+// Level) the hex grid with its lines, from 16px live hexes clipped to the land, from 18px sprites
+// (the City Level). the political tint fades out between 8px and 22px, so the land shows early
+const GRID_PX = 8;
+export const SPRITE_PX = 18;
+const tintFor = (hexPx: number, terrain: boolean) => (terrain ? Math.max(0, Math.min(1, (22 - hexPx) / 14)) : 0.75);
 const CH = 64; // hexes per near chunk side (2 px per hex)
 const FAR = 128; // hexes per far chunk side (1 px per hex)
 const SPILL = 3;
@@ -257,7 +263,7 @@ export class HexPainter {
   // whole picture zoomed out (1 px per hex)
   private chunk(kind: string, cx: number, cy: number, mix: number): HTMLCanvasElement {
     const far = kind === "far", size = far ? FAR : CH, key = `${kind}:${cx}:${cy}`;
-    const political = kind === "lp" || kind === "wp" || far, v = political ? this.polVersion * 100 + Math.round(mix * 100) : 0;
+    const political = kind === "lp" || kind === "wp" || kind === "wn" || far, v = political ? this.polVersion * 100 + Math.round(mix * 100) : 0;
     const hit = this.chunks.get(key);
     if (hit && hit.v === v) { this.chunks.delete(key); this.chunks.set(key, hit); return hit.img; }
     const img = this.makeChunk(kind, cx * size, cy * size, size, mix);
@@ -275,7 +281,8 @@ export class HexPainter {
       for (let x = 0; x < cols; x++) {
         const i = w.index(c0 + x - M, r), o = (y * cols + x) * 3, isLand = w.own[i] !== WATER;
         let rgb: RGB | null = null;
-        if (far) rgb = isLand ? this.landColor(i, mix) : this.waterColor(i, true);
+        if (kind === "wn" || kind === "wnt") rgb = isLand ? null : this.waterColor(i, kind === "wn"); // the sea alone, no spill onto land
+        else if (far) rgb = isLand ? this.landColor(i, mix) : this.waterColor(i, true);
         else if (land && isLand) rgb = kind === "lp" ? this.landColor(i, mix) : [this.landT[i * 3], this.landT[i * 3 + 1], this.landT[i * 3 + 2]];
         else if (!land && !isLand) rgb = this.waterColor(i, kind === "wp");
         if (!rgb) continue;
@@ -283,7 +290,7 @@ export class HexPainter {
       }
     }
     // spill into the other side a few hexes, so the scaled-up image never shows a seam at the coast
-    if (!far) for (let pass = 0; pass < SPILL; pass++) {
+    if (!far && kind !== "wn" && kind !== "wnt") for (let pass = 0; pass < SPILL; pass++) {
       const next = has.slice();
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
         const q = y * cols + x;
@@ -375,8 +382,16 @@ export class HexPainter {
 
   // ---------- one frame, in map units (the context is already set to this world copy) ----------
   // k: pixels per map unit. terrain: the political modes, whose colors fade to the land up close
-  // returns true while baked tiles are still filling in (draw again soon)
-  draw(ctx: CanvasRenderingContext2D, view: number[], k: number, dpr: number, terrain: boolean, busy: boolean): boolean {
+  // the coast, state and country lines zoomed out (under 16px hexes), from baked tiles. drawn over the
+  // cached ground every frame, so a tile coming in doesn't repaint the ground. true while some are
+  // still being made (draw again soon). up to `budget` new tiles a call
+  drawBorders(ctx: CanvasRenderingContext2D, view: number[], k: number, dpr: number, budget: number): boolean {
+    if (this.w.hw * k >= GRID_PX) return false;
+    return !this.borders.draw(ctx, k, dpr, view as [number, number, number, number], budget);
+  }
+  // the ground (the borders zoomed out are drawn apart, drawBorders). returns true while it still needs
+  // more frames
+  draw(ctx: CanvasRenderingContext2D, view: number[], k: number, terrain: boolean): boolean {
     const w = this.w, hexPx = w.hw * k;
     // bilinear: these images are only ever scaled up, where "high" looks the same and costs several
     // times as much on the gpu
@@ -386,17 +401,30 @@ export class HexPainter {
     if (!this.grain) this.grain = makeGrain(ctx);
     if (hexPx < 6) {
       this.images(ctx, view, "far", mix);
-      return !this.borders.draw(ctx, k, dpr, view as [number, number, number, number], busy ? 0 : 2);
+      return false;
     }
-    if (hexPx < 16) {
+    if (hexPx < GRID_PX) {
       // the near images, blended into the political ones
       this.images(ctx, view, "wp", mix);
       this.images(ctx, view, "lp", mix);
       this.overlay(ctx, view, 0.55);
-      return !this.borders.draw(ctx, k, dpr, view as [number, number, number, number], busy ? 0 : 2);
+      return false;
+    }
+    if (hexPx < 16) {
+      // the County Level: the same soft ground with every hex drawn, and the coast, county, state
+      // and country lines along the hex edges (no clipping or beach yet: cheap enough for many hexes)
+      // the land's own colors come through as you zoom in: the map mode's colors fade on top
+      const tint = tintFor(hexPx, terrain);
+      this.images(ctx, view, "wt", mix);
+      if (tint > 0) this.images(ctx, view, "wp", mix, tint);
+      this.images(ctx, view, "lt", mix);
+      if (tint > 0) this.images(ctx, view, "lp", mix, tint);
+      this.overlay(ctx, view, 0.65);
+      this.edges(ctx, view, k, hexPx, mix, tint);
+      return false;
     }
     // close: live hexes
-    const tint = terrain ? Math.max(0, Math.min(1, (46 - hexPx) / 28)) : 0.75, u = Math.min(1, hexPx / 84);
+    const tint = tintFor(hexPx, terrain), u = Math.min(1, hexPx / 84);
     const rr0 = Math.max(0, Math.floor((view[1] - w.y0) / w.rh) - 1), rr1 = Math.min(w.rows - 1, Math.ceil((view[3] - w.y0) / w.rh) + 1);
     const cc0 = Math.floor((view[0] - w.x0) / w.hw) - 1, cc1 = Math.ceil((view[2] - w.x0) / w.hw) + 1;
     const landP = new Path2D(), coast = new Path2D(), grid = new Path2D(), prov = new Path2D(), state = new Path2D(), nation = new Path2D();
@@ -432,29 +460,110 @@ export class HexPainter {
     ctx.restore();
     ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = (1.4 * u + 0.5) / k; ctx.stroke(coast);
     if (hexPx >= 26) { ctx.strokeStyle = `rgba(20,30,10,${0.05 + 0.09 * u})`; ctx.lineWidth = 1 / k; ctx.stroke(grid); }
-    ctx.strokeStyle = `rgba(30,26,12,${0.3 + 0.25 * u})`; ctx.lineWidth = (1 + 1.4 * u) / k; ctx.stroke(prov);
-    ctx.strokeStyle = "rgba(20,16,8,.8)"; ctx.lineWidth = (2 + 3.4 * u) / k; ctx.stroke(state); ctx.strokeStyle = "rgba(232,210,140,.8)"; ctx.lineWidth = (0.6 + 1.1 * u) / k; ctx.stroke(state);
+    // county and state lines keep a few pixels of width even on small hexes, so they read over the terrain
+    ctx.strokeStyle = `rgba(30,26,12,${0.4 + 0.2 * u})`; ctx.lineWidth = (1.3 + 1.4 * u) / k; ctx.stroke(prov);
+    ctx.strokeStyle = "rgba(20,16,8,.85)"; ctx.lineWidth = (2.8 + 3.4 * u) / k; ctx.stroke(state); ctx.strokeStyle = "rgba(232,210,140,.85)"; ctx.lineWidth = (1 + 1.1 * u) / k; ctx.stroke(state);
     ctx.strokeStyle = "rgba(14,12,10,.92)"; ctx.lineWidth = (3 + 5 * u) / k; ctx.stroke(nation); ctx.strokeStyle = "rgba(255,236,170,.9)"; ctx.lineWidth = (1 + 1.4 * u) / k; ctx.stroke(nation);
     // sprites: terrain on every land hex, or what a layer put there
-    if (hexPx >= 34) {
-      ctx.globalAlpha = Math.min(1, (hexPx - 34) / 14 + 0.25);
+    if (hexPx >= SPRITE_PX) {
+      ctx.globalAlpha = Math.min(1, (hexPx - SPRITE_PX) / 4 + 0.8);
       for (let r = rr0; r <= rr1; r++) for (let c = cc0; c <= cc1; c++) {
         const i = w.index(c, r);
         if (w.own[i] === WATER) continue;
         const x = w.cx(c, r), y = w.cy(r), mine = this.sprites.get(i);
-        if (mine) { for (const s of mine) this.drawSprite(ctx, s, x, y, hexPx); continue; }
+        if (mine) { for (const s of mine) this.drawSprite(ctx, s, x, y); continue; }
         const t = w.terrain(i), sp = t in TSPR ? TSPR[t] : t;
-        if (sp) this.drawSprite(ctx, `def_t_${sp}_${"abc"[w.aux[i] & 3] ?? "a"}`, x, y, hexPx);
+        if (sp) this.drawSprite(ctx, `def_t_${sp}_${"abc"[w.aux[i] & 3] ?? "a"}`, x, y);
       }
       ctx.globalAlpha = 1;
     }
     return false;
   }
+  // hex edges as lines: the grid between hexes of one county, then county, state and country lines
+  // and the coast (each edge once: the three on the east and south sides of every land hex, and the
+  // coast on all six)
+  private edges(ctx: CanvasRenderingContext2D, view: number[], k: number, hexPx: number, mix: number, tint: number) {
+    const w = this.w;
+    const rr0 = Math.max(0, Math.floor((view[1] - w.y0) / w.rh) - 1), rr1 = Math.min(w.rows - 1, Math.ceil((view[3] - w.y0) / w.rh) + 1);
+    const cc0 = Math.floor((view[0] - w.x0) / w.hw) - 1, cc1 = Math.ceil((view[2] - w.x0) / w.hw) + 1;
+    const coast = new Path2D(), prov = new Path2D(), state = new Path2D(), nationP = new Path2D();
+    const cs = Array.from({ length: 7 }, (_, q) => [Math.cos(-Math.PI / 6 + (q * Math.PI) / 3) * w.r, Math.sin(-Math.PI / 6 + (q * Math.PI) / 3) * w.r]);
+    // neighbors worked out inline (this runs over tens of thousands of hexes): e, se, sw from the
+    // offsets of the row's parity, w, nw, ne only for the coast
+    const own = w.own, C = w.cols, nation = this.nationOf, st = this.stateOf;
+    for (let r = rr0; r <= rr1; r++) {
+      const y = w.cy(r), d = r & 1 ? NBO : NBE, row = r * C;
+      for (let c = cc0; c <= cc1; c++) {
+        const cw = ((c % C) + C) % C, i = row + cw, p = own[i];
+        if (p === WATER) continue;
+        const x = w.cx(c, r);
+        for (let q = 0; q < 6; q++) {
+          const rr = r + d[q][1];
+          if (rr < 0 || rr >= w.rows) continue;
+          let nc = cw + d[q][0];
+          if (nc < 0) nc += C; else if (nc >= C) nc -= C;
+          const o = own[rr * C + nc];
+          let path: Path2D | null = null;
+          if (o === WATER) path = coast;
+          else if (q < 3) path = o === p ? null : nation[o] !== nation[p] ? nationP : st[o] !== st[p] ? state : prov;
+          if (!path) continue;
+          path.moveTo(x + cs[q][0], y + cs[q][1]); path.lineTo(x + cs[q + 1][0], y + cs[q + 1][1]);
+        }
+      }
+    }
+    this.gridOverLand(ctx, view, 0.1 + 0.1 * Math.min(1, (hexPx - GRID_PX) / 4), mix, tint);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(20,26,36,.45)"; ctx.lineWidth = 1 / k; ctx.stroke(prov);
+    ctx.strokeStyle = "rgba(150,205,225,.25)"; ctx.lineWidth = 6 / k; ctx.stroke(coast);
+    ctx.strokeStyle = "rgba(225,236,240,.7)"; ctx.lineWidth = 1.1 / k; ctx.stroke(coast);
+    ctx.strokeStyle = "rgba(14,16,22,.75)"; ctx.lineWidth = 2 / k; ctx.stroke(state);
+    ctx.strokeStyle = "rgba(10,12,16,.9)"; ctx.lineWidth = 3 / k; ctx.stroke(nationP);
+  }
+  // the hex grid, as a repeating pattern (one hex wide, two rows tall) laid over everything, then the
+  // sea drawn again on top without its spill onto the land, so the grid is left only on the land.
+  // stroking every hex edge separately costs the gpu far more
+  private gridTile: { k: number; pat: CanvasPattern | null } = { k: 0, pat: null };
+  private gridOverLand(ctx: CanvasRenderingContext2D, view: number[], alpha: number, mix: number, tint: number) {
+    const w = this.w, scale = ctx.getTransform().a; // device pixels per map unit
+    if (this.gridTile.k !== scale) {
+      const tw = Math.max(4, Math.round(w.hw * scale)), th = Math.max(4, Math.round(2 * w.rh * scale));
+      const t = document.createElement("canvas");
+      t.width = tw; t.height = th;
+      const g = t.getContext("2d")!, sx = tw / w.hw, sy = th / (2 * w.rh);
+      g.setTransform(sx, 0, 0, sy, 0, 0);
+      g.strokeStyle = "#000"; g.lineWidth = 1 / scale;
+      // every hex touching the tile, so it repeats without seams: even rows centered on half hexes,
+      // odd rows (shifted half a hex) on whole ones
+      for (const [hx, hy] of [[-1, 0], [0, 0], [1, 0], [-0.5, 1], [0.5, 1], [1.5, 1], [-1, 2], [0, 2], [1, 2], [-0.5, -1], [0.5, -1], [1.5, -1]]) {
+        const x = (hx + 0.5) * w.hw, y = w.r + hy * w.rh;
+        g.beginPath();
+        for (let q = 0; q < 6; q++) { const a = -Math.PI / 6 + (q * Math.PI) / 3, px = x + Math.cos(a) * w.r, py = y + Math.sin(a) * w.r; if (q) g.lineTo(px, py); else g.moveTo(px, py); }
+        g.closePath(); g.stroke();
+      }
+      const pat = ctx.createPattern(t, "repeat");
+      pat?.setTransform(new DOMMatrix().scale(1 / sx, 1 / sy));
+      this.gridTile = { k: scale, pat };
+    }
+    const pat = this.gridTile.pat;
+    if (!pat) return;
+    ctx.save();
+    // the pattern's origin on the grid's origin (x0 and the top of the first row)
+    ctx.translate(w.x0, w.y0);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = pat;
+    ctx.fillRect(view[0] - w.x0, view[1] - w.y0, view[2] - view[0], view[3] - view[1]);
+    ctx.restore();
+    // the sea again, terrain colors then the map mode's faded on top, as underneath
+    this.images(ctx, view, "wnt", mix);
+    if (tint > 0) this.images(ctx, view, "wn", mix, tint);
+  }
   // a sprite on a hex middle, scaled so its hex is the grid's hex
-  drawSprite(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, hexPx: number) {
+  drawSprite(ctx: CanvasRenderingContext2D, name: string, x: number, y: number) {
     const s = sprite(name, this.base, this.redraw);
     if (!s) return;
-    const src = hexPx <= 80 ? s[0] : hexPx <= 220 ? s[1] : s[2], q = this.w.hw / SPR.hexW;
+    // the size version nearest the hex's real size in device pixels, so it scales down cleanly
+    const dev = this.w.hw * ctx.getTransform().a;
+    const src = dev <= 32 ? s[0] : dev <= 96 ? s[1] : dev <= 260 ? s[2] : s[3], q = this.w.hw / SPR.hexW;
     ctx.drawImage(src, x - SPR.cx * q, y - SPR.cy * q, SPR.w * q, SPR.h * q);
   }
   // paper grain, so flat color never looks flat (256 px over 8 hexes, in map units)

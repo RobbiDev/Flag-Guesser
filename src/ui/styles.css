@@ -462,6 +462,7 @@ section#lens{padding:8px}
 #buildbtn small{font:600 11px Inter;color:var(--dim);border:1px solid var(--edge);padding:0 5px}
 #buildbtn[aria-pressed=true]{color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
 #zoomlevel{position:fixed;left:12px;bottom:104px;z-index:5;font:700 12px "Barlow Condensed";text-transform:uppercase;letter-spacing:.12em;color:var(--dim);background:rgba(14,18,23,.82);border:1px solid var(--edge);padding:2px 8px;pointer-events:none}
+#zoomlevel.solo{bottom:12px}
 #zoomlevel.on{color:var(--brass);border-color:rgba(214,173,85,.5)}
 #tip .good{color:#9fd89a}
 #tip .bad{color:#ee9a8a}

@@ -17,7 +17,7 @@ import { Icon } from "../../../ui/kit";
 import { drawTile } from "./art";
 import { BuildDrawer } from "./BuildDrawer";
 import { downtownOf, foreignEmbassySlot, foreignLevel, foreignSlots, hexAt, hexCorners, layoutFor, overLand } from "./layout";
-import type { HexSprites, HexWorld } from "../../../render/hexmap";
+import { SPRITE_PX, type HexSprites, type HexWorld } from "../../../render/hexmap";
 
 const CITY_K = 9; // cities show from this zoom (the County Level)
 const LEVEL_K = ZOOM_LEVELS.city; // the City Level: the hexes, and every building on its own hex
@@ -176,7 +176,7 @@ function spritesNow(map: ProvinceMap, g: GameState): HexSprites {
 const layer: MapLayer = {
   beforeDraw(map, k) {
     const g = game();
-    if (!g || !tilesApi.isActive(g) || !map.hex || map.hex.hw * k < 30) { if (map.hexSprites.size) map.hexSprites = new Map(); return; }
+    if (!g || !tilesApi.isActive(g) || !map.hex || map.hex.hw * k < SPRITE_PX) { if (map.hexSprites.size) map.hexSprites = new Map(); return; }
     map.hexSprites = spritesNow(map, g);
   },
   drawWorld(map, ctx, k) {
@@ -421,7 +421,8 @@ export function BuildMode() {
         <b>Build</b>
         <small>B</small>
       </button>}
-      {mapMode === CITIES && level && <span id="zoomlevel" className={level === "City Level" ? "on" : ""} title="Buildings stand on their own hexes at the City Level">{level}</span>}
+      {/* which of the four zoom levels the map is at: Map View, State Level, County Level, City Level */}
+      {level && <span id="zoomlevel" className={`${level === "City Level" ? "on" : ""} ${mapMode === CITIES ? "" : "solo"}`} title="Map View, State Level, County Level (the hexes), City Level (buildings)">{level}</span>}
       {/* the build menu is the left drawer; it steps aside while a panel or a card has the left side */}
       <BuildDrawer open={ui.on && !leftBusy} county={ui.sel} hex={ui.hex} done={() => { useBuildUi.getState().set({ sel: null, hex: null }); mapHandle.map?.schedule(); }} />
     </>
