@@ -58,7 +58,7 @@
 .fold{cursor:pointer}
 .mini{font:13px Inter;color:#4d4333}
 
-/* toast, for quick feedback */
+/* toast,for quick feedback */
 .toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:9;padding:8px 16px;font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:var(--brass)}
 .pause-tag{position:fixed;top:100px;left:50%;transform:translateX(-50%);z-index:3;padding:4px 14px;font:800 14px "Barlow Condensed";letter-spacing:.2em;color:var(--brass);pointer-events:none}
 
@@ -79,7 +79,6 @@
 .menu input,.menu select{min-height:32px;font:500 14px Inter;background:#1a2028;color:var(--ink);border:1px solid var(--edge);padding:2px 8px}
 .menu .row{display:flex;gap:8px;align-items:center}
 .menu .saves{margin-top:16px}
-.menu .saverow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--edge);font:14px Inter}
 
 /* the developer menu (backtick) */
 .dev{position:fixed;left:50%;top:80px;transform:translateX(-50%);width:min(620px,calc(100% - 24px));max-height:calc(100% - 100px);overflow:auto;z-index:20;padding:14px 16px;clip-path:var(--cut)}
@@ -102,7 +101,7 @@
 .paper button.danger{border-color:#7a2a20;color:#7a2a20}
 .paper button:disabled{opacity:.4;cursor:not-allowed}
 .paper .faint{color:#6b5f4a}
-.paper .accent{color:#8a6a2a;font-weight:700}
+
 .paper .warn{color:#8a5a1a}
 .paper .tag{display:inline-block;font:600 12px Inter;padding:0 6px;border:1px solid rgba(42,35,26,.5)}
 .paper table.data{width:100%;border-collapse:collapse;font:14px Inter}
@@ -113,7 +112,7 @@
 
 .speed svg{stroke:currentColor;fill:none;stroke-width:1.6}
 
-/* plain buttons on paper (save slots, small forms) and in the menu */
+/* plain buttons on paper (save slots,small forms) and in the menu */
 .paper button:not([class]){min-height:30px;padding:2px 10px;border:1.5px solid #2a231a;background:rgba(255,255,255,.14);cursor:pointer;font:700 13.5px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em;color:#2a231a}
 .paper button:not([class]):hover{background:rgba(255,255,255,.32)}
 .menu button{min-height:34px;padding:0 14px;border:1px solid var(--edge);background:rgba(0,0,0,.28);cursor:pointer;font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:var(--ink)}
@@ -123,7 +122,7 @@
 .menu h3{font:800 16px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:#bdb4a0;margin:18px 0 4px}
 .dev .row.between{align-items:flex-start}
 
-/* the top bar's numbers: icon, short label, value and trend; hover for what's behind them */
+/* the top bar's numbers: icon,short label,value and trend; hover for what's behind them */
 header#top{z-index:8}
 .statpop{white-space:normal;text-transform:none;letter-spacing:0;position:absolute;top:calc(100% + 1px);left:0;width:310px;padding:12px 14px 10px;z-index:9;cursor:default;clip-path:var(--cut);box-shadow:0 14px 34px rgba(0,0,0,.6)}
 .statpop .sp-head{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 8px}
@@ -145,9 +144,8 @@ header#top{z-index:8}
 #top .clock .date{min-width:0}
 .statpop .sp-row span{text-transform:none;letter-spacing:0}
 #top .speed button{width:26px}
-#top .nation,#top .govbar,#top .clock{flex:none}
+#top .nation,#top .clock{flex:none}
 #top .nation span,#top .clock .date{white-space:nowrap}
-#top .govbar button{width:68px}
 
 /* events with nothing to decide: one acknowledge button */
 .ack{margin-top:10px}
@@ -164,7 +162,7 @@ header#top{z-index:8}
 @keyframes evrise{from{transform:translateY(14px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.evmodal,.evcard{animation:none}}
 
-/* the event card's layout: banner across the top, the story on the left, the decision on the right */
+/* the event card's layout: banner across the top,the story on the left,the decision on the right */
 .evcard.folder .scene{height:150px;margin:0;border-bottom:3px solid #2a231a}
 .evcard .scene .cap{left:26px;right:26px;bottom:14px}
 .evcard .close{top:14px;right:16px}
@@ -182,7 +180,7 @@ header#top{z-index:8}
 .evright .ackbtn{margin-top:14px}
 @media(max-width:900px){.evbody{grid-template-columns:1fr}.evright{border-left:0;padding-left:0;margin-top:12px}}
 
-/* top bar numbers: equal cells, an icon badge, a bright value, a clear trend arrow */
+/* top bar numbers: equal cells,an icon badge,a bright value,a clear trend arrow */
 #top .stats{display:flex;flex:1 1 auto;min-width:0;overflow:visible;gap:0;border-left:1px solid rgba(230,222,200,.06)}
 #top .stat{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;padding:0 4px;border-right:1px solid rgba(230,222,200,.06);cursor:pointer;outline:none;transition:background .12s}
 #top .stat:hover,#top .stat:focus-visible{background:rgba(214,173,85,.06)}
@@ -198,7 +196,7 @@ header#top{z-index:8}
 #top .stat .strend.down{color:#1a0f0c;background:#d0705e}
 #top .nation{padding-right:14px}
 
-/* the hover card's header: icon, name and what it is, the value, the week's change */
+/* the hover card's header: icon,name and what it is,the value,the week's change */
 .statpop .sp-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:2px 10px}
 .statpop .sp-icon{grid-row:span 2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(214,173,85,.12);border:1px solid rgba(214,173,85,.4);color:var(--brass)}
 .statpop .sp-icon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -209,7 +207,7 @@ header#top{z-index:8}
 .statpop{width:330px}
 .statpop.right{left:auto;right:0}
 
-/* top bar cells: icon and number as one centered group, both on the same middle line */
+/* top bar cells: icon and number as one centered group,both on the same middle line */
 #top .stat{justify-content:center;align-items:center}
 #top .stat .sicw{align-self:center}
 #top .stat .sicw > svg{display:block;width:17px;height:17px}
@@ -238,16 +236,13 @@ section#lens{width:auto;padding:10px 10px 10px 12px}
 #lens .lmodes button{width:34px;height:34px}
 #lens button::after{content:attr(data-name);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:pre;background:#14181d;border:1px solid var(--edge);padding:4px 8px;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .12s;z-index:2}
 #lens button:hover::after,#lens button:focus-visible::after{opacity:1}
-#lens .llegend{display:flex;flex-direction:column;gap:6px;max-width:262px}
-#lens .lswatches{display:flex;flex-wrap:wrap;gap:3px 12px;font:13px Inter;color:#d9d1bd}
-#lens .lswatches span{display:inline-flex;align-items:center;gap:6px}
-#lens .lswatches i{width:11px;height:11px;border-radius:2px}
+
 #lens .lscale{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font:12.5px Inter;color:#bdb4a0}
 #lens .lscale i{height:8px;border-radius:2px}
-#lens .lnote{margin:0;font:12.5px/1.4 Inter;color:#a39b88}
+
 #lens select{min-height:28px;font-size:13px}
 
-/* compact lens: header line, optional scale, one full row of modes; nothing left empty */
+/* compact lens: header line,optional scale,one full row of modes; nothing left empty */
 section#lens{padding:8px}
 #lens .lhead{margin-bottom:7px;gap:7px}
 #lens .lhead b{font-size:16px}
@@ -257,13 +252,12 @@ section#lens{padding:8px}
 #lens .lmodes button{width:30px;height:30px}
 #lens .lmodes button svg{width:16px;height:16px}
 
-/* the news: a card in the middle of the screen over a blurred map, sized to its content */
+/* the news: a card in the middle of the screen over a blurred map,sized to its content */
 .newsmodal{position:fixed;inset:60px 0 0 0;z-index:7;display:grid;place-items:center;padding:24px;background:rgba(8,10,14,.42);backdrop-filter:blur(5px) saturate(.8);-webkit-backdrop-filter:blur(5px) saturate(.8);animation:evfade .2s ease-out}
 .newsmodal #news{position:relative;inset:auto;width:min(960px,100%);max-height:calc(100vh - 110px);display:flex;flex-direction:column;clip-path:none;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:evrise .22s ease-out}
-.newsmodal #news .bar2{padding:8px 10px 8px 16px;gap:6px}
-.newsmodal #news .bar2 .cond{font:600 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:#bdb4a0;margin-right:4px}
+
 .newsmodal #news .stage{flex:0 1 auto;overflow:auto}
-/* headlines wrap evenly, no lone last word */
+/* headlines wrap evenly,no lone last word */
 #news h1,#news h3,#news .post b,#news .portal a,#news .stop{text-wrap:balance}
 #news p{text-wrap:pretty}
 .paperN{padding:22px 30px 24px;min-height:0}
@@ -341,7 +335,7 @@ section#lens{padding:8px}
 .m-card b{font:700 15px/1.3 Inter;text-wrap:balance}
 .m-empty{padding:30px 18px;color:var(--muted)}
 
-/* the forces panel, bottom left, while at war */
+/* the forces panel,bottom left,while at war */
 #warpanel{position:fixed;left:12px;bottom:12px;width:330px;z-index:4;padding:10px 12px;clip-path:var(--cut)}
 #warpanel .wp-head{display:flex;flex-direction:column;gap:1px}
 #warpanel .wp-head b{white-space:nowrap;font:800 16px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--brass)}
@@ -358,7 +352,7 @@ section#lens{padding:8px}
 #warpanel .wp-hint{margin:8px 0 0;font:12.5px/1.4 Inter;color:#a39b88}
 #warpanel .wp-log{margin:4px 0 0;font:12.5px/1.35 "Source Serif 4",Georgia,serif;color:#d9d1bd}
 
-/* ---------- hoi-style layout: top bar, then a strip of panel buttons beside the news wire ---------- */
+/* ---------- hoi-style layout: top bar,then a strip of panel buttons beside the news wire ---------- */
 /* top bar: the numbers sit together on the left; the date gets its own room */
 #top .stats{flex:0 1 auto;justify-content:flex-start;gap:4px;padding:0 8px;border-right:0}
 #top .stat{flex:0 0 auto;padding:0 10px;gap:8px}
@@ -380,24 +374,23 @@ section#lens{padding:8px}
 #panelbar button::after{content:attr(data-name);position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#14181d;border:1px solid var(--edge);padding:4px 8px;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .12s;z-index:9}
 #panelbar button:hover::after,#panelbar button:focus-visible::after{opacity:1}
 
-/* every panel opens on the left, under the strip */
+/* every panel opens on the left,under the strip */
 #nation{top:108px;max-height:calc(100% - 120px)}
 #nation.wide{width:min(470px,calc(100% - 20px))}
 #nation .phead h2{margin-top:0}
 .left-open #warpanel{opacity:0;pointer-events:none}
 #dispatches{top:124px;right:12px}
-#cityPanel{top:112px}
+
 .pause-tag{top:108px}
 
-/* the news view: no header bar, a small control in the corner of the page */
-.newsmodal #news .bar2{display:none}
+/* the news view: no header bar{display:none}
 .newsmodal #news{overflow:visible}
 #news .newsctl{position:absolute;top:10px;right:10px;z-index:2;display:flex;gap:3px;padding:3px;background:rgba(14,18,23,.82);border:1px solid var(--edge);backdrop-filter:blur(3px)}
 #news .newsctl button{height:24px;min-width:38px;padding:0 6px;border:1px solid transparent;background:none;color:#d9d1bd;cursor:pointer;font:700 12.5px "Barlow Condensed";letter-spacing:.04em}
 #news .newsctl button:hover{color:#fff}
 #news .newsctl button[aria-pressed=true]{color:var(--brass);border-color:rgba(214,173,85,.6)}
 #news .newsctl .x{min-width:24px;font:400 18px/1 Inter;border-left:1px solid var(--edge)}
-/* build mode: the button bottom left, the tray along the bottom */
+/* build mode: the button bottom left,the tray along the bottom */
 #buildbtn{position:fixed;left:12px;bottom:12px;z-index:5;width:86px;height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;clip-path:var(--cut);border:0;color:var(--ink)}
 #buildbtn svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.6}
 #buildbtn b{font:800 17px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em}
@@ -413,7 +406,7 @@ body.building #warpanel{opacity:0;pointer-events:none}
 .trayhead .x{position:absolute;right:0;top:-2px;width:30px;height:30px;border:1px solid var(--edge);background:rgba(0,0,0,.3);cursor:pointer;color:var(--ink);font:700 16px Inter}
 .trayrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .trayrow .built{flex:none;display:flex;gap:6px}
-.trayrow .sep{flex:none;width:1px;background:var(--edge);margin:0 4px}
+
 .tb{flex:none;width:112px;display:flex;flex-direction:column;align-items:center;padding:4px 4px 7px;border:1px solid var(--edge);background:rgba(0,0,0,.25);cursor:pointer;text-align:center;color:var(--ink)}
 .tb img{width:96px;height:70px;display:block}
 .tb b{font:700 14px/1.1 "Barlow Condensed";text-transform:uppercase}
@@ -425,20 +418,10 @@ body.building #warpanel{opacity:0;pointer-events:none}
 .built .tb.wip img{opacity:.5}
 .tb.found{border-color:rgba(214,173,85,.6)}
 body.building #dispatches{opacity:.25;pointer-events:none}
-/* forces panel: armies */
-.wp-armies{display:flex;flex-direction:column;gap:3px;margin:8px 0 6px;max-height:190px;overflow:auto}
-.wp-army{display:flex;border:1px solid var(--edge);background:rgba(0,0,0,.22)}
-.wp-army.on{border-color:var(--brass);background:rgba(214,173,85,.1)}
-.wp-army.loose{border-style:dashed}
-.wp-pick{flex:1;min-width:0;text-align:left;background:none;border:0;padding:5px 8px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:1px}
-.wp-pick:disabled{opacity:.5;cursor:default}
-.wp-pick b{font:700 14px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em}
-.wp-pick span{font:12px Inter;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wp-x{width:28px;border:0;border-left:1px solid var(--edge);background:none;color:var(--dim);cursor:pointer;font:700 15px Inter}
-.wp-x:hover{color:#d0604f}
+
 .built .tb.base{border-color:rgba(122,184,216,.5)}
 .built .tb.base:hover{border-color:#7ab8d8;background:rgba(122,184,216,.12)}
-/* dispatch slips: the kind of slip is a big faint stamp behind the text, no date */
+/* dispatch slips: the kind of slip is a big faint stamp behind the text,no date */
 .slip{overflow:hidden;padding:9px 14px 11px;opacity:.94}
 .slip:hover{opacity:1}
 .slip .wm{position:absolute;right:-6px;bottom:-4px;z-index:0;pointer-events:none;font:800 46px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--red);border:4px solid currentColor;padding:0 8px 2px;transform:rotate(-9deg);opacity:.13;mix-blend-mode:multiply;white-space:nowrap}
@@ -458,7 +441,7 @@ body.building #dispatches{opacity:.25;pointer-events:none}
 .trayrow .tb.base{border-color:rgba(122,184,216,.5)}
 .trayrow .tb.wip img{opacity:.5}
 
-/* the army bar: bottom of the military overlay, hoi style */
+/* the army bar: bottom of the military overlay,hoi style */
 #armybar{position:fixed;left:356px;right:476px;bottom:12px;z-index:5;display:flex;gap:6px;align-items:flex-end;padding:6px 4px 2px;pointer-events:none}
 #armybar > *{pointer-events:auto}
 .ab-card{position:relative;flex:none;width:96px;display:flex;flex-direction:column;background:linear-gradient(180deg,#232a33,#171c22);border:1px solid var(--edge);box-shadow:0 6px 16px rgba(0,0,0,.45)}
@@ -489,16 +472,16 @@ body.building #dispatches{opacity:.25;pointer-events:none}
 .ab-pick .portrait{width:34px;height:34px;flex:none}
 .ab-pick b{display:block;font:600 13px Inter}
 .ab-pick small{display:block;font:11.5px Inter;color:var(--dim)}
-/* overlays in two rows of six: a narrow lens, more room for the map and the army bar */
+/* overlays in two rows of six: a narrow lens,more room for the map and the army bar */
 #lens .lmodes{grid-template-columns:repeat(6,34px);gap:4px}
 #lens .lmodes button{width:34px;height:34px}
 #lens .lmodes button svg{width:17px;height:17px}
 #lens .lhead{flex-wrap:wrap;row-gap:6px}
-/* the army bar sits in the middle of the bottom edge, like hoi */
+/* the army bar sits in the middle of the bottom edge,like hoi */
 #armybar{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 720px);justify-content:center}
 #tray{right:300px}
 
-/* the lens: one width for everything, the six columns fill it edge to edge */
+/* the lens: one width for everything,the six columns fill it edge to edge */
 section#lens{width:262px;box-sizing:border-box}
 #lens .lmodes{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 #lens .lmodes button{width:100%;height:36px}

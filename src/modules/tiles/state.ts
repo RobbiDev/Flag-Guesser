@@ -111,8 +111,4 @@ export function syncBases(state: TilesState, game: GameState, g: Graph): boolean
   return changed;
 }
 
-export function tileOf(state: TilesState, county: number): Tile | undefined {
-  return state.tiles[county];
-}
-
 export type { GameState };

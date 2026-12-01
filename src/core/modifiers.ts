@@ -7,12 +7,6 @@ export interface Modifier {
   label: string; // what the player sees, like "Social Security Act"
 }
 
-export function sumModifiers(base: number, modifiers: readonly Modifier[]): number {
-  let total = base;
-  for (const modifier of modifiers) total += modifier.value;
-  return total;
-}
-
 export function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
 }
