@@ -10,6 +10,7 @@
 // graphics, curved per-letter labels and paper grain are all plain canvas calls.
 
 import { Terrain, politicalAlpha } from "./terrain";
+import { BakedTiles } from "./bakedTiles";
 import { WORLD_LEFT, WORLD_W, clamp01, fbm, hash, project, unproject, type LonLat, type XY } from "./geo";
 import { buildCountryLabels, type CountryLabel } from "./labels";
 
@@ -148,6 +149,10 @@ export class ProvinceMap {
   // lakes painted over the land: the 1938 shapes and provinces abroad run straight across them
   private lakes: { path: Path2D; box: Box }[] = [];
   private flatFill: { color: string; path: Path2D }[] = [];
+  private waves: CanvasPattern | null = null;
+  private usShape: Path2D | null = null;
+  private shelfTiles: BakedTiles | null = null;
+  private glowTiles: BakedTiles | null = null;
   private terrain: Terrain | null = null;
   private overlay = document.createElement("canvas").getContext("2d")!;
   // mexico and canada as one shape each, built from their provinces so the border meets the counties
@@ -309,7 +314,7 @@ export class ProvinceMap {
   private rebuildStateMesh() {
     const owner = (i: number) => this.stateOf(this.counties[i].state);
     this.meshState = this.mesh((u) => u.length === 2 && owner(u[0]) !== owner(u[1]));
-    this.meshCounty = this.mesh((u) => u.length === 2 && owner(u[0]) === owner(u[1]));
+    this.meshCounty = this.mesh((u) => u.length === 2 && u[0] !== u[1] && owner(u[0]) === owner(u[1]));
   }
 
   // the provinces abroad come in a second file, after the base map is up
@@ -326,16 +331,13 @@ export class ProvinceMap {
     if (k < COUNTY_K && this.flatFill.length) for (const f of this.flatFill) { g.fillStyle = f.color; g.fill(f.path); }
     else this.counties.forEach((c, i) => { if (seen(c.pickId)) { g.fillStyle = this.countyFill[i] ?? "#5e86ae"; g.fill(c.path); } });
   }
-  private nearAmerica(c: Country) {
-    return c.lon > -170 && c.lon < -50 && c.lat > 7 && c.lat < 84 && !this.covered(c);
-  }
-  // the land of north america as one path: counties (so the great lakes stay water), mexico and
-  // canada, and the other countries up there
+  // the land as one path: counties (so the great lakes stay water), mexico and canada from their
+  // provinces, and every other country
   private terrainMask() {
     const mask = new Path2D();
     for (const c of this.counties) mask.addPath(c.path);
     for (const shape of this.borderShape.values()) mask.addPath(shape);
-    for (const c of this.countries) if (this.nearAmerica(c)) mask.addPath(c.path);
+    for (const c of this.countries) if (!this.covered(c)) mask.addPath(c.path);
     return mask;
   }
   private drawTerrainUnder(ctx: CanvasRenderingContext2D, k: number, seen: (pickId: number) => boolean) {
@@ -348,7 +350,7 @@ export class ProvinceMap {
     o.setTransform(1, 0, 0, 1, 0, 0);
     o.clearRect(0, 0, o.canvas.width, o.canvas.height);
     o.setTransform(ctx.getTransform());
-    this.countries.forEach((c, i) => { if (this.nearAmerica(c) && seen(c.pickId)) { o.fillStyle = this.countryFill[i] ?? "#3c424b"; o.fill(c.path); } });
+    this.countries.forEach((c, i) => { if (!this.covered(c) && seen(c.pickId)) { o.fillStyle = this.countryFill[i] ?? "#3c424b"; o.fill(c.path); } });
     const ownerFill = new Map<string, string>();
     this.countries.forEach((c, i) => { if (this.borderShape.has(c.owner) && !ownerFill.has(c.owner)) ownerFill.set(c.owner, this.countryFill[i] ?? "#3c424b"); });
     for (const [owner, shape] of this.borderShape) { o.fillStyle = o.strokeStyle = ownerFill.get(owner) ?? "#3c424b"; o.lineWidth = 1.5 / k; o.fill(shape); o.stroke(shape); }
@@ -358,6 +360,111 @@ export class ProvinceMap {
     ctx.globalAlpha = politicalAlpha(k);
     ctx.drawImage(o.canvas, 0, 0);
     ctx.restore();
+  }
+  // a light glow just inside every country's edge, like hoi. baked into world tiles: the shapes never change
+  private drawGlow(ctx: CanvasRenderingContext2D, k: number) {
+    if (!this.glowTiles) this.glowTiles = new BakedTiles((g, box, s) => this.paintGlow(g, box, s), this.worldBounds());
+    if (!this.glowTiles.draw(ctx, k, this.dpr, this.view)) this.schedule();
+  }
+  private paintGlow(g: CanvasRenderingContext2D, box: Box, s: number) {
+    const wide = Math.min(1.6, 14 / s), thin = Math.min(0.5, 3.5 / s);
+    const near = (b: Box | undefined, pad: number) => !b || (b[2] >= box[0] - pad && b[0] <= box[2] + pad && b[3] >= box[1] - pad && b[1] <= box[3] + pad);
+    g.lineJoin = "round";
+    for (const c of this.countries) {
+      if (this.covered(c) || !near(this.boxes.get(c.pickId), wide)) continue;
+      g.save();
+      g.clip(c.path);
+      g.strokeStyle = "rgba(236,240,244,.2)";
+      g.lineWidth = wide * 2;
+      g.stroke(c.path);
+      g.strokeStyle = "rgba(240,244,246,.32)";
+      g.lineWidth = thin * 2;
+      g.stroke(c.path);
+      g.restore();
+    }
+    // the us, mexico and canada are made of many provinces: a soft shadow cast inward from outside
+    // the whole shape, so the lines between provinces don't glow
+    if (!this.usShape) { this.usShape = new Path2D(); for (const c of this.counties) this.usShape.addPath(c.path); }
+    for (const shape of [this.usShape, ...this.borderShape.values()]) {
+      const outside = new Path2D();
+      outside.rect(box[0] - 50, box[1] - 50, box[2] - box[0] + 100, box[3] - box[1] + 100);
+      outside.addPath(shape);
+      g.save();
+      g.clip(shape);
+      g.shadowColor = "rgba(236,240,244,.55)";
+      g.shadowBlur = wide * s * 1.2;
+      g.fillStyle = "#000";
+      g.fill(outside, "evenodd");
+      g.restore();
+    }
+  }
+  private worldBounds(): Box {
+    const [, top] = project([0, 85]), [, bottom] = project([0, -62]);
+    return [WORLD_LEFT - 60, top, WORLD_LEFT + WORLD_W + 60, bottom];
+  }
+  // the sea: soft swells in world space, then shallow water glowing out from every coast (baked)
+  private drawWater(ctx: CanvasRenderingContext2D, k: number) {
+    if (!this.waves) this.waves = this.buildWaves(ctx);
+    if (this.waves) {
+      const v = this.view;
+      ctx.save();
+      ctx.fillStyle = this.waves;
+      ctx.globalAlpha = 0.6;
+      ctx.fillRect(v[0], v[1], v[2] - v[0], v[3] - v[1]);
+      ctx.restore();
+    }
+    if (!this.shelfTiles) this.shelfTiles = new BakedTiles((g, box, s) => this.paintShelf(g, box, s), this.worldBounds());
+    if (!this.shelfTiles.draw(ctx, k, this.dpr, this.view)) this.schedule();
+  }
+  private paintShelf(g: CanvasRenderingContext2D, box: Box, s: number) {
+    const near = (b: Box | undefined) => !b || (b[2] >= box[0] - 9 && b[0] <= box[2] + 9 && b[3] >= box[1] - 9 && b[1] <= box[3] + 9);
+    this.shelf(g, s, (q) => {
+      for (const c of this.countries) if (!this.covered(c) && near(this.boxes.get(c.pickId))) q.stroke(c.path);
+      for (const shape of this.borderShape.values()) q.stroke(shape);
+      q.stroke(this.meshNation);
+    });
+  }
+  // stacked wide strokes in a light sea green: the land covers the inner half, the outer half is the shelf.
+  // widths are map units, capped to a number of pixels at scale s (pixels per map unit)
+  private shelf(ctx: CanvasRenderingContext2D, s: number, stroke: (g: CanvasRenderingContext2D) => void) {
+    const bands: Array<[number, number, string]> = [[8, 80, "rgba(80,132,152,.05)"], [5.5, 56, "rgba(86,140,158,.06)"], [3.6, 38, "rgba(92,148,164,.07)"], [2.2, 24, "rgba(100,156,170,.08)"], [1.2, 13, "rgba(114,168,180,.09)"], [0.5, 6, "rgba(146,194,202,.13)"]];
+    ctx.save();
+    ctx.lineJoin = "round";
+    for (const [units, px, color] of bands) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.min(units, px / s);
+      stroke(ctx);
+    }
+    ctx.restore();
+  }
+  private buildWaves(ctx: CanvasRenderingContext2D): CanvasPattern | null {
+    const n = 256, t = document.createElement("canvas");
+    t.width = t.height = n;
+    const g = t.getContext("2d")!, img = g.createImageData(n, n);
+    // value noise that wraps every `per` cells, so the pattern tiles without seams
+    const wrapNoise = (x: number, y: number, per: number, seed: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+      const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+      const h = (a: number, b: number) => hash(((a % per) + per) % per, ((b % per) + per) % per, seed);
+      const c00 = h(ix, iy), c10 = h(ix + 1, iy), c01 = h(ix, iy + 1), c11 = h(ix + 1, iy + 1);
+      return c00 + (c10 - c00) * u + (c01 - c00) * v + (c00 - c10 - c01 + c11) * u * v;
+    };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      // long swells across, broken up by noise
+      const u = i / n, w = j / n;
+      const warp = wrapNoise(u * 4, w * 4, 4, 71);
+      const swell = Math.sin((u * 6 + w * 2 + warp * 2.5) * Math.PI * 2) * 0.5 + 0.5;
+      const rough = wrapNoise(u * 8, w * 8, 8, 73) * 0.6 + wrapNoise(u * 16, w * 16, 16, 74) * 0.4;
+      const v = (rough - 0.5) * 0.7 + (swell - 0.5) * 0.25;
+      const p = (j * n + i) * 4;
+      if (v > 0) { img.data[p] = 120; img.data[p + 1] = 170; img.data[p + 2] = 190; img.data[p + 3] = Math.min(255, v * 90); }
+      else { img.data[p] = 4; img.data[p + 1] = 10; img.data[p + 2] = 18; img.data[p + 3] = Math.min(255, -v * 120); }
+    }
+    g.putImageData(img, 0, 0);
+    const pattern = ctx.createPattern(t, "repeat");
+    // 256 pixels of pattern over 40 map units, so the swells stay put as you pan and zoom
+    pattern?.setTransform(new DOMMatrix().scale(40 / n));
+    return pattern;
   }
   private lakeSeen(b: Box, v: Box) {
     return b[2] >= v[0] && b[0] <= v[2] && b[3] >= v[1] && b[1] <= v[3];
@@ -380,7 +487,9 @@ export class ProvinceMap {
         shape.addPath(path);
       }
     });
-    this.terrain = null; // mexico and canada changed shape: cut the land again
+    this.terrain = null; // mexico and canada changed shape: cut the land again, redo the coasts and glow
+    this.shelfTiles = null;
+    this.glowTiles = null;
     this.schedule(true);
   }
 
@@ -531,8 +640,8 @@ export class ProvinceMap {
     const { ctx, dpr } = this;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sea = ctx.createLinearGradient(0, 0, 0, this.vh);
-    sea.addColorStop(0, "#1a2430");
-    sea.addColorStop(1, "#121a23");
+    sea.addColorStop(0, "#1c3042");
+    sea.addColorStop(1, "#13202c");
     ctx.fillStyle = sea;
     ctx.fillRect(0, 0, this.vw, this.vh);
 
@@ -553,6 +662,7 @@ export class ProvinceMap {
       ctx.strokeStyle = "rgba(160,190,210,.06)";
       ctx.lineWidth = 1 / k;
       ctx.stroke(this.graticule);
+      if (!this.showIds) this.drawWater(ctx, k);
       if (this.showIds) {
         for (const p of this.byPickId.values()) { ctx.fillStyle = `hsl(${(p.pickId * 137.5) % 360},70%,${45 + (p.pickId % 3) * 8}%)`; ctx.fill(p.path); }
       } else {
@@ -570,14 +680,25 @@ export class ProvinceMap {
           ctx.stroke(shape);
         }
         this.fillCounties(ctx, k, seen);
-        // political and states modes: painted land under north america, the colors go on see-through
+        // political and states modes: painted land under the world, the colors go on see-through
         if (this.paint.terrain) this.drawTerrainUnder(ctx, k, seen);
+        this.drawGlow(ctx, k);
       }
       if (this.lakes.length) {
-        ctx.fillStyle = "#16202a";
-        ctx.strokeStyle = "rgba(230,225,205,.35)";
-        ctx.lineWidth = 0.8 / k;
-        for (const l of this.lakes) if (this.lakeSeen(l.box, this.view)) { ctx.fill(l.path, "evenodd"); ctx.stroke(l.path); }
+        for (const l of this.lakes) {
+          if (!this.lakeSeen(l.box, this.view)) continue;
+          ctx.fillStyle = "#1a2d3e";
+          ctx.fill(l.path, "evenodd");
+          // shallow water along the shore, inside the lake only
+          ctx.save();
+          ctx.clip(l.path, "evenodd");
+          if (this.waves) { ctx.fillStyle = this.waves; ctx.globalAlpha = 0.5; ctx.fill(l.path, "evenodd"); ctx.globalAlpha = 1; }
+          this.shelf(ctx, k, (g) => g.stroke(l.path));
+          ctx.restore();
+          ctx.strokeStyle = "rgba(220,232,236,.35)";
+          ctx.lineWidth = 0.8 / k;
+          ctx.stroke(l.path);
+        }
       }
     }
     if (!this.showIds && this.paper) {

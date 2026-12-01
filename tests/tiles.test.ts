@@ -46,7 +46,11 @@ describe("tiles", () => {
   it("refuses what doesn't fit: no city, no water, not yet invented", () => {
     const { registry, game: start } = startGame(3);
     let game = start;
-    const empty = county(game, "Loving", "TX");
+    // an empty inland province in texas
+    const g = theaterApi.graph(game)!;
+    let empty = -1;
+    for (let i = 0; i < g.counties && empty < 0; i++) if (g.state[i] === "TX" && !g.coastal[i] && !tilesApi.getTile(game, i)) empty = i;
+    expect(empty).toBeGreaterThanOrEqual(0);
     expect(tilesApi.whyNot(game, empty, "university")).toBe("Needs a city here");
     expect(tilesApi.whyNot(game, empty, "port")).toBe("Needs water");
     expect(tilesApi.whyNot(game, empty, "airport")).toBe("Unlocks in 1958");

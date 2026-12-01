@@ -8,7 +8,8 @@ import { clamp01, fbm, hash, noise, project, unproject } from "./geo";
 const PX = 192; // pixels per tile
 const MAX_TILES = 420;
 const RAD = Math.PI / 180, S = 320;
-const NA = (() => { const [x0, y1] = project([-170, 12]), [x1, y0] = project([-50, 74]); return { x0, y0, x1, y1 }; })();
+// the whole world from the antarctic coast to the arctic
+const NA = (() => { const [x0, y1] = project([-180, -58]), [x1, y0] = project([180, 84]); return { x0, y0, x1, y1 }; })();
 type RGB = [number, number, number];
 const lerpC = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const FIELDS: RGB[] = [[142, 150, 82], [160, 150, 88], [124, 140, 72], [168, 158, 100], [136, 124, 80], [114, 134, 68], [152, 146, 84]];
@@ -18,9 +19,56 @@ const C: Record<string, RGB> = {
 };
 const gauss = (d: number, r: number) => Math.exp(-(d * d) / (r * r));
 
-// rough height of the land 0 to 1: rockies, sierra, appalachians and the high plains. the edges ramp
-// smoothly (hard cutoffs made bright lines across the shading)
+// the world's big mountain ranges as lines: [lon, lat] points, half width in degrees, height 0 to 1
+const RANGES: Array<[Array<[number, number]>, number, number]> = [
+  [[[-68, -55], [-71, -40], [-70, -30], [-69, -18], [-75, -8], [-78, 0], [-76, 6], [-73, 10]], 2.2, 0.95], // andes
+  [[[-105, 19], [-104, 23], [-107, 28], [-109, 31]], 1.6, 0.6], // sierra madre occidental
+  [[[-99, 19], [-100, 23], [-101, 26]], 1.2, 0.45], // sierra madre oriental
+  [[[-115, 49], [-120, 53], [-126, 57], [-132, 60], [-140, 61], [-150, 63], [-153, 60]], 2.4, 0.8], // canadian rockies, alaska
+  [[[6, 44], [8, 46], [11, 47], [14, 47]], 1.2, 0.8], // alps
+  [[[-1, 42.8], [2, 42.6]], 0.8, 0.55], // pyrenees
+  [[[6, 59], [8, 62], [13, 65], [17, 68], [20, 69.5]], 1.6, 0.5], // scandinavia
+  [[[14, 49], [19, 49.5], [24, 48], [26, 46], [23, 45]], 1.0, 0.4], // carpathians
+  [[[40, 43.5], [44, 42.5], [48, 41]], 1.0, 0.75], // caucasus
+  [[[59, 51], [59, 56], [60, 61], [63, 66]], 1.3, 0.35], // urals
+  [[[44, 37], [48, 34], [52, 31], [56, 28]], 1.6, 0.6], // zagros
+  [[[-8, 31], [-4, 32.5], [1, 34], [6, 35.5]], 1.4, 0.5], // atlas
+  [[[68, 36], [72, 35], [77, 34], [82, 30.5], [87, 28], [92, 28], [96, 28.5]], 2.2, 1.0], // himalaya and hindu kush
+  [[[80, 35.5], [86, 35.8], [92, 34], [98, 33]], 3.0, 0.8], // tibet
+  [[[71, 41], [76, 42], [82, 43], [88, 43]], 1.8, 0.7], // tian shan
+  [[[98, 25], [99, 20], [99, 15]], 1.4, 0.45], // burma hills
+  [[[37, 13], [39, 9], [38, 6]], 2.0, 0.55], // ethiopia
+  [[[29, -26], [30, -29], [27, -32]], 1.2, 0.4], // drakensberg
+  [[[146, -38], [149, -33], [151, -28], [146, -18]], 1.4, 0.35], // great dividing range
+  [[[136, 35], [138, 36], [140, 38], [141, 40]], 0.9, 0.55], // japan
+  [[[100, 50], [104, 51], [110, 52]], 2.0, 0.45], // sayan and baikal
+];
+function rangeHeight(lon: number, lat: number) {
+  let h = 0;
+  for (const [pts, w, top] of RANGES) {
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+      if (lon < Math.min(ax, bx) - w * 3 || lon > Math.max(ax, bx) + w * 3 || lat < Math.min(ay, by) - w * 3 || lat > Math.max(ay, by) + w * 3) continue;
+      const dx = bx - ax, dy = by - ay, t = clamp01(((lon - ax) * dx + (lat - ay) * dy) / (dx * dx + dy * dy));
+      const d = Math.hypot(lon - (ax + dx * t), lat - (ay + dy * t));
+      h = Math.max(h, gauss(d, w) * top);
+    }
+  }
+  return h;
+}
+
+// rough height of the land 0 to 1: rockies, sierra, appalachians and the high plains in the us, the big
+// ranges everywhere else. the edges ramp smoothly (hard cutoffs made bright lines across the shading)
 export function elevation(lon: number, lat: number): number {
+  const rough = 0.45 + fbm(lon / 1.3, lat / 1.3, 12) * 0.75;
+  const world = rangeHeight(lon + (fbm(lat / 2.5, lon / 2.5, 11) - 0.5) * 1.2, lat) * rough;
+  const base = world + (fbm(lon / 3, lat / 3, 3) - 0.5) * 0.25 + 0.1;
+  // the hand-made us relief fades in across a few degrees, so there's no seam at its edges
+  const w = clamp01((54 - lat) / 4) * clamp01((lat - 18) / 4) * clamp01((lon + 132) / 4) * clamp01((-58 - lon) / 4);
+  if (w <= 0) return clamp01(base);
+  return clamp01(Math.max(world, base + (usElevation(lon, lat) - base) * w));
+}
+function usElevation(lon: number, lat: number): number {
   const wob = (fbm(lat / 2.5, lon / 2.5, 11) - 0.5) * 5;
   const rough = 0.45 + fbm(lon / 1.3, lat / 1.3, 12) * 0.75;
   const rockies = gauss(lon + 108 + wob, 3.6) * (0.4 + 0.6 * clamp01((lat - 29) / 4) * clamp01((52 - lat) / 4)) * rough;
@@ -39,7 +87,43 @@ function relief(lon: number, lat: number) {
   return e * (0.8 + m * (ridge * 0.26 + ridge2 * 0.05)) + (noise(lon * 14, lat * 14, 33) - 0.5) * 0.02 * (0.2 + e);
 }
 
+// deserts as soft blobs: [lon, lat, radius lon, radius lat]
+const DESERTS: Array<[number, number, number, number]> = [
+  [10, 23, 22, 8], [45, 22, 10, 7], [57, 28, 8, 5], [65, 30, 7, 4], [104, 42, 14, 4], [82, 39, 7, 3], [133, -25, 13, 7], [20, -23, 6, 5], [-70, -24, 3, 6], [-114, 33, 6, 4], [-104, 29, 4, 4],
+];
+const blob = (lon: number, lat: number, [x, y, rx, ry]: [number, number, number, number]) => clamp01(1.4 - Math.hypot((lon - x) / rx, (lat - y) / ry));
+// the world outside north america: biomes by latitude, deserts, rain forest along the equator
+function worldColor(lon: number, lat: number, e: number): { c: RGB; forest: number; farm: number } {
+  const a = Math.abs(lat), n = (fbm(lon / 4, lat / 4, 41) - 0.5) * 0.35;
+  const desert = Math.min(1, DESERTS.reduce((m, d) => Math.max(m, blob(lon, lat, d)), 0) * 1.3 + n * 0.5);
+  const tropic = clamp01(1 - a / 13) * (1 - desert);
+  let c = lerpC(C.plains, C.lush, clamp01(0.55 + n));
+  c = lerpC(c, C.dry, clamp01((desert - 0.2) * 1.6) * 0.6);
+  c = lerpC(c, C.desert, clamp01((desert - 0.45) * 2));
+  c = lerpC(c, [58, 96, 50], tropic * 0.85);
+  const f = fbm(lon * 1.1, lat * 1.1, 47) + tropic * 0.4 + (a > 48 ? 0.15 : 0);
+  const forest = desert < 0.3 ? clamp01((f - 0.62) * 4) : 0;
+  c = lerpC(c, C.forest, forest);
+  if (a > 52) c = lerpC(c, C.boreal, clamp01((a - 52) / 5));
+  if (a > 64) c = lerpC(c, C.tundra, clamp01((a - 64) / 5));
+  c = lerpC(c, C.rock, clamp01((e - 0.45) * 2.6) * 0.85);
+  c = lerpC(c, C.snow, clamp01((e - 0.9) * 6) * 0.8);
+  if (a > 70) c = lerpC(c, C.snow, clamp01((a - 70) / 8) * 0.7);
+  const scrub = 1 + (noise(lon * 30, lat * 30, 61) - 0.5) * 0.14 * desert;
+  c = [c[0] * scrub, c[1] * scrub, c[2] * scrub];
+  return { c, forest, farm: clamp01(1 - forest * 1.5) * clamp01(1 - desert * 2) * clamp01(1 - tropic) * clamp01(1 - (e - 0.3) * 4) * (a < 55 ? 0.8 : 0) };
+}
+
+// north america has its own hand-tuned colors; they blend into the world's over a few degrees
 function landColor(lon: number, lat: number, e: number): { c: RGB; forest: number; farm: number } {
+  const t = clamp01((lat - 12) / 4) * clamp01((-50 - lon) / 4) * clamp01((lon + 172) / 4);
+  if (t <= 0) return worldColor(lon, lat, e);
+  const na = naColor(lon, lat, e);
+  if (t >= 1) return na;
+  const w = worldColor(lon, lat, e);
+  return { c: lerpC(w.c, na.c, t), forest: w.forest + (na.forest - w.forest) * t, farm: w.farm + (na.farm - w.farm) * t };
+}
+function naColor(lon: number, lat: number, e: number): { c: RGB; forest: number; farm: number } {
   // wet in the east and up the pacific coast, dry across the west
   const wet = clamp01((lon + 103) / 9) * 0.85 + clamp01((-121 - lon) / 3) * clamp01((lat - 41) / 3) + (fbm(lon / 4, lat / 4, 41) - 0.5) * 0.35;
   const desert = clamp01((37 - lat) / 4) * clamp01((-104 - lon) / 6) * clamp01((lon + 121) / 4);

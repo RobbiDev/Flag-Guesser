@@ -136,7 +136,7 @@ const layer: MapLayer = {
     if (!c) return null;
     const tile = tilesApi.getTile(g, c.index), city = tilesApi.city(g, c.index);
     const what = city.level ? `${city.name}, ${tilesApi.levelNames[city.level]}` : city.building ? `${city.name}, a town going up` : tile?.items.map((b) => tilesApi.builds[b.kind].name).join(", ") || "Empty land";
-    return `<b>${esc(c.name)} County, ${esc(c.state)}</b><span>${esc(what)}</span><span>${tile?.items.length ?? 0} of ${tilesApi.slots(g, c.index)} slots used${tilesApi.coastal(g, c.index) ? ", on the water" : ""}</span><em>Click to build here</em>`;
+    return `<b>${esc(c.name)}, ${esc(c.state)}</b><span>${esc(what)}</span><span>${tile?.items.length ?? 0} of ${tilesApi.slots(g, c.index)} slots used${tilesApi.coastal(g, c.index) ? ", on the water" : ""}</span><em>Click to build here</em>`;
   },
 };
 
@@ -217,13 +217,13 @@ function Tray({ county, order }: { county: number | null; order: (o: Order, text
   if (!c) {
     return (
       <section id="tray" className="steel" aria-label="Build">
-        <div className="trayhead"><span className="tag">Build</span><b>Pick a county on the map</b><small>Every county is a tile. Gold outlines already have something built. Esc to stop.</small></div>
+        <div className="trayhead"><span className="tag">Build</span><b>Pick a province on the map</b><small>Every province is a tile. Gold outlines already have something built. Esc to stop.</small></div>
       </section>
     );
   }
   const tile = tilesApi.getTile(g, c.index), city = tilesApi.city(g, c.index), slots = tilesApi.slots(g, c.index);
   const used = tile?.items.length ?? 0;
-  const place = city.name ? `${city.name}` : `${c.name} County`;
+  const place = city.name ? `${city.name}` : `${c.name}`;
   const options = tilesApi.kinds.map((kind) => ({ kind, def: tilesApi.builds[kind], why: tilesApi.whyNot(g, c.index, kind) }))
     // open land doesn't list the city-only buildings at all
     .filter((o) => o.def.any || city.level);
@@ -231,8 +231,8 @@ function Tray({ county, order }: { county: number | null; order: (o: Order, text
   return (
     <section id="tray" className="steel" aria-label="Build">
       <div className="trayhead">
-        <span className="tag">{city.level ? tilesApi.levelNames[city.level] : city.building ? "New town" : "County"}</span>
-        <b>{city.name ? `${city.name}, ` : ""}{c.name} County</b>
+        <span className="tag">{city.level ? tilesApi.levelNames[city.level] : city.building ? "New town" : "Province"}</span>
+        <b>{city.name ? `${city.name}, ` : ""}{c.name}</b>
         <small>{c.state} · {used} of {slots} slots{tilesApi.coastal(g, c.index) ? " · on the water" : ""}</small>
         <button className="x" aria-label="Done" onClick={() => { useBuildUi.getState().set({ sel: null }); map?.schedule(); }}>×</button>
       </div>
@@ -254,7 +254,7 @@ function Tray({ county, order }: { county: number | null; order: (o: Order, text
           </>
         )}
         {tilesApi.canFound(g, c.index) && (
-          <button className="tb found" onClick={() => order({ type: "tiles/found", county: c.index }, `New town going up in ${c.name} County, ${c.state}`)}>
+          <button className="tb found" onClick={() => order({ type: "tiles/found", county: c.index }, `New town going up in ${c.name}, ${c.state}`)}>
             <img src={thumb("level1")} alt="" />
             <b>Found a town</b>
             <small>{money(tilesApi.foundTown.cost)} · {tilesApi.foundTown.weeks} weeks</small>
