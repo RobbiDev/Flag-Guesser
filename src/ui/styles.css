@@ -97,18 +97,26 @@
 .mm-dates button[aria-pressed=true] b{color:var(--brass)}
 .mm-dates button:disabled{opacity:.45;cursor:not-allowed}
 .mm-select{position:absolute;z-index:2;left:50%;bottom:14px;transform:translateX(-50%);width:min(980px,calc(100% - 32px));padding:12px 16px 14px;clip-path:var(--cut);max-height:calc(100% - 110px);overflow:auto}
-.mm-sel-head{text-align:center;font:800 20px "Barlow Condensed";letter-spacing:.2em;text-transform:uppercase;color:var(--brass);margin-bottom:10px}
-.mm-majors{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.mm-major{width:104px;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em}
-.mm-major:hover{border-color:var(--edge);background:rgba(255,255,255,.04)}
-.mm-major.on{border-color:var(--brass);background:rgba(201,168,92,.12);color:var(--brass)}
-.mm-bigflag{height:56px;width:auto;max-width:96px;box-shadow:0 2px 8px rgba(0,0,0,.6)}
-.mm-globe{height:56px;width:84px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--edge);font:800 30px "Barlow Condensed";color:#bdb4a0}
-.mm-others{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0 12px;padding-top:10px;border-top:1px solid var(--edge)}
-.mm-others button{border:1px solid transparent;background:none;padding:3px;cursor:pointer}
-.mm-others button:hover{border-color:var(--edge)}
-.mm-others button.on{border-color:var(--brass)}
-.mm-smallflag{height:26px;width:auto;max-width:46px;display:block}
+.mm-group{display:flex;align-items:center;gap:10px;margin:2px 0 8px;font:700 12px "Barlow Condensed";letter-spacing:.18em;text-transform:uppercase;color:#bdb4a0}
+.mm-group::before,.mm-group::after{content:"";flex:1;height:1px;background:var(--edge)}
+.mm-majors{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.mm-major{border:0;background:none;color:#bdb4a0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px 2px 6px;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;position:relative}
+.mm-flagbox{height:60px;display:flex;align-items:flex-end;justify-content:center}
+.mm-bigflag{height:52px;width:auto;max-width:min(92px,100%);display:block;box-shadow:0 2px 8px rgba(0,0,0,.6);filter:saturate(.7) brightness(.8);transition:filter .15s,transform .15s,height .15s}
+.mm-major:hover .mm-bigflag{filter:none}
+.mm-major.on{color:var(--brass)}
+.mm-major.on .mm-bigflag{filter:none;height:60px;max-width:min(104px,100%);box-shadow:0 0 0 2px var(--brass),0 6px 16px rgba(0,0,0,.7)}
+.mm-major.on::after{content:"";position:absolute;left:30%;right:30%;bottom:0;height:2px;background:var(--brass)}
+.mm-major:hover .mm-name{color:var(--ink)}
+.mm-major.on .mm-name{color:var(--brass)}
+.mm-globe{height:52px;width:78px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--edge);color:#bdb4a0}
+.mm-globe svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mm-major.other:hover .mm-globe{border-color:var(--brass);color:var(--brass)}
+.mm-others{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 14px}
+.mm-others button{border:0;background:none;padding:2px;cursor:pointer}
+.mm-smallflag{height:26px;width:auto;max-width:46px;display:block;box-shadow:0 1px 4px rgba(0,0,0,.6);filter:saturate(.7) brightness(.8);transition:filter .15s}
+.mm-others button:hover .mm-smallflag{filter:none}
+.mm-others button.on .mm-smallflag{filter:none;box-shadow:0 0 0 2px var(--brass),0 3px 8px rgba(0,0,0,.7)}
 .mm-detail{display:grid;grid-template-columns:1fr 240px 1fr;gap:12px;align-items:stretch}
 .mm-info,.mm-history{padding:10px 14px;font:14px/1.4 Inter}
 .mm-info h3,.mm-history h3{margin:0 0 6px}
@@ -132,7 +140,7 @@
 .mm-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:6px 0}
 .mm-opts label{display:flex;flex-direction:column;gap:4px;font:600 12px "Barlow Condensed";text-transform:uppercase;letter-spacing:.08em;color:#bdb4a0;text-align:left}
 .mm-opts input,.mm-opts select{min-height:32px;font:500 14px Inter;background:#1a2028;color:var(--ink);border:1px solid var(--edge);padding:2px 6px;min-width:0}
-@media (max-width:760px){.mm-detail{grid-template-columns:1fr}.mm-center{order:-1}.mm-major{width:84px}.mm-bigflag{height:42px}.mm-opts{grid-template-columns:1fr}}
+@media (max-width:760px){.mm-detail{grid-template-columns:1fr}.mm-center{order:-1}.mm-majors{grid-template-columns:repeat(4,minmax(0,1fr))}.mm-bigflag{height:40px}.mm-major.on .mm-bigflag{height:46px}.mm-flagbox{height:48px}.mm-opts{grid-template-columns:1fr}}
 
 /* the developer menu (backtick) */
 .dev{position:fixed;left:50%;top:80px;transform:translateX(-50%);width:min(620px,calc(100% - 24px));max-height:calc(100% - 100px);overflow:auto;z-index:20;padding:14px 16px;clip-path:var(--cut)}

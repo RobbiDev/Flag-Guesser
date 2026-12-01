@@ -16,6 +16,7 @@ import { advisorEnabled, setAdvisorEnabled } from "./Advisor";
 import { loadMapData } from "./shell/MapStage";
 import { politicalColor, usPolitical } from "./mapkit";
 import { Flag } from "./flags";
+import { Icon } from "./kit";
 
 type Page = "title" | "new" | "load" | "settings";
 const PLAYABLE = new Set(["USA"]);
@@ -136,22 +137,23 @@ function NewGame({ picked, setPicked, onOthers, onBack, onSelect }: { picked: st
         ))}
       </div>
       <section className="mm-select steel" aria-label="Select country">
-        <div className="mm-sel-head">Select country</div>
+        <div className="mm-group"><span>Major powers</span></div>
         <div className="mm-majors">
           {MAJORS.map((id) => (
-            <button key={id} className={`mm-major ${picked === id ? "on" : ""}`} onClick={() => setPicked(id)}>
-              <Flag id={id} className="mm-bigflag" />
-              <span>{COUNTRY_SEEDS.find((c) => c.id === id)?.name}</span>
+            <button key={id} className={`mm-major ${picked === id ? "on" : ""}`} aria-pressed={picked === id} onClick={() => setPicked(id)}>
+              <span className="mm-flagbox"><Flag id={id} className="mm-bigflag" /></span>
+              <span className="mm-name">{COUNTRY_SEEDS.find((c) => c.id === id)?.name}</span>
             </button>
           ))}
           <button className="mm-major other" onClick={onOthers}>
-            <span className="mm-globe">?</span>
-            <span>Other countries</span>
+            <span className="mm-flagbox"><span className="mm-globe"><Icon name="world" /></span></span>
+            <span className="mm-name">Pick on map</span>
           </button>
         </div>
+        <div className="mm-group"><span>Other nations</span></div>
         <div className="mm-others">
           {OTHERS.map((id) => (
-            <button key={id} className={picked === id ? "on" : ""} title={COUNTRY_SEEDS.find((c) => c.id === id)?.name} onClick={() => setPicked(id)}>
+            <button key={id} className={picked === id ? "on" : ""} aria-pressed={picked === id} title={COUNTRY_SEEDS.find((c) => c.id === id)?.name} onClick={() => setPicked(id)}>
               <Flag id={id} className="mm-smallflag" />
             </button>
           ))}
@@ -174,7 +176,7 @@ function NewGame({ picked, setPicked, onOthers, onBack, onSelect }: { picked: st
               <span className={PLAYABLE.has(seed.id) ? "ok" : "no"}>{PLAYABLE.has(seed.id) ? "Playable" : "Not playable yet"}</span>
               <div className="mm-btns">
                 <button onClick={onBack}>Back</button>
-                <button className="go" onClick={onSelect}>Select country</button>
+                <button className="go" onClick={onSelect}>Select</button>
               </div>
             </div>
             <div className="mm-history paper">
