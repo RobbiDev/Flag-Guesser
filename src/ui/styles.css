@@ -385,7 +385,7 @@ section#lens{padding:8px}
 #nation.wide{width:min(470px,calc(100% - 20px))}
 #nation .phead h2{margin-top:0}
 .left-open #warpanel{opacity:0;pointer-events:none}
-#dispatches{top:108px;right:12px}
+#dispatches{top:124px;right:12px}
 #cityPanel{top:112px}
 .pause-tag{top:108px}
 

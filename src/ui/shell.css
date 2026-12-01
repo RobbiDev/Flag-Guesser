@@ -42,7 +42,7 @@ button{font:inherit;color:inherit}
 .speed button{width:30px;height:34px;border:1px solid var(--edge);background:rgba(0,0,0,.25);cursor:pointer;font:700 13px "Barlow Condensed"}
 .speed button[aria-pressed=true]{background:rgba(214,173,85,.2);color:var(--brass);border-color:rgba(214,173,85,.6)}
 /* dispatches: slips of paper that stack on the right */
-#dispatches{position:fixed;top:104px;right:70px;width:270px;display:flex;flex-direction:column;gap:8px;z-index:4;pointer-events:none}
+#dispatches{position:fixed;top:124px;right:12px;width:270px;display:flex;flex-direction:column;gap:8px;z-index:4;pointer-events:none}
 .slip{pointer-events:auto;position:relative;padding:10px 12px 10px 14px;cursor:pointer;clip-path:polygon(0 3%,4% 0,30% 2%,55% 0,80% 2%,100% 0,99% 50%,100% 100%,70% 98%,40% 100%,10% 98%,0 100%,1% 50%);transition:transform .15s}
 .slip:hover{transform:translateX(-4px)}
 .slip .k{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
