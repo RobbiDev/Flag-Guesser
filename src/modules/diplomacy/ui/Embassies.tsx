@@ -88,16 +88,18 @@ const layer: MapLayer = {
         ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy + px * 0.55); ctx.stroke();
         drawFlag(ctx, id, fx + 0.5, fy, fw);
       });
-      // a label: the count on a row, the country on a single embassy
-      const text = row ? `EMBASSY ROW · ${site.guests.length}` : `US EMBASSY`;
-      ctx.font = `700 11px "Barlow Condensed", sans-serif`;
-      const tw = ctx.measureText(text).width + 12;
-      ctx.fillStyle = "rgba(14,18,23,.88)";
-      ctx.fillRect(x - tw / 2, y + px * 0.2, tw, 16);
-      ctx.strokeStyle = "rgba(214,173,85,.7)"; ctx.lineWidth = 1;
-      ctx.strokeRect(x - tw / 2, y + px * 0.2, tw, 16);
-      ctx.fillStyle = "#e9dcb4"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(text, x, y + px * 0.2 + 8.5);
+      // a label on our own embassies abroad (embassy row needs none: its flags say what it is)
+      if (!row) {
+        const text = "US EMBASSY";
+        ctx.font = `700 11px "Barlow Condensed", sans-serif`;
+        const tw = ctx.measureText(text).width + 12;
+        ctx.fillStyle = "rgba(14,18,23,.88)";
+        ctx.fillRect(x - tw / 2, y + px * 0.2, tw, 16);
+        ctx.strokeStyle = "rgba(214,173,85,.7)"; ctx.lineWidth = 1;
+        ctx.strokeRect(x - tw / 2, y + px * 0.2, tw, 16);
+        ctx.fillStyle = "#e9dcb4"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(text, x, y + px * 0.2 + 8.5);
+      }
       hits.push({ x0: x - px * 0.6, y0: y - px, x1: x + px * 0.6, y1: y + px * 0.2 + 18, site });
     }
     ctx.restore();
