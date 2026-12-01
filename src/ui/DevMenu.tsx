@@ -14,6 +14,7 @@ import { techApi } from "../modules/tech";
 import { territoryApi } from "../modules/territory";
 import { useDispatch, useGame } from "./components";
 import { useGameStore } from "./store";
+import { mapHandle } from "./shell/MapStage";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -69,6 +70,10 @@ export function DevMenu() {
             <span className="muted">Approval</span>
             <input type="range" min={0} max={100} value={approval} onChange={(e) => setApproval(Number(e.target.value))} />
             <button className="sbtn" onClick={() => send({ type: "population/dev_set_approval", value: approval })}>Set to {approval}%</button>
+          </Section>
+
+          <Section title="Map">
+            <button className="sbtn" onClick={() => { const m = mapHandle.map; if (m) { m.showIds = !m.showIds; m.schedule(); } }}>Province ID map (I)</button>
           </Section>
 
           <Section title="Time">

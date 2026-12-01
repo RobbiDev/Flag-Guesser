@@ -17,7 +17,7 @@ npm run build   # production build
 - click a state, city or country to pin its field card; event markers open the event
 - `1` to `0`, `Q`, `W`, `E` switch the map mode (while an event is open, number keys pick a choice)
 - `Space` pause and unpause; the speed buttons are in the top right
-- `I` shows the hidden province id map
+- the province id map is in the developer menu (`` ` ``), or press `I`
 - `Esc` closes the news, the file folder, the field card or the panel; with nothing open it opens the game menu
 - hover a number on the top bar to see what's moving it; `Enter` acknowledges an event with nothing to decide
 - `3` (the Development overlay: cities, buildings and infrastructure), `B` or the Build button turn on build mode: click a county, pick something from the tray; `Esc` deselects, `Esc` again leaves

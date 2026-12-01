@@ -497,3 +497,12 @@ body.building #dispatches{opacity:.25;pointer-events:none}
 /* the army bar sits in the middle of the bottom edge, like hoi */
 #armybar{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 720px);justify-content:center}
 #tray{right:300px}
+
+/* the lens: one width for everything, the six columns fill it edge to edge */
+section#lens{width:262px;box-sizing:border-box}
+#lens .lmodes{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#lens .lmodes button{width:100%;height:36px}
+#lens .lhead{flex-wrap:nowrap}
+#lens .lhead{flex-wrap:wrap}
+#lens .lhead select{order:9;flex:1 1 100%;max-width:none;width:100%}
+#lens .lhead .lkey{flex:none}
