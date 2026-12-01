@@ -3,7 +3,7 @@
 //
 // usage: node tools/map/bake-lakes.mjs <ne_50m_lakes.geojson>
 //   input: natural earth 1:50m lakes (public domain), from nvkelso/natural-earth-vector
-//   output: public/maps/lakes.json  { lakes: [{ name, polygons: [[lon, lat, lon, lat, ...], ...] }] }
+//   output: public/maps/lakes.json (big natural lakes only, see MIN_KM2)  { lakes: [{ name, polygons: [[lon, lat, lon, lat, ...], ...] }] }
 //   each polygon is one ring; islands inside a lake are extra rings, filled even-odd.
 
 import fs from "node:fs";
@@ -34,11 +34,21 @@ function simplify(ring, tol) {
 }
 const r3 = (v) => Math.round(v * 1000) / 1000;
 
+// only the big natural lakes: no reservoirs (most were built after 1936), no dry salt pans, and
+// nothing under 4,000 km2. the small ones read as holes in the land at map scale.
+const MIN_KM2 = 4000;
+const ringArea = (r) => { let a = 0; for (let i = 0; i < r.length; i++) { const [x1, y1] = r[i], [x2, y2] = r[(i + 1) % r.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a / 2); };
+const km2 = (polys) => polys.reduce((t, p) => t + ringArea(p[0]) * 12321 * Math.cos((p[0][0][1] * Math.PI) / 180), 0);
 const lakes = [];
+const seen = new Set();
 for (const f of geo.features) {
   const g = f.geometry;
-  if (!g) continue;
+  if (!g || f.properties.featurecla !== "Lake") continue;
   const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  if (km2(polys) < MIN_KM2) continue;
+  const key = `${f.properties.name}:${polys[0][0][0]}`;
+  if (seen.has(key)) continue;
+  seen.add(key);
   const rings = [];
   for (const poly of polys) for (const ring of poly) {
     const s = simplify(ring, 0.01);

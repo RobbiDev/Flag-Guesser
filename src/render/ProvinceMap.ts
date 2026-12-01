@@ -148,6 +148,11 @@ export class ProvinceMap {
   private flatFill: { color: string; path: Path2D }[] = [];
   // mexico and canada as one shape each, built from their provinces so the border meets the counties
   private borderShape = new Map<string, Path2D>();
+  // the 1938 shape of the us itself: the counties draw it, so its rough outline is never shown
+  private homeRegion: Country | null = null;
+  private covered(c: Country) {
+    return c === this.homeRegion || this.borderShape.has(c.owner);
+  }
   private foreignOffset = 0;
   private boxes = new Map<number, Box>(); // world-space bounds per province, to skip what's off screen
   private view: Box = [0, 0, 0, 0];
@@ -232,6 +237,7 @@ export class ProvinceMap {
       const [lon, lat] = meanLL(big);
       const country: Country = { kind: "country", index, id: r.id, name: r.name, owner: r.owner, lon, lat, pickId, path, area: rings.reduce((t, ring) => t + ringAreaPx(ring), 0) };
       this.countries.push(country);
+      if (r.owner === "USA" && (!this.homeRegion || country.area > this.homeRegion.area)) this.homeRegion = country;
       this.byPickId.set(pickId++, country);
     });
 
@@ -510,10 +516,17 @@ export class ProvinceMap {
       } else {
         const ownerFill = new Map<string, string>();
         this.countries.forEach((c, i) => {
+          if (c === this.homeRegion) return;
           if (this.borderShape.has(c.owner)) { if (!ownerFill.has(c.owner)) ownerFill.set(c.owner, this.countryFill[i] ?? "#3c424b"); return; }
           if (seen(c.pickId)) { ctx.fillStyle = this.countryFill[i] ?? "#3c424b"; ctx.fill(c.path); }
         });
-        for (const [owner, shape] of this.borderShape) { ctx.fillStyle = ownerFill.get(owner) ?? "#3c424b"; ctx.fill(shape); }
+        for (const [owner, shape] of this.borderShape) {
+          // a stroke in the same color closes the hairline gaps the simplified provinces leave between them
+          ctx.fillStyle = ctx.strokeStyle = ownerFill.get(owner) ?? "#3c424b";
+          ctx.lineWidth = 1.5 / k;
+          ctx.fill(shape);
+          ctx.stroke(shape);
+        }
         if (k < COUNTY_K && this.flatFill.length) for (const f of this.flatFill) { ctx.fillStyle = f.color; ctx.fill(f.path); }
         else this.counties.forEach((c, i) => { if (seen(c.pickId)) { ctx.fillStyle = this.countyFill[i] ?? "#5e86ae"; ctx.fill(c.path); } });
       }
@@ -549,7 +562,7 @@ export class ProvinceMap {
       }
       ctx.strokeStyle = "rgba(15,18,22,.55)";
       ctx.lineWidth = 0.9 / k;
-      for (const c of this.countries) if (seen(c.pickId) && !this.borderShape.has(c.owner)) ctx.stroke(c.path);
+      for (const c of this.countries) if (seen(c.pickId) && !this.covered(c)) ctx.stroke(c.path);
       // only the outline of each merged shape: stroke it twice as wide, clipped to the outside
       for (const shape of this.borderShape.values()) {
         const outside = new Path2D();
@@ -784,7 +797,7 @@ export class ProvinceMap {
     for (const wx of [wx0, wx0 - WORLD_W, wx0 + WORLD_W]) {
       if (this.lakes.some((l) => wx >= l.box[0] && wx <= l.box[2] && wy >= l.box[1] && wy <= l.box[3] && this.probe.isPointInPath(l.path, wx, wy, "evenodd"))) return undefined;
       // counties draw on top, then the provinces abroad, then the 1938 country shapes under them
-      const hit = this.counties.find((c) => inside(c, wx)) ?? this.foreign.find((f) => inside(f, wx)) ?? [...this.countries].reverse().find((c) => !this.borderShape.has(c.owner) && inside(c, wx));
+      const hit = this.counties.find((c) => inside(c, wx)) ?? this.foreign.find((f) => inside(f, wx)) ?? [...this.countries].reverse().find((c) => !this.covered(c) && inside(c, wx));
       if (hit) return hit;
     }
     return undefined;
