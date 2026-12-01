@@ -148,7 +148,7 @@ export function advanceBill(ctx: ModuleContext, congress: CongressState, bill: B
       if (!passes) return fail(ctx, bill, `Failed in the Senate, ${votes.yes} to ${votes.no}.`);
       log(bill, day, `Passed the Senate, ${votes.yes} to ${votes.no}.`);
       bill.status = "desk";
-      congress.pauseRequestedDay = day;
+      // no stopping the clock: it waits on the desk under the congress badge (robby asked)
       ctx.emit({ type: CONGRESS_EVENTS.billOnDesk, payload: { billId: bill.id, title: bill.title, sponsor: bill.sponsor } });
       return;
     }

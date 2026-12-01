@@ -1,6 +1,8 @@
 // the war on the map: who holds which province, and the divisions standing on them
 
 export type DivisionType = "infantry" | "armor" | "artillery";
+// how a division on a front behaves (robby asked, like hoi4): hold the line, dig in deep, or push on its own
+export type Stance = "hold" | "fortify" | "advance";
 
 export interface Division {
   id: string;
@@ -16,6 +18,8 @@ export interface Division {
   progress: number; // 0 to 1 toward path[0]
   landing?: { from: number; to: number; departDay: number; arriveDay: number }; // at sea, on the way to a beach
   amphibious?: boolean; // just came off the boats: weak in the first fight
+  stance?: Stance; // ours only. none = plain orders, no front ai
+  front?: string; // ours only: the country whose border it mans (the front ai keeps it spread along it)
 }
 
 export interface Battle {
@@ -33,6 +37,7 @@ export interface TheaterState {
   nextId: number;
   log: Array<{ day: number; text: string }>;
   forts?: Record<string, { land: number; coast: number }>; // province -> fort levels, from the county builder
+  ceded?: Record<string, string>; // province -> new holder, kept by a peace treaty (outlives the war)
 }
 
 export function initTheaterState(): TheaterState {

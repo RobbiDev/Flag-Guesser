@@ -1,7 +1,7 @@
 import { readSlice, type GameState } from "../../core";
 import { GENERAL_TRAITS, STANCES, TERRAIN, UNITS, UNIT_TYPES } from "./data/units";
 import { airStrength, armyUnits, enemyGarrison, frontSupply, generalOf, landStrength, manpowerCap, menUnderArms, navalStrength, navalSuperiority, productionPerDay, readiness, upkeep } from "./model";
-import { ourScore, PEACE_TERMS, UPGRADES } from "./orders";
+import { DEMANDS, demandsCost, ourScore, PEACE_TERMS, UPGRADES } from "./orders";
 import type { MilitaryState } from "./state";
 
 function slice(game: GameState) {
@@ -61,5 +61,7 @@ export const militaryApi = {
   traits: GENERAL_TRAITS,
   terrain: TERRAIN,
   peaceTerms: PEACE_TERMS,
+  demands: DEMANDS,
+  demandsCost,
   upgrades: UPGRADES,
 };

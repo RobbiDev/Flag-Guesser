@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { citiesApi } from "../../cities";
 import { intelApi } from "../../intel";
+import { diplomacyApi } from "../../diplomacy";
 import { tilesApi, type BuildKind } from "../index";
 import { project, type XY } from "../../../render/geo";
 import { ZOOM_LEVELS, zoomLevelName, type County, type MapLayer, type ProvinceMap } from "../../../render/ProvinceMap";
@@ -16,13 +17,11 @@ import type { GameState } from "../../../core";
 import { Icon } from "../../../ui/kit";
 import { drawTile } from "./art";
 import { BuildDrawer } from "./BuildDrawer";
-import { downtownOf, foreignEmbassySlot, foreignLevel, foreignSlots, hexAt, hexCorners, layoutFor, overLand } from "./layout";
+import { foreignEmbassySlot, foreignLevel, foreignSlots, hexAt, hexCorners, layoutFor, overLand } from "./layout";
 import { SPRITE_PX, type HexSprites, type HexWorld } from "../../../render/hexmap";
 
 const CITY_K = 9; // cities show from this zoom (the County Level)
 const LEVEL_K = ZOOM_LEVELS.city; // the City Level: the hexes, and every building on its own hex
-// further out, at the County Level, only each city's downtown shows, small
-const MARKER_PX = [0, 20, 24, 28, 34, 40];
 
 // sel: the picked province; hex: the picked hex in it (City Level); hoverHex: the hex under the mouse
 interface BuildUi { on: boolean; sel: number | null; hex: number | null; hover: number | null; hoverHex: number | null; set: (p: Partial<BuildUi>) => void }
@@ -155,20 +154,28 @@ function placeSprites(map: ProvinceMap, g: GameState): HexSprites {
       const first = foreignEmbassySlot(c.pop) + 1;
       ([[0, "military"], [1, "airfield"]] as const).forEach(([n, kind]) => { const i = world.hexAt(...slots[first + n]); if (i >= 0 && world.isLand(i)) out.set(i, spritesFor(world, i, kind, false, false)); });
     }
+    // our bases by their capital: basing rights (a treaty, or a peace term) or a puppet
+    if (c.capital && hostsOurBases(g, c.owner)) {
+      const first = foreignEmbassySlot(c.pop) + 3;
+      ([[0, "military"], [1, "airfield"]] as const).forEach(([n, kind]) => { const at = slots[first + n]; if (!at) return; const i = world.hexAt(...at); if (i >= 0 && world.isLand(i)) out.set(i, spritesFor(world, i, kind, true, false)); });
+    }
   }
   return out;
 }
 
+const hostsOurBases = (g: GameState, owner: string) => owner !== "USA" && (diplomacyApi.hasTreaty(g, "USA", owner, "basing_rights") || diplomacyApi.hasTreaty(g, "USA", owner, "puppet"));
+
 // the sprites only change when what's built changes (or a spy network opens, or the cities abroad
 // come in), not every sim day: remember them by a signature of those
-let placed: { tiles: unknown; sig: string; map: HexSprites } = { tiles: null, sig: "", map: new Map() };
+let placed: { tiles: unknown; treaties: unknown; sig: string; map: HexSprites } = { tiles: null, treaties: null, sig: "", map: new Map() };
 function spritesNow(map: ProvinceMap, g: GameState): HexSprites {
-  const tiles = tilesApi.getTiles(g);
-  if (tiles !== placed.tiles) {
+  const tiles = tilesApi.getTiles(g), treaties = diplomacyApi.getTreaties(g);
+  if (tiles !== placed.tiles || treaties !== placed.treaties) {
     const nets = map.worldCities.length + ":" + [...new Set(map.worldCities.map((c) => c.owner))].filter((o) => { const n = intelApi.getNetwork(g, o); return n && !n.building; }).join(",");
     const levels = citiesApi.getCities(g).map((c) => tilesApi.city(g, tilesApi.countyOfCity(g, c.id)).level).join("");
-    const sig = `${JSON.stringify(tiles)}|${nets}|${levels}`;
-    placed = sig === placed.sig ? { ...placed, tiles } : { tiles, sig, map: placeSprites(map, g) };
+    const hosts = [...new Set(map.worldCities.map((c) => c.owner))].filter((o) => hostsOurBases(g, o)).join(",");
+    const sig = `${JSON.stringify(tiles)}|${nets}|${levels}|${hosts}`;
+    placed = sig === placed.sig ? { ...placed, tiles, treaties } : { tiles, treaties, sig, map: placeSprites(map, g) };
   }
   return placed.map;
 }
@@ -219,7 +226,7 @@ const layer: MapLayer = {
     const cityXY = new Map<string, XY>();
     for (const c of citiesApi.getCities(g)) cityXY.set(c.id, project([c.lon, c.lat]));
     if (!close) {
-      // the County Level: the rail lines between the big cities, and each city small on its real spot
+      // the County Level: the rail lines between the big cities
       const road = (a: XY, b: XY, w: number, col: string) => {
         const [x0, y0] = toS(a), [x1, y1] = toS(b);
         if (Math.max(x0, x1) < -50 || Math.min(x0, x1) > vw + 50 || Math.max(y0, y1) < -50 || Math.min(y0, y1) > vh + 50) return;
@@ -233,23 +240,7 @@ const layer: MapLayer = {
         road(pa, pb, Math.min(4.5, 1 + k * 0.03), "rgba(52,44,34,.42)");
         road(pa, pb, Math.min(2.2, 0.5 + k * 0.012), "rgba(196,182,150,.5)");
       }
-      const list: Array<{ x: number; y: number; px: number; key: string }> = [];
-      for (const [key, tile] of Object.entries(tiles)) {
-        if (tile.annexedBy !== undefined) continue;
-        const home = Number(key), c = map.counties[home];
-        if (!c) continue;
-        const city = tilesApi.city(g, home), at = tile.cityId ? cityXY.get(tile.cityId) ?? null : null;
-        const spot = toS(at ?? downtownOf(g, home, null) ?? project([c.lon, c.lat]));
-        if (city.building) list.push({ x: spot[0], y: spot[1], px: MARKER_PX[1], key: "construction" });
-        else if (city.level && onScreen(spot, 60)) list.push({ x: spot[0], y: spot[1], px: MARKER_PX[city.level], key: `level${city.level}` });
-      }
-      for (const c of map.worldCities) {
-        if (c.owner === "USA") continue;
-        const [x, y] = toS(project([c.lon, c.lat]));
-        if (onScreen([x, y], 60)) list.push({ x, y, px: MARKER_PX[foreignLevel(c.pop)], key: `level${foreignLevel(c.pop)}` });
-      }
-      list.sort((p, q) => p.y - q.y);
-      for (const it of list) drawTile(ctx, it.key, it.x, it.y, it.px);
+      // (the cities themselves are just their names here, drawn by the map's labels)
       ctx.restore();
       return;
     }

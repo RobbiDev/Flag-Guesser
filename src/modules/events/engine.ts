@@ -99,8 +99,7 @@ export function fire(ctx: ModuleContext, state: EventsState, def: EventDef, stat
     causes: [...causes, { label: fillText(def.title, vars) }],
   };
   state.pending.push(instance);
-  // only important events stop the clock; the rest wait on the dispatch slips
-  if (def.important) state.pauseRequestedDay = ctx.game.meta.day;
+  // events never stop the clock or pop up (robby asked): they wait in the event log
   // the story's first sentence goes along, so the news has real copy
   const text = fillText(def.text, vars);
   const summary = firstSentence(text);

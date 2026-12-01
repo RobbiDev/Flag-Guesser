@@ -13,7 +13,7 @@ import { PanelSlots } from "./shell/Panels";
 import { Lens } from "./shell/Lens";
 import { Dispatches } from "./shell/Dispatches";
 import { FieldCard } from "./shell/FieldCard";
-import { EventModal, useAutoOpenEvents } from "./shell/Dossier";
+import { EventModal } from "./shell/Dossier";
 import { NewsWire, NewsView } from "../modules/news/ui";
 import { BuildMode } from "../modules/tiles/ui";
 import { Alerts } from "./shell/Alerts";
@@ -26,7 +26,6 @@ import { panels } from "./registry";
 export function GameScreen() {
   useGameLoop();
   useHotkeys();
-  useAutoOpenEvents();
   const openPanel = useGameStore((s) => s.openPanel);
   const paused = useGameStore((s) => s.paused);
   const toast = useGameStore((s) => s.toast);

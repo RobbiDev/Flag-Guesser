@@ -125,8 +125,16 @@ export function weeklyWars(state: DiplomacyState, ctx: ModuleContext) {
       const c = state.countries[id];
       if (c && id !== "USA") c.army = Math.max(1, Math.round(c.army * 0.997));
     }
+    // beaten by us: no automatic peace, they surrender and the player writes the terms (robby asked)
+    const usWins = usInvolved && militaryHandlesUs && (war.attackers.includes("USA") ? war.score >= 100 : war.score <= -100);
     if (!state.countries[war.target] || state.countries[war.target].controller !== war.target) endWar(state, war, "attackers", ctx);
-    else if (war.score >= 100) endWar(state, war, "attackers", ctx);
+    else if (usWins || war.capitulated) {
+      if (!war.capitulated) {
+        war.capitulated = true;
+        const enemy = war.attackers.includes("USA") ? war.target : war.attackers[0];
+        ctx.emit({ type: "diplomacy/capitulated", payload: { warId: war.id, country: enemy, countryName: state.countries[enemy]?.name ?? enemy } });
+      }
+    } else if (war.score >= 100) endWar(state, war, "attackers", ctx);
     else if (war.score <= -100) endWar(state, war, "defenders", ctx);
     else if (ctx.game.meta.day - war.startDay > 365 * 5 && Math.abs(war.score) < 30) endWar(state, war, "none", ctx);
   }

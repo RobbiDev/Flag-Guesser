@@ -277,3 +277,5 @@ select{flex:1;min-width:120px;min-height:30px;font:500 13px Inter,sans-serif;bac
 
 
 }
+/* the event log's events waiting on a decision (they never pop up on their own) */
+.log-wait{margin:0 0 6px;font:700 14px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;color:#8a2b1e}

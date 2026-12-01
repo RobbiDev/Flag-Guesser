@@ -1,10 +1,9 @@
-// torn paper slips stacked on the right: events waiting on you, orders you just gave,
-// the chief of staff's advice and the big stories. they hide while a rail panel is open.
+// torn paper slips stacked on the right: orders you just gave,
+// the chief of staff's advice and the big stories. they hide while a rail panel is open. events
+// waiting on you aren't here: they sit in the event log (robby asked)
 
 import { useEffect, useState } from "react";
-import { eventsApi, fillText } from "../../modules/events";
 import { newsApi } from "../../modules/news";
-import { territoryApi } from "../../modules/territory";
 import { useGameStore } from "../store";
 import { adviceFor, advisorEnabled } from "../Advisor";
 import { headlineCase } from "../format";
@@ -32,12 +31,6 @@ export function Dispatches() {
   }, []);
 
   const list: ShownSlip[] = [];
-  for (const e of eventsApi.getPending(game)) {
-    const def = eventsApi.getDef(e.eventId);
-    if (!def) continue;
-    const where = e.stateId ? territoryApi.getStateName(game, e.stateId) : fillText(def.kicker, e.vars);
-    list.push({ key: `event:${e.id}`, stamp: def.important ? "Urgent" : "Report", tone: def.important ? "red" : "black", title: fillText(def.title, e.vars), text: where, open: () => store().openFile({ kind: "event", id: e.id }) });
-  }
   for (const s of slips) {
     if (s.expires && s.expires < Date.now()) continue;
     list.push({ key: `slip:${s.id}`, stamp: s.stamp, tone: "blue", title: s.title, text: s.text, order: s.kind === "order", open: () => store().dismiss(`slip:${s.id}`) });

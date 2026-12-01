@@ -18,4 +18,4 @@ export const militaryModule: GameModule<MilitaryState> = {
 export { militaryApi };
 export type { MilitaryState, Unit, Base, Army, Front, General } from "./state";
 export type { UnitType, Stance } from "./data/units";
-export type { PeaceTerm } from "./orders";
+export type { PeaceTerm, Demand } from "./orders";

@@ -1,1 +1,2 @@
-export { WarMap, useWarUi } from "./WarLayer";
+export { WarMap, useWarUi, colorOf as nationColor } from "./WarLayer";
+export { unitAnimEnabled, setUnitAnimEnabled } from "./UnitOverlay";

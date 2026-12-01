@@ -1,7 +1,10 @@
 // the war on the map: occupied ground in stripes, the front line along the real border in two
-// colors, marching and attack arrows, landing fleets, battles, and a counter for every stack of
-// divisions. click a counter to select it (shift adds), right click a province to send it there.
-// a coastal province across the sea means a landing.
+// colors, marching and attack arrows, landing fleets, battles, and the troops: from the County Level
+// in, every stack is an animated figure standing on a hex of its county, the same size at every zoom
+// (UnitOverlay.ts); further out, a counter. click one to select it (shift adds), right click a
+// province to send it there. armies take whole counties, never single hexes. a coastal province across
+// the sea means a landing. right click a border (the line itself) and they spread out along it as a
+// front, like hoi4; hold, fortify or advance, and a front on advance fights on its own (robby asked).
 
 import { useEffect, useState } from "react";
 import { create } from "zustand";
@@ -10,24 +13,28 @@ import { diplomacyApi } from "../../diplomacy";
 import { militaryApi } from "../../military";
 import { Portrait } from "../../../ui/kit";
 import { WORLD_W, project, type XY } from "../../../render/geo";
-import type { MapLayer, ProvinceMap } from "../../../render/ProvinceMap";
+import { WATER } from "../../../render/hexmap";
+import { ZOOM_LEVELS, type MapLayer, type ProvinceMap } from "../../../render/ProvinceMap";
 import { mapHandle } from "../../../ui/shell/MapStage";
 import { useGameStore } from "../../../ui/store";
 import { politicalColor } from "../../../ui/mapkit";
-import { drawTile } from "../../tiles/ui";
+import { clockApi } from "../../clock";
 import type { GameState } from "../../../core";
+import { UNIT_PX, UnitOverlay, type UnitMark } from "./UnitOverlay";
 
 // ---------- selection (ui only, never saved) ----------
 interface WarUi {
   selected: string[];
   hover: number | null; // province under the cursor while something is selected
+  border: string | null; // the country whose border is under the cursor (a front order)
   set: (patch: Partial<WarUi>) => void;
 }
-export const useWarUi = create<WarUi>((set) => ({ selected: [], hover: null, set: (patch) => set(patch) }));
+export const useWarUi = create<WarUi>((set) => ({ selected: [], hover: null, border: null, set: (patch) => set(patch) }));
 
 const OURS = "#3f74b0";
 const ENEMY_FALLBACK = "#a8423a";
-const colorOf = (owner: string) => (owner === "USA" ? OURS : politicalColor(owner) === politicalColor("USA") ? ENEMY_FALLBACK : politicalColor(owner));
+// a country's color on the map: its troops wear it, and its side of a border is banded in it
+export const colorOf = (owner: string) => (owner === "USA" ? OURS : politicalColor(owner) === politicalColor("USA") ? ENEMY_FALLBACK : politicalColor(owner));
 
 // ---------- cached view of the war, rebuilt when the game changes ----------
 interface Stack { province: number; owner: string; divisions: Division[]; at: XY }
@@ -36,6 +43,7 @@ interface View {
   stacks: Stack[];
   front: { ours: number[]; theirs: number[] };
   occupied: Array<[number, string]>;
+  ceded: Array<[number, string]>; // kept by a peace treaty: tinted in the new holder's color
 }
 let cached: View | null = null;
 let lastBuild = 0;
@@ -80,6 +88,7 @@ function viewOf(game: GameState): View | null {
     stacks: [...groups.values()],
     front: theaterApi.front(game),
     occupied: Object.entries(theaterApi.getControlOverrides(game)).map(([k, c]) => [Number(k), c]),
+    ceded: Object.entries(theaterApi.getCeded(game)).map(([k, c]) => [Number(k), c]),
   };
   return cached;
 }
@@ -204,25 +213,143 @@ function crossedSwords(ctx: CanvasRenderingContext2D, x: number, y: number, k: n
   ctx.restore();
 }
 
-// uniforms for the little figures: olive drab for us, field grey, khaki and the rest for others
-const UNIFORM: Record<string, string> = { USA: "5b6b3a", GER: "6a6e62", JPN: "7a6a3a", MEX: "6e5c3c", ITA: "4e5a4a", SOV: "6a6440", GBR: "6b6040", FRA: "4f5f78" };
-const uniformOf = (owner: string) => UNIFORM[owner] ?? "625e50";
-// the troops as figures standing on the map (soldiers, a tank, a field gun), above each counter
-function figures(ctx: CanvasRenderingContext2D, stacks: Stack[], k: number) {
-  const px = Math.min(130, k * 16);
-  if (px < 30) return;
-  const m = ctx.getTransform(), dpr = m.a / k;
-  ctx.save();
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const list = stacks.map((s) => {
-    const kind = s.divisions.some((d) => d.type === "armor") ? "armor" : s.divisions.every((d) => d.type === "artillery") ? "artillery" : "infantry";
-    return { x: (m.a * s.at[0] + m.e) / dpr, y: (m.d * s.at[1] + m.f) / dpr - 11, key: `unit_${kind}_${uniformOf(s.owner)}` };
-  }).sort((a, b) => a.y - b.y);
-  for (const f of list) {
-    if (f.x < -80 || f.y < -120 || f.x > ctx.canvas.width / dpr + 80 || f.y > ctx.canvas.height / dpr + 80) continue;
-    drawTile(ctx, f.key, f.x, f.y, px);
+// ---------- the troops as figures on hexes ----------
+// our three kinds of division as the art pack's units
+const UNIT_OF: Record<string, string> = { infantry: "infantry", armor: "medium_tank", artillery: "artillery" };
+let overlay: UnitOverlay | null = null;
+// figures show from the County Level in; further out the counters do
+const figuresOn = (map: ProvinceMap) => !!map.hex && map.cam.k >= ZOOM_LEVELS.county;
+
+// the hex of a county nearest a point (remembered: a big county has thousands of hexes). with
+// `clear`, only hexes at least that many steps from another country's land count (if the county has
+// any), so a figure never stands on the border line
+const hexMemo = new Map<string, XY>();
+function hexIn(map: ProvinceMap, p: number, near: XY, clear = 0): XY {
+  const key = `${p}:${near[0].toFixed(2)}:${near[1].toFixed(2)}:${clear}`;
+  const hit = hexMemo.get(key);
+  if (hit) return hit;
+  const w = map.hex!, me = w.owner[p];
+  const inside = (i: number) => clearOfBorder(map, i, me, clear);
+  const ranked = [...w.hexesOf(p)].map((i) => {
+    const [x, y] = w.center(i), xx = x + Math.round((near[0] - x) / WORLD_W) * WORLD_W;
+    return { i, at: [xx, y] as XY, d: (xx - near[0]) ** 2 + (y - near[1]) ** 2 };
+  }).sort((a, b) => a.d - b.d);
+  const best = (clear ? ranked.find((r) => inside(r.i)) : undefined) ?? ranked[0];
+  const out = best ? best.at : near;
+  if (hexMemo.size > 4000) hexMemo.clear();
+  hexMemo.set(key, out);
+  return out;
+}
+// every hex within `clear` steps of this one is the owner's land or sea (no other country's)
+function clearOfBorder(map: ProvinceMap, i: number, me: string, clear: number): boolean {
+  const w = map.hex!;
+  let ring = [i];
+  const seen = new Set(ring);
+  for (let step = 0; step < clear; step++) {
+    const next: number[] = [];
+    for (const a of ring) for (let q = 0; q < 6; q++) {
+      const b = w.neighbor(a, q);
+      if (b < 0 || seen.has(b)) continue;
+      seen.add(b);
+      const o = w.own[b];
+      if (o !== 0xffff && w.owner[o] !== me) return false;
+      next.push(b);
+    }
+    ring = next;
   }
-  ctx.restore();
+  return true;
+}
+
+// more spots in a county for a stack that spreads out at the City Level: hexes nearest `home`, clear of
+// the border, at least `gap` map units from each other (so the figures don't overlap on screen). as many
+// as fit, up to `want`; a tiny county gives just the one
+const spreadMemo = new Map<string, XY[]>();
+function spreadSpots(map: ProvinceMap, p: number, home: XY, want: number, gap: number): XY[] {
+  const key = `${p}:${home[0].toFixed(2)}:${home[1].toFixed(2)}:${want}:${gap.toFixed(3)}`;
+  const hit = spreadMemo.get(key);
+  if (hit) return hit;
+  const w = map.hex!, me = w.owner[p];
+  const out: XY[] = [home];
+  const ranked = [...w.hexesOf(p)].map((i) => {
+    const [x, y] = w.center(i), xx = x + Math.round((home[0] - x) / WORLD_W) * WORLD_W;
+    return { i, at: [xx, y] as XY, d: (xx - home[0]) ** 2 + (y - home[1]) ** 2 };
+  }).sort((a, b) => a.d - b.d);
+  for (const r of ranked) {
+    if (out.length >= want) break;
+    // not too far out either: within a few figure widths of the first
+    if (r.d > (gap * 4) ** 2) break;
+    if (out.some((q) => Math.hypot(q[0] - r.at[0], q[1] - r.at[1]) < gap)) continue;
+    if (!clearOfBorder(map, r.i, me, 1)) continue;
+    out.push(r.at);
+  }
+  if (spreadMemo.size > 2000) spreadMemo.clear();
+  spreadMemo.set(key, out);
+  return out;
+}
+
+// the middle of the hex under a point (any county): a marching stack hops hex by hex
+function snap(map: ProvinceMap, pt: XY): XY {
+  const w = map.hex!, i = w.hexAt(pt[0], pt[1]);
+  if (i < 0) return pt;
+  const [x, y] = w.center(i);
+  return [x + Math.round((pt[0] - x) / WORLD_W) * WORLD_W, y];
+}
+
+// one mark per stack for the overlay: where it stands, what it plays, what it faces
+let marksMemo: { key: unknown; sel: unknown; zoom: number; marks: UnitMark[] } | null = null;
+// a stack's figure(s): one per stack, and at the City Level as many as its county has room for (each
+// of its own kind of division where it can: tanks with tanks), so a big stack spreads out
+function marksOf(map: ProvinceMap, game: GameState): UnitMark[] {
+  const view = viewOf(game);
+  const ui = useWarUi.getState();
+  if (!view || !map.hex) return [];
+  // spreading depends on the zoom: figures keep a set size on screen, hexes don't
+  const city = map.cam.k >= ZOOM_LEVELS.city, zoom = city ? Math.round(Math.log2(map.cam.k) * 6) : 0;
+  if (marksMemo && marksMemo.key === view && marksMemo.sel === ui.selected && marksMemo.zoom === zoom) return marksMemo.marks;
+  const battles = theaterApi.getBattles(game);
+  const sel = new Set(controlOn(game) ? ui.selected : []);
+  const gap = (UNIT_PX * 0.85) / (city ? 2 ** (zoom / 6) : 1);
+  const marks: UnitMark[] = [];
+  for (const s of view.stacks) {
+    // near the middle of its county, leaning a little toward the front, two hexes back from any border
+    const mid = centerOf(game, s.province), lean: XY = [mid[0] + (s.at[0] - mid[0]) * 0.35, mid[1] + (s.at[1] - mid[1]) * 0.35];
+    const home = hexIn(map, s.province, lean, 2);
+    // how many figures: one far out; up close, as many as the county fits (up to one per division)
+    const spots = city && s.divisions.length > 1 ? spreadSpots(map, s.province, home, Math.min(s.divisions.length, 12), gap) : [home];
+    // the divisions sorted by kind, then cut into that many groups, as even as can be
+    const order = { armor: 0, artillery: 1, infantry: 2 } as const;
+    const list = [...s.divisions].sort((a, b) => order[a.type] - order[b.type] || a.id.localeCompare(b.id));
+    const groups: Division[][] = spots.map(() => []);
+    list.forEach((d, i) => groups[Math.floor((i * spots.length) / list.length)].push(d));
+    groups.forEach((divs, gi) => {
+      if (!divs.length) return;
+      const kind = divs.some((d) => d.type === "armor") ? "armor" : divs.every((d) => d.type === "artillery") ? "artillery" : "infantry";
+      const base = spots[gi], ids = new Set(divs.map((d) => d.id));
+      const fight = battles.find((b) => b.province === s.province || b.attackers.some((id) => ids.has(id)));
+      const mover = divs.find((d) => d.path.length);
+      let at = base, toward: XY | null = null, clip: UnitMark["clip"] = "idle";
+      if (fight) {
+        clip = "attack";
+        // attackers face the county they hit; defenders face where the attack comes from
+        const from = theaterApi.getDivisions(game).find((d) => d.id === fight.attackers[0]);
+        toward = fight.province === s.province && from ? centerOf(game, from.province) : centerOf(game, fight.province);
+      } else if (mover) {
+        clip = "move";
+        const next = hexIn(map, mover.path[0], base), t = Math.max(0, Math.min(1, mover.progress));
+        at = snap(map, [base[0] + (next[0] - base[0]) * t, base[1] + (next[1] - base[1]) * t]);
+        toward = next;
+      }
+      const n = divs.length;
+      marks.push({
+        key: `${s.province}:${s.owner}:${gi}`, unit: UNIT_OF[kind], color: colorOf(s.owner), at, toward, clip, count: n,
+        strength: divs.reduce((t, d) => t + theaterApi.strength(game, d), 0) / n, org: divs.reduce((t, d) => t + d.org, 0) / n,
+        selected: divs.some((d) => sel.has(d.id)), divisions: divs.map((d) => d.id),
+        stance: s.owner === "USA" ? divs[0].stance : undefined,
+      });
+    });
+  }
+  marksMemo = { key: view, sel: ui.selected, zoom, marks };
+  return marks;
 }
 
 // the counters and orders are on in the military overlay, and always while we're at war
@@ -234,11 +361,85 @@ export function controlOn(game: GameState): boolean {
 function stackAt(map: ProvinceMap, game: GameState, x: number, y: number): Stack | null {
   const view = viewOf(game);
   if (!view) return null;
+  if (figuresOn(map) && overlay) {
+    marksOf(map, game);
+    // a figure picks just its own divisions (at the City Level a stack can be several figures)
+    const m = overlay.markAt(x, y);
+    if (!m) return null;
+    const s = view.stacks.find((st) => m.key.startsWith(`${st.province}:${st.owner}:`));
+    if (!s) return null;
+    const mine = new Set(m.divisions);
+    return { ...s, divisions: s.divisions.filter((d) => mine.has(d.id)) };
+  }
   for (const s of view.stacks) {
     const [sx, sy] = map.nearestScreen(s.at);
     if (Math.abs(sx - x) < 16 && Math.abs(sy - y) < 11) return s;
   }
   return null;
+}
+
+// the border between us and another country under a screen point: the nearest hex edge between land
+// held by us (or a friend) and land held by someone else, within about 10 pixels of the cursor
+function borderUnder(map: ProvinceMap, game: GameState, x: number, y: number): string | null {
+  const w = map.hex;
+  if (!w) return null;
+  const [wx, wy] = map.toWorld(x, y);
+  const i = w.hexAt(wx, wy);
+  if (i < 0) return null;
+  const reach = Math.max(w.hw * 0.4, 10 / map.cam.k), rings = Math.min(6, Math.ceil(reach / w.hw) + 1);
+  const friends = theaterApi.friends(game);
+  const holder = new Map<number, string>();
+  const who = (h: number) => { const o = w.own[h]; if (o === WATER) return ""; let c = holder.get(o); if (c === undefined) { c = theaterApi.controller(game, o); holder.set(o, c); } return c; };
+  let best: string | null = null, bd = reach;
+  let ring = [i];
+  const seen = new Set(ring);
+  for (let step = 0; step <= rings && ring.length; step++) {
+    const next: number[] = [];
+    for (const h of ring) {
+      const [cx, cy] = w.center(h), hx = cx + Math.round((wx - cx) / WORLD_W) * WORLD_W;
+      const a = who(h);
+      for (let q = 0; q < 6; q++) {
+        const j = w.neighbor(h, q);
+        if (j < 0) continue;
+        if (!seen.has(j)) { seen.add(j); next.push(j); }
+        if (!a || w.own[j] === w.own[h]) continue;
+        const b = who(j);
+        if (!b || friends.has(a) === friends.has(b)) continue;
+        // distance from the cursor to this edge (its middle, a hex side long)
+        const ang = (q * Math.PI) / 3, mx = hx + Math.cos(ang) * w.hw / 2, my = cy + Math.sin(ang) * w.hw / 2;
+        const d = Math.hypot(wx - mx, wy - my) - w.r * 0.4;
+        if (d < bd) { bd = d; best = friends.has(a) ? b : a; }
+      }
+    }
+    ring = next;
+  }
+  return best;
+}
+
+// the line itself, hex edge by hex edge, between our side and theirs (map units), cached
+let borderMemo: { key: unknown; enemy: string; path: Path2D } | null = null;
+function borderPath(map: ProvinceMap, game: GameState, enemy: string): Path2D | null {
+  const w = map.hex;
+  if (!w) return null;
+  const key = game.modules.theater;
+  if (borderMemo && borderMemo.key === key && borderMemo.enemy === enemy) return borderMemo.path;
+  const path = new Path2D();
+  for (const p of theaterApi.border(game, enemy)) {
+    const list = w.hexesOf(p), first = list[0];
+    if (first === undefined) continue;
+    const fx = w.center(first)[0];
+    for (const i of list) {
+      const [cx, y] = w.center(i), x = cx + Math.round((fx - cx) / WORLD_W) * WORLD_W;
+      for (let k = 0; k < 6; k++) {
+        const j = w.neighbor(i, k);
+        if (j < 0 || w.own[j] === WATER || w.own[j] === p || theaterApi.controller(game, w.own[j]) !== enemy) continue;
+        const c1 = w.corner(x, y, k), c2 = w.corner(x, y, k + 1);
+        path.moveTo(c1[0], c1[1]); path.lineTo(c2[0], c2[1]);
+      }
+    }
+  }
+  borderMemo = { key, enemy, path };
+  return path;
 }
 
 function provinceUnder(map: ProvinceMap, x: number, y: number): number | null {
@@ -253,10 +454,21 @@ const layer: MapLayer = {
     const game = useGameStore.getState().game;
     if (!game) return;
     const view = viewOf(game);
-    if (!view || (!view.stacks.length && !view.occupied.length)) return;
+    if (!view || (!view.stacks.length && !view.occupied.length && !view.ceded.length)) return;
     const ui = useWarUi.getState();
     const control = controlOn(game);
     const day = game.meta.day;
+
+    // ground a treaty handed over: tinted in its new holder's color, with its outline
+    for (const [p, c] of view.ceded) {
+      const path = map.pathOf(p), box = map.boxOf(p);
+      if (!path || (box && !map.inView(box))) continue;
+      ctx.fillStyle = colorOf(c);
+      // light up close, so the ground and the city still read
+      ctx.globalAlpha = map.cam.k >= ZOOM_LEVELS.county ? 0.14 : 0.4;
+      ctx.fill(path);
+      ctx.globalAlpha = 1;
+    }
 
     // occupied ground, striped in the occupier's color
     for (const [p, c] of view.occupied) {
@@ -326,8 +538,21 @@ const layer: MapLayer = {
       ctx.restore();
     }
 
+    // a border under the cursor: the front they'd spread along, in gold
+    if (control && ui.selected.length && ui.border) {
+      const line = borderPath(map, game, ui.border);
+      if (line) {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.shadowColor = "rgba(255,213,106,.9)"; ctx.shadowBlur = 10;
+        ctx.strokeStyle = "rgba(255,213,106,.95)"; ctx.lineWidth = 4 / k;
+        ctx.stroke(line);
+        ctx.restore();
+      }
+    }
+
     // the preview for an order
-    if (control && ui.selected.length && ui.hover !== null) {
+    if (control && ui.selected.length && ui.hover !== null && !ui.border) {
       const preview = theaterApi.previewPath(game, ui.selected[0], ui.hover);
       const from = theaterApi.getDivisions(game).find((d) => d.id === ui.selected[0]);
       if (preview && from && !preview.blocked) arrow(ctx, [centerOf(game, from.province), ...preview.path.map((p) => centerOf(game, p))], k, "rgba(255,213,106,.85)", 3, true);
@@ -343,10 +568,9 @@ const layer: MapLayer = {
       crossedSwords(ctx, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, k, mine ? odds >= 0.5 : odds < 0.5);
     }
 
-    // the counters on top
-    figures(ctx, view.stacks, k);
+    // the counters, further out (from the County Level the overlay draws the figures)
     const sel = new Set(control ? ui.selected : []);
-    for (const s of view.stacks) counter(ctx, s, game, k, s.divisions.some((d) => sel.has(d.id)));
+    if (!figuresOn(map)) for (const s of view.stacks) counter(ctx, s, game, k, s.divisions.some((d) => sel.has(d.id)));
     // the military overlay names each army where its divisions stand, like hoi
     if (useGameStore.getState().mapMode === "military") {
       const byUnit = new Map(theaterApi.getDivisions(game).filter((d) => d.unitId && !d.landing).map((d) => [d.unitId!, d]));
@@ -362,7 +586,8 @@ const layer: MapLayer = {
         for (const d of list) count.set(d.province, (count.get(d.province) ?? 0) + 1);
         const main = [...count].sort((p, q) => q[1] - p[1] || p[0] - q[0])[0][0];
         const stack = view.stacks.find((st) => st.province === main && st.owner === "USA");
-        const [x, y0] = stack ? stack.at : centerOf(game, main), y = y0 - 40 / k;
+        const mark = stack && figuresOn(map) ? marksOf(map, game).find((m) => m.key.startsWith(`${stack.province}:${stack.owner}:`)) : null;
+        const [x, y0] = mark ? mark.at : stack ? stack.at : centerOf(game, main), y = y0 - (mark ? 78 : 40) / k;
         const text = army.name.toUpperCase(), w = ctx.measureText(text).width + 12 / k;
         ctx.fillStyle = "rgba(14,18,23,.85)";
         ctx.fillRect(x - w / 2, y - 8 / k, w, 16 / k);
@@ -405,6 +630,14 @@ const layer: MapLayer = {
     const game = store.game;
     const ui = useWarUi.getState();
     if (!game || !ui.selected.length || !controlOn(game)) return false;
+    const enemy = borderUnder(map, game, x, y);
+    if (enemy) {
+      const n = ui.selected.length;
+      store.order({ type: "theater/front", divisionIds: ui.selected, enemy }, `Front along the ${diplomacyApi.getCountryName(game, enemy)} border (${n} division${n > 1 ? "s" : ""})`);
+      ui.set({ selected: [], hover: null, border: null });
+      map.schedule();
+      return true;
+    }
     const p = provinceUnder(map, x, y);
     if (p === null) return true;
     const g = theaterApi.graph(game)!;
@@ -414,6 +647,8 @@ const layer: MapLayer = {
     const holder = theaterApi.controller(game, p);
     const verb = preview.landing ? "Landing ordered at" : theaterApi.atWar(game, "USA", holder) ? "Attack on" : "Moving to";
     store.order({ type: "theater/move", divisionIds: ui.selected, to: p }, `${verb} ${g.name[p]} (${ui.selected.length} division${ui.selected.length > 1 ? "s" : ""})`);
+    // the order is given: let go of them, so the next click doesn't send them again
+    ui.set({ selected: [], hover: null });
     map.schedule();
     return true;
   },
@@ -431,7 +666,13 @@ const layer: MapLayer = {
       const org = Math.round((s.divisions.reduce((t, d) => t + d.org, 0) / s.divisions.length) * 100);
       return `<b>${s.divisions.length} ${name} division${s.divisions.length > 1 ? "s" : ""}</b><span>${g.name[s.province]}. Strength ${str}%, organization ${org}%</span><em>${s.owner !== "USA" ? s.divisions.map((d) => d.name).slice(0, 2).join(", ") : control ? "Click to select, shift adds" : "Click to give orders (military overlay)"}</em>`;
     }
-    if (!control || !ui.selected.length) return null;
+    if (!control || !ui.selected.length) { if (ui.border) { ui.set({ border: null }); map.schedule(); } return null; }
+    const enemy = borderUnder(map, game, x, y);
+    if (enemy !== ui.border) { ui.set({ border: enemy }); map.schedule(); }
+    if (enemy) {
+      const n = ui.selected.length, war = theaterApi.atWar(game, "USA", enemy), name = diplomacyApi.getCountryName(game, enemy);
+      return `<b>Front: the ${name} border</b><span>Spread ${n} division${n > 1 ? "s" : ""} evenly along it${war ? "" : ", a watch in peacetime"}</span><em>Right click. Then Hold, Fortify${war ? " or Advance" : ""}</em>`;
+    }
     const p = provinceUnder(map, x, y);
     if (p !== ui.hover) { ui.set({ hover: p }); map.schedule(); }
     if (p === null) return null;
@@ -450,6 +691,15 @@ const layer: MapLayer = {
   },
 };
 
+// the three stances (like hoi4): what a division does once it stands on its front
+const STANCES = [
+  { id: "hold", label: "Hold", key: "H", hint: "Stand and dig in as usual. On a front they stay spread along it as it moves" },
+  { id: "fortify", label: "Fortify", key: "F", hint: "Dig in deep: entrenchment builds twice as fast and up to 80%. They never attack" },
+  { id: "advance", label: "Advance", key: "A", hint: "Push on alone: they attack where the odds are good and take empty ground. Barely dug in" },
+] as const;
+
+const conferenceShown = new Set<string>();
+
 // ---------- the forces panel, bottom left ----------
 export function WarMap() {
   const game = useGameStore((s) => s.game)!;
@@ -458,18 +708,52 @@ export function WarMap() {
   const [, force] = useState(0);
   useEffect(() => {
     let added: ProvinceMap | null = null;
-    const attach = () => { const m = mapHandle.map; if (m && added !== m) { m.layers.push(layer); added = m; } };
+    const attach = () => {
+      const m = mapHandle.map;
+      if (!m || added === m) return;
+      m.layers.push(layer);
+      added = m;
+      // the animated troops, on their own canvas over this map
+      overlay?.destroy();
+      overlay = new UnitOverlay(m, () => {
+        const g = useGameStore.getState().game!, st = useGameStore.getState();
+        const on = figuresOn(m) && !!g;
+        return {
+          marks: on ? marksOf(m, g) : [], on,
+          era: clockApi.getDate(g).year >= 1985 ? "modern" : "ww2",
+          paused: st.paused,
+          alive: new Set(theaterApi.getDivisions(g).map((d) => d.id)),
+        };
+      });
+    };
     attach();
     const t = setInterval(attach, 500);
+    // the troops redraw right after the map, so they never lag the camera
+    const after = () => overlay?.draw();
+    mapHandle.afterDraw.add(after);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && useWarUi.getState().selected.length) { useWarUi.getState().set({ selected: [], hover: null }); e.stopImmediatePropagation(); mapHandle.map?.schedule(); force((n) => n + 1); }
-      if ((e.key === "h" || e.key === "H") && useWarUi.getState().selected.length && !(e.target instanceof HTMLInputElement)) {
-        useGameStore.getState().order({ type: "theater/hold", divisionIds: useWarUi.getState().selected }, "Hold and dig in");
+      const st = STANCES.find((x) => x.key.toLowerCase() === e.key.toLowerCase());
+      const sel = useWarUi.getState().selected;
+      if (st && sel.length && !(e.target instanceof HTMLInputElement) && !e.metaKey && !e.ctrlKey && (st.id !== "advance" || theaterApi.enemies(useGameStore.getState().game!).length)) {
+        useGameStore.getState().order({ type: "theater/stance", divisionIds: sel, stance: st.id }, `${st.label}: ${sel.length} division${sel.length === 1 ? "" : "s"}`);
       }
     };
     window.addEventListener("keydown", onKey, true);
-    return () => { clearInterval(t); window.removeEventListener("keydown", onKey, true); if (added) added.layers = added.layers.filter((l) => l !== layer); };
+    return () => { clearInterval(t); mapHandle.afterDraw.delete(after); overlay?.destroy(); overlay = null; window.removeEventListener("keydown", onKey, true); if (added) added.layers = added.layers.filter((l) => l !== layer); };
   }, []);
+
+  // they surrendered: stop the clock and open the peace conference (once per war)
+  const surrendered = diplomacyApi.getWarsOf(game, "USA").filter((w) => w.capitulated).map((w) => w.id).join(",");
+  useEffect(() => {
+    for (const id of surrendered.split(",").filter(Boolean)) {
+      if (conferenceShown.has(id)) continue;
+      conferenceShown.add(id);
+      const st = useGameStore.getState();
+      st.setPaused(true);
+      st.setOpenPanel("military");
+    }
+  }, [surrendered]);
 
   const mapMode = useGameStore((s) => s.mapMode);
   // leaving the overlay in peacetime drops the selection
@@ -493,6 +777,7 @@ export function WarMap() {
   const inArmy = new Set(armies.flatMap((a) => a.divisions.map((d) => d.id)));
   const loose = ours.filter((d) => !inArmy.has(d.id));
   const pick = (list: Division[]) => { set({ selected: list.filter((d) => !d.landing).map((d) => d.id) }); mapHandle.map?.schedule(); };
+  const fronted = ours.filter((d) => d.front).length;
   return (
     <>
     {mapMode === "military" && <ArmyBar armies={armies} loose={loose} selected={sel} pick={pick} />}
@@ -508,15 +793,21 @@ export function WarMap() {
       <div className="wp-acts">
         {!chosen.length && <button onClick={() => pick(ours)}>Select all</button>}
         {chosen.length > 0 && <button onClick={() => order({ type: "military/create_army", unitIds: chosen.map((d) => d.unitId).filter(Boolean) }, `New army of ${chosen.length} division${chosen.length === 1 ? "" : "s"}`)}>Form army</button>}
-        {chosen.length > 0 && <button onClick={() => order({ type: "theater/hold", divisionIds: sel }, "Hold and dig in")}>Hold <small>H</small></button>}
+        {chosen.length > 0 && STANCES.filter((st) => st.id !== "advance" || enemies.length).map((st) => (
+          <button key={st.id} className={chosen.every((d) => d.stance === st.id) ? "on" : ""} title={st.hint}
+            onClick={() => order({ type: "theater/stance", divisionIds: sel, stance: st.id }, `${st.label}: ${chosen.length} division${chosen.length === 1 ? "" : "s"}`)}>
+            {st.label} <small>{st.key}</small>
+          </button>
+        ))}
         {enemies.map((e) => (
-          <button key={e} onClick={() => order({ type: "theater/front", divisionIds: (chosen.length ? chosen : ours).map((d) => d.id), enemy: e }, `Front line against ${diplomacyApi.getCountryName(game, e)}`)}>
-            Front: {diplomacyApi.getCountryName(game, e)}
+          <button key={e} className="invade" title={`${chosen.length ? "These divisions" : "Every division"} spread along the ${diplomacyApi.getCountryName(game, e)} front and push on their own. Step in any time`}
+            onClick={() => order({ type: "theater/invade", divisionIds: chosen.length ? sel : undefined, enemy: e }, `Invade ${diplomacyApi.getCountryName(game, e)}: the generals have it`)}>
+            Invade {diplomacyApi.getCountryName(game, e)}
           </button>
         ))}
         {chosen.length > 0 && <button onClick={() => { set({ selected: [], hover: null }); mapHandle.map?.schedule(); }}>Clear <small>Esc</small></button>}
       </div>
-      <p className="wp-hint">{chosen.length ? "Right click a province to move there. Over our own ground they go by rail; across the sea to a coast is a landing." : "Click a counter or an army to select it. Shift adds more."}</p>
+      <p className="wp-hint">{chosen.length ? "Right click a border line to spread them along it as a front, or a province to send them there (that takes them off their front). Across the sea to a coast is a landing." : fronted ? `${fronted} division${fronted === 1 ? "" : "s"} on fronts, run by the generals. Click a counter or an army to step in.` : "Click a counter or an army to select it. Shift adds more."}</p>
       {log.map((l, i) => <p key={i} className="wp-log">{l.text}</p>)}
     </section>
     </>

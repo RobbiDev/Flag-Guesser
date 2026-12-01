@@ -1,18 +1,22 @@
 // what the player can tell divisions to do: march (attacking on the way), hold and dig in,
-// man the front line against an enemy, or cross the sea and land on a hostile shore
+// man the front line against an enemy, or cross the sea and land on a hostile shore. a front order
+// spreads them along a border and the front ai keeps them there (robby asked, like hoi4): hold the
+// line, fortify it, or advance and take ground on their own. invade = every division, advancing
 
 import type { ModuleContext, Order } from "../../core";
 import { militaryApi } from "../military";
 import { diplomacyApi } from "../diplomacy";
 import { distanceKm, graphOf, type Graph } from "./graph";
-import { atWar, controllerOf, friendsOfUs, frontier, landPath } from "./model";
+import { atWar, controllerOf, enemiesOfUs, friendsOfUs, frontier, landPath } from "./model";
 import { spread } from "./tick";
-import type { Division, TheaterState } from "./state";
+import type { Division, Stance, TheaterState } from "./state";
 
 export type TheaterOrder =
   | { type: "theater/move"; divisionIds: string[]; to: number }
   | { type: "theater/hold"; divisionIds: string[] }
-  | { type: "theater/front"; divisionIds: string[]; enemy: string }
+  | { type: "theater/front"; divisionIds: string[]; enemy: string; stance?: Stance }
+  | { type: "theater/stance"; divisionIds: string[]; stance: Stance }
+  | { type: "theater/invade"; divisionIds?: string[]; enemy: string }
   | { type: "theater/naval_invasion"; divisionIds: string[]; to: number };
 
 // how many days a crossing takes, and whether the navy can cover it
@@ -33,6 +37,9 @@ export function handleTheaterOrder(state: TheaterState, order: Order, ctx: Modul
       const to = Number(o.to);
       if (!(to >= 0 && to < g.count)) break;
       for (const d of ours(o.divisionIds)) {
+        // a hand on the wheel: it leaves its front and does what it's told
+        d.front = undefined;
+        d.stance = undefined;
         const path = landPath(game, g, state, "USA", d.province, to);
         if (path) { d.path = path; d.progress = 0; continue; }
         // no way over land: if both ends are on the water, it's a landing
@@ -47,24 +54,68 @@ export function handleTheaterOrder(state: TheaterState, order: Order, ctx: Modul
       break;
     }
     case "theater/hold":
-      for (const d of ours(o.divisionIds)) { d.path = []; d.progress = 0; }
+      for (const d of ours(o.divisionIds)) { d.path = []; d.progress = 0; if (d.stance) d.stance = "hold"; }
       break;
-    case "theater/front": {
+    case "theater/stance": {
+      const stance = o.stance;
+      if (stance !== "hold" && stance !== "fortify" && stance !== "advance") break;
+      const enemies = enemiesOfUs(game);
+      for (const d of ours(o.divisionIds)) {
+        d.stance = stance;
+        if (stance !== "advance") { d.path = []; d.progress = 0; }
+        // advancing with no front picked: the nearest enemy
+        if (stance === "advance" && (!d.front || !atWar(game, "USA", d.front))) d.front = nearestEnemy(game, g, state, d, enemies) ?? d.front;
+        if (stance === "advance" && !d.front) d.stance = "hold";
+      }
+      break;
+    }
+    case "theater/front":
+      manFront(state, ctx, g, ours(o.divisionIds), String(o.enemy), o.stance);
+      break;
+    case "theater/invade": {
       const enemy = String(o.enemy);
       if (!atWar(game, "USA", enemy)) break;
-      const friends = friendsOfUs(game);
-      const line = frontier(game, g, state, (c) => friends.has(c), (c) => c === enemy);
-      const list = ours(o.divisionIds);
-      if (!line.length || !list.length) break;
-      const slots = spread(g, line, list.length);
-      list.forEach((d, i) => {
-        const path = landPath(game, g, state, "USA", d.province, slots[i % slots.length]);
-        if (path) { d.path = path; d.progress = 0; }
-      });
+      const list = o.divisionIds?.length ? ours(o.divisionIds) : state.divisions.filter((d) => d.owner === "USA" && !d.landing);
+      manFront(state, ctx, g, list, enemy, "advance");
+      state.log.push({ day: game.meta.day, text: `Invasion of ${diplomacyApi.getCountryName(game, enemy)}: ${list.length} divisions, the generals have it` });
       break;
     }
   }
   return state;
+}
+
+// spread divisions evenly along the border with a country (any neighbor: in peace it's a watch on the
+// border, in war a front) and hand them to the front ai
+function manFront(state: TheaterState, ctx: ModuleContext, g: Graph, list: Division[], enemy: string, stance?: Stance) {
+  const game = ctx.game;
+  if (!list.length || !enemy || enemy === "USA") return;
+  const war = atWar(game, "USA", enemy);
+  if (stance === "advance" && !war) stance = "hold";
+  const friends = friendsOfUs(game);
+  const line = frontier(game, g, state, (c) => friends.has(c), (c) => c === enemy);
+  for (const d of list) { d.front = enemy; d.stance = stance ?? (d.stance === "fortify" ? "fortify" : d.stance === "advance" && war ? "advance" : "hold"); }
+  if (!line.length) return; // no shared border: the front ai heads for the nearest way in
+  const slots = spread(g, line, list.length);
+  // nearest slot first, so they don't cross over each other
+  const free = [...slots];
+  for (const d of [...list].sort((a, b) => g.lon[a.province] - g.lon[b.province])) {
+    if (!free.length) free.push(...slots);
+    free.sort((a, b) => distanceKm(g, d.province, a) - distanceKm(g, d.province, b));
+    const to = free.shift()!;
+    const path = landPath(game, g, state, "USA", d.province, to, true) ?? landPath(game, g, state, "USA", d.province, to);
+    if (path) { d.path = path; d.progress = 0; }
+  }
+}
+
+export function nearestEnemy(game: ModuleContext["game"], g: Graph, state: TheaterState, d: Division, enemies: string[]): string | undefined {
+  let best: string | undefined, bd = Infinity;
+  for (let p = 0; p < g.count; p++) {
+    const c = controllerOf(game, g, state, p);
+    if (!enemies.includes(c)) continue;
+    const km = distanceKm(g, d.province, p);
+    if (km < bd) { bd = km; best = c; }
+  }
+  return best;
 }
 
 function invade(state: TheaterState, ctx: ModuleContext, g: Graph, d: Division, to: number) {

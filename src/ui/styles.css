@@ -410,6 +410,9 @@ section#lens{padding:8px}
 #warpanel .wp-acts{display:flex;flex-wrap:wrap;gap:4px}
 #warpanel .wp-acts button{min-height:28px;padding:0 9px;border:1px solid var(--edge);background:rgba(0,0,0,.28);color:var(--ink);cursor:pointer;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em}
 #warpanel .wp-acts button:hover{color:var(--brass);border-color:rgba(214,173,85,.6)}
+#warpanel .wp-acts button.on{color:var(--brass);border-color:var(--brass);background:rgba(214,173,85,.14)}
+#warpanel .wp-acts button.invade{border-color:rgba(200,80,60,.7);color:#f0c8b8}
+#warpanel .wp-acts button.invade:hover{background:rgba(160,50,35,.35);color:#fff}
 #warpanel .wp-acts small{font:600 10px Inter;color:#8a7f69;margin-left:4px}
 #warpanel .wp-hint{margin:8px 0 0;font:12.5px/1.4 Inter;color:#a39b88}
 #warpanel .wp-log{margin:4px 0 0;font:12.5px/1.35 "Source Serif 4",Georgia,serif;color:#d9d1bd}
@@ -724,3 +727,19 @@ body.city-view #dispatches{opacity:0;pointer-events:none;transform:translateX(24
 .lens-tab:hover{color:#f1ead8;border-color:var(--brass)}
 .lens-tab .lt-arrow{font:700 18px/1 Inter}
 .lens-tab .lt-name{writing-mode:vertical-rl;transform:rotate(180deg);font:800 13px "Barlow Condensed";letter-spacing:.14em;text-transform:uppercase}
+
+/* the peace conference: demands with their war score cost (on the paper of the panels) */
+.peace-table h4{margin:12px 0 6px}
+.peace-table .pt-list{display:flex;flex-direction:column;gap:4px}
+.peace-table .pt-row{display:grid;grid-template-columns:16px 1fr auto;align-items:center;gap:10px;padding:6px 10px;border:1px solid rgba(60,42,20,.22);background:rgba(255,250,235,.35);cursor:pointer;color:#2a2116}
+.peace-table .pt-row:hover{border-color:rgba(60,42,20,.45)}
+.peace-table .pt-row.on{border-color:#8a2b1e;background:rgba(160,50,35,.1);box-shadow:inset 3px 0 0 #8a2b1e}
+.peace-table .pt-row.off{opacity:.4}
+.peace-table .pt-row input{accent-color:#8a2b1e;margin:0}
+.peace-table .pt-row b{display:block;font:700 14px "Barlow Condensed";text-transform:uppercase;letter-spacing:.03em}
+.peace-table .pt-row small{display:block;font-size:11.5px;color:#5e5240;line-height:1.35;margin-top:1px}
+.peace-table .pt-row em{font:700 16px "Barlow Condensed";font-style:normal;color:#7a5a1c;min-width:24px;text-align:right}
+.peace-table .pt-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.peace-table .pt-foot .ok{color:#2f6a2a;font-size:12.5px;font-weight:600}
+.peace-table .pt-foot .short{color:#8a2b1e;font-size:12.5px;font-weight:600}
+.pt-surrender{margin:8px 0 0;padding:8px 10px;border-left:3px solid #8a2b1e;background:rgba(160,50,35,.08);font-size:13px;color:#2a2116}

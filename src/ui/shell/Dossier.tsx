@@ -1,11 +1,10 @@
 // the event card in the middle of the screen. (a place's file is a tab of the left drawer now.)
 
-import { useEffect, useRef } from "react";
 import { useGameStore } from "../store";
 import { EventFile } from "../../modules/events/ui";
-import { eventsApi } from "../../modules/events";
 
-// events get their own card in the middle of the screen, over a blurred map
+// events get their own card in the middle of the screen, over a blurred map. only when you open one
+// (from the event log or its mark on the map): they never pop up on their own
 export function EventModal() {
   const file = useGameStore((s) => s.file);
   const openFile = useGameStore((s) => s.openFile);
@@ -19,24 +18,4 @@ export function EventModal() {
       </section>
     </div>
   );
-}
-
-// important events open on their own, one at a time; the rest wait on the dispatch slips
-export function useAutoOpenEvents() {
-  const seen = useRef(new Set<string>());
-  useEffect(() => {
-    const check = () => {
-      const { game, file, openFile } = useGameStore.getState();
-      if (!game) return;
-      const pending = eventsApi.getPending(game);
-      for (const p of pending) if (!eventsApi.getDef(p.eventId)?.important) seen.current.add(p.id);
-      if (file?.kind === "event" && pending.some((p) => p.id === file.id)) return;
-      const next = pending.find((p) => !seen.current.has(p.id));
-      if (!next) return;
-      seen.current.add(next.id);
-      openFile({ kind: "event", id: next.id });
-    };
-    check();
-    return useGameStore.subscribe((s, prev) => { if (s.game !== prev.game || s.file !== prev.file) check(); });
-  }, []);
 }
