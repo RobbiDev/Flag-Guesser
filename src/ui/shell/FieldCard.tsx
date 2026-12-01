@@ -26,6 +26,7 @@ export function FieldCard() {
   cardNow.current = card;
 
   // keep the card next to its pin as the map moves
+  const placeRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     const place = () => {
       const c = cardNow.current, el = cardRef.current, pin = pinRef.current, map = mapHandle.map;
@@ -39,10 +40,12 @@ export function FieldCard() {
       el.style.transform = `translate(${left}px,${top}px)`;
       pin.style.transform = `translate(${x}px,${y}px) rotate(45deg)`;
     };
+    placeRef.current = place;
     mapHandle.afterDraw.add(place);
     return () => { mapHandle.afterDraw.delete(place); };
   }, []);
-  useLayoutEffect(() => { mapHandle.map?.schedule(); }, [card, game]);
+  // a new card, or the card's contents changed size: move it, without redrawing the map
+  useLayoutEffect(() => { placeRef.current(); }, [card, game]);
 
   if (!card) return null;
   const sources = cardSources.filter((s) => s.kind === card.kind);

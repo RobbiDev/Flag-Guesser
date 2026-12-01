@@ -207,7 +207,10 @@ export class ProvinceMap {
   private stateOf: (state: string) => string = (s) => s;
   private stateName: (state: string) => string | null = (s) => s;
   cities: MapCity[] = [];
-  markers: MapMarker[] = [];
+  private markerList: MapMarker[] = [];
+  get markers(): MapMarker[] { return this.markerList; }
+  // new markers start (or stop) the fx canvas's animation
+  set markers(list: MapMarker[]) { this.markerList = list; this.drawFx(); }
   layers: MapLayer[] = [];
   showIds = false;
   highlightState: string | null = null;
@@ -222,6 +225,10 @@ export class ProvinceMap {
   private frameQueued = false;
   private fade: { img: HTMLCanvasElement; start: number } | null = null;
   private animating = 0;
+  private fx: HTMLCanvasElement;
+  private fxCtx: CanvasRenderingContext2D;
+  private fxFrame = 0;
+  private markersHidden = false;
   private lastMove = 0;
 
   // callbacks
@@ -237,6 +244,13 @@ export class ProvinceMap {
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d")!;
+    // a see-through canvas on top for what moves all the time (pulsing event markers), so the map
+    // itself isn't redrawn 25 times a second just for them
+    this.fx = document.createElement("canvas");
+    this.fx.setAttribute("aria-hidden", "true");
+    this.fx.style.cssText = "position:fixed;pointer-events:none;z-index:1";
+    canvas.after(this.fx);
+    this.fxCtx = this.fx.getContext("2d")!;
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
     this.bindInput();
@@ -245,6 +259,8 @@ export class ProvinceMap {
   destroy() {
     this.observer.disconnect();
     for (const f of this.cleanup) f();
+    cancelAnimationFrame(this.fxFrame);
+    this.fx.remove();
     this.ready = false;
   }
 
@@ -560,8 +576,7 @@ export class ProvinceMap {
     const changed = this.counties.some((c) => resolve(c.state) !== this.stateOf(c.state));
     this.stateOf = resolve;
     this.stateName = name;
-    if (changed && this.ready) this.rebuildStateMesh();
-    this.schedule();
+    if (changed && this.ready) { this.rebuildStateMesh(); this.schedule(); }
   }
 
   setPaint(paint: MapPaint, fade = false) {
@@ -606,6 +621,10 @@ export class ProvinceMap {
     this.vh = this.canvas.clientHeight;
     this.canvas.width = Math.max(1, this.vw * this.dpr);
     this.canvas.height = Math.max(1, this.vh * this.dpr);
+    const box = this.canvas.getBoundingClientRect();
+    Object.assign(this.fx.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${this.vw}px`, height: `${this.vh}px` });
+    this.fx.width = this.canvas.width;
+    this.fx.height = this.canvas.height;
     this.schedule(true);
   }
 
@@ -816,7 +835,8 @@ export class ProvinceMap {
       for (const n of copies) { this.ox = n * WORLD_W * k; this.drawScreenLabels(k); }
     }
     this.ox = 0;
-    if (!suppress) this.drawMarkers();
+    this.markersHidden = suppress;
+    this.drawFx();
     const v = ctx.createRadialGradient(this.vw / 2, this.vh / 2, Math.min(this.vw, this.vh) * 0.35, this.vw / 2, this.vh / 2, Math.max(this.vw, this.vh) * 0.75);
     v.addColorStop(0, "rgba(0,0,0,0)");
     v.addColorStop(1, "rgba(0,0,0,.45)");
@@ -1001,46 +1021,49 @@ export class ProvinceMap {
         ctx.fill(); ctx.stroke();
         if (k > 5) { ctx.font = `600 ${11 / k}px Inter, sans-serif`; ctx.fillStyle = "#f3efe4"; ctx.textAlign = "left"; ctx.fillText(icon.label, x + s * 1.6, y + 4 / k); }
       } else if (icon.type === "ring") {
-        const t = performance.now() / 600;
-        ctx.setLineDash([5 / k, 4 / k]); ctx.lineDashOffset = (-t * 4) / k;
+        ctx.setLineDash([5 / k, 4 / k]);
         ctx.strokeStyle = icon.color ?? "#ffd24a"; ctx.lineWidth = 2 / k;
         ctx.beginPath(); ctx.arc(x, y, 14 / Math.sqrt(k), 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
         if (k > 3) { ctx.font = `700 ${12 / k}px "Barlow Condensed", sans-serif`; ctx.fillStyle = icon.color ?? "#ffd24a"; ctx.textAlign = "center"; ctx.fillText(icon.label, x, y - 18 / Math.sqrt(k)); }
-        this.keepAnimating();
       } else if (icon.type === "text") {
         if (k > 3) { ctx.font = `700 ${12 / k}px "Barlow Condensed", sans-serif`; ctx.fillStyle = icon.color ?? "#f3efe4"; ctx.textAlign = "center"; ctx.fillText(icon.label, x, y); }
       }
     }
   }
 
-  // event markers: pulsing brass diamonds, red when urgent
-  private drawMarkers() {
-    const { ctx } = this;
-    if (!this.markers.length) return;
+  // event markers: pulsing brass diamonds, red when urgent. they live on the fx canvas and animate
+  // on their own, a light redraw of a few shapes instead of the whole map
+  private drawFx() {
+    cancelAnimationFrame(this.fxFrame);
+    const g = this.fxCtx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, this.fx.width, this.fx.height);
+    if (this.markersHidden || !this.markers.length || !this.ready) return;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     const t = performance.now() / 1000;
     for (const m of this.markers) {
       const [x, y] = this.screenOf([m.lon, m.lat]);
       if (x < -20 || y < -20 || x > this.vw + 20 || y > this.vh + 20) continue;
       const color = m.urgent ? "#d8332a" : "#d6ad55";
       const pulse = (t * 0.9) % 1;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(Math.PI / 4);
-      ctx.globalAlpha = 1 - pulse;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
+      g.save();
+      g.translate(x, y);
+      g.rotate(Math.PI / 4);
+      g.globalAlpha = 1 - pulse;
+      g.strokeStyle = color;
+      g.lineWidth = 2;
       const r = 7 + pulse * 14;
-      ctx.strokeRect(-r, -r, r * 2, r * 2);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "#151a20";
-      ctx.fillRect(-7, -7, 14, 14);
-      ctx.strokeStyle = color;
-      ctx.strokeRect(-7, -7, 14, 14);
-      ctx.fillStyle = color;
-      ctx.fillRect(-3, -3, 6, 6);
-      ctx.restore();
+      g.strokeRect(-r, -r, r * 2, r * 2);
+      g.globalAlpha = 1;
+      g.fillStyle = "#151a20";
+      g.fillRect(-7, -7, 14, 14);
+      g.strokeStyle = color;
+      g.strokeRect(-7, -7, 14, 14);
+      g.fillStyle = color;
+      g.fillRect(-3, -3, 6, 6);
+      g.restore();
     }
-    this.keepAnimating();
+    this.fxFrame = requestAnimationFrame(() => this.drawFx());
   }
 
   // ---------- picking ----------
