@@ -391,7 +391,7 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] the title page sits over our world map, blurred: continue (the latest save), new game, load game (saves and file import) and settings (chief of staff tips)
 - [x] new game shows the whole world map sharp behind the menu, just land and political colors, no cities or names; start dates across the top (1936 open, 1950, 2001 and 2026 marked soon)
 - [x] the country picker: the seven majors as big flags, a curated row of others (china, canada, mexico, spain, poland, czechoslovakia, turkey, brazil, argentina, australia, sweden, ethiopia), and "pick on map" hides the panel so you click any country on the map; the picked country is lit on the map and the rest dim. unpicked flags sit a little dim, the picked one grows with a brass edge and underline
-- [x] the picked country shows as one dossier under the flags: flag, name, rank, government and capital, a playable tag and the buttons on one line, then leader, army and economy beside a short history; select country opens a confirm window with leader name, difficulty and history mode. only the us starts; any other country says it isn't playable yet
+- [x] the picked country shows as one dossier under the flags: on the left the flag, name, rank, government and capital over leader, army and economy; on the right the history and the select button (no back button: you just pick another; main menu sits top left); select country opens a confirm window with leader name, difficulty and history mode. only the us starts; any other country says it isn't playable yet
 - [ ] playing a country other than the united states
 - [ ] the 1950, 2001 and 2026 starts
 

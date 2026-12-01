@@ -129,6 +129,7 @@ function NewGame({ picked, setPicked, onOthers, onBack, onSelect }: { picked: st
   const seed = COUNTRY_SEEDS.find((c) => c.id === picked);
   return (
     <>
+      <button className="mm-home steel" onClick={onBack}>Main menu</button>
       <div className="mm-dates steel">
         {scenarios.map((s) => (
           <button key={s.id} aria-pressed={s.id === scenarioId} disabled={!s.playable} title={s.playable ? s.date : "Coming soon"} onClick={() => setScenarioId(s.id)}>
@@ -160,25 +161,24 @@ function NewGame({ picked, setPicked, onOthers, onBack, onSelect }: { picked: st
         </div>
         {seed && (
           <div className="mm-detail">
-            <div className="mm-dhead">
-              <Flag id={seed.id} className="mm-dflag" />
-              <div className="mm-dname">
-                <b>{seed.name}</b>
-                <span>{MAJORS.includes(seed.id) ? "Major power" : "Nation"} · {GOV[seed.government] ?? seed.government} · {seed.capital}</span>
+            <div className="mm-dleft">
+              <div className="mm-dhead">
+                <Flag id={seed.id} className="mm-dflag" />
+                <div className="mm-dname">
+                  <b>{seed.name}</b>
+                  <span>{MAJORS.includes(seed.id) ? "Major power" : "Nation"} · {GOV[seed.government] ?? seed.government} · {seed.capital}</span>
+                </div>
               </div>
-              <span className={`mm-status ${PLAYABLE.has(seed.id) ? "ok" : "no"}`}>{PLAYABLE.has(seed.id) ? "Playable" : "Not playable yet"}</span>
-              <div className="mm-btns">
-                <button onClick={onBack}>Back</button>
-                <button className="go" onClick={onSelect}>Select</button>
-              </div>
-            </div>
-            <div className="mm-dbody">
               <dl className="mm-stats">
                 <div><dt>Leader</dt><dd>{seed.leader || "Not yet known"}</dd></div>
                 <div><dt>Army</dt><dd>{seed.army.toLocaleString("en-US")}K men</dd></div>
                 <div><dt>Economy</dt><dd>${seed.gdp}B</dd></div>
               </dl>
+            </div>
+            <div className="mm-dright">
+              <span className="mm-dlabel">January 1936</span>
               <p className="mm-hist">{HISTORY[seed.id] ?? `${seed.name} in 1936: ${GOV[seed.government]?.toLowerCase() ?? "a nation"}, its capital ${seed.capital}.`}</p>
+              <button className="mm-go" onClick={onSelect}>Select</button>
             </div>
           </div>
         )}
