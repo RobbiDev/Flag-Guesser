@@ -28,7 +28,7 @@ export function GameScreen() {
   const openPanel = useGameStore((s) => s.openPanel);
   const paused = useGameStore((s) => s.paused);
   const toast = useGameStore((s) => s.toast);
-  const leftOpen = !!openPanel && (openPanel === "nation" || openPanel === "game" || panels.some((p) => p.id === openPanel));
+  const leftOpen = !!openPanel && (openPanel === "nation" || panels.some((p) => p.id === openPanel && p.size !== "full"));
 
   // autosave on the first of every month
   const month = useGameStore((s) => (s.game ? clockApi.getDate(s.game).month : 0));

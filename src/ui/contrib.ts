@@ -17,6 +17,7 @@ export interface PanelDef {
   component: ComponentType;
   badge?: (game: GameState) => number;
   available?: (game: GameState) => boolean; // false hides it (module off)
+  size?: "full"; // a big screen over the whole map instead of the drawer
 }
 
 // what a field card shows: a stamp, a subtitle line, meters and actions

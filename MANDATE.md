@@ -352,6 +352,13 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] polish: dropdowns don't shrink to nothing in flex rows, +1 day, an empty front page that explains itself, tooltips kept on screen, readable disabled card actions
 - [ ] a webgl map renderer: most of a frame left is the browser filling pixels
 
+### Full-screen screens and the pause menu
+
+- [x] big panels open full screen over a blurred map: research, laws, budget, the world, military, elections, the event log (PanelDef size: "full"); the government panels and the smaller overviews stay in the drawer
+- [x] research is a tech tree: a column per branch, techs down by year and never above what they need, lines to prerequisites (blue once researched), a details card with effects and the research button, the budget slider and current project on top
+- [x] a real pause menu: esc (or the menu button at the end of the panel strip) stops the clock, blurs the game and shows resume, save, load, settings and quit in the middle of the screen; quitting asks first and offers to save; the clock goes back to how it was when you resume
+- [ ] give the other full-screen panels layouts made for the wide sheet (they reuse their drawer layout, centered)
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
@@ -1248,6 +1255,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: full-screen panels over a blurred map, a research tech tree, and a pause menu in the middle of the screen (Robby asked)
 - 2026-12-01: cleanup and performance pass: sim days about 45% faster, no idle map redraws, fast picking, smaller css, dead code removed, a round of polish (Robby asked)
 - 2026-12-01: the army bar sits in the middle of the bottom edge like hoi; the overlay icons are two rows of six, so the lens is about half as wide (Robby asked)
 - 2026-12-01: capitals as stars and cities abroad, spy-network city views, a hoi-style army bar in the military overlay, and the build tray by category with the town rule, defenses, and state and national buildings (Robby asked)

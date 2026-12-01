@@ -498,3 +498,90 @@ section#lens{width:262px;box-sizing:border-box}
 #card .act:disabled small,#card button:disabled small{color:#5a5040}
 /* the news on day one: a proper empty front page */
 .paperN .lead .quiet{font:italic 17px/1.5 "Source Serif 4",Georgia,serif;color:#4d4333;margin:6px 0 0}
+
+/* ---------- pause menu: the game blurs out, a column of buttons in the middle ---------- */
+.pausemenu{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(8,10,14,.55);backdrop-filter:blur(7px) saturate(.7);animation:pmfade .16s ease-out}
+@keyframes pmfade{from{opacity:0}}
+.pm-sheet{width:min(400px,calc(100vw - 32px));padding:22px 24px 24px;clip-path:var(--cut);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.pm-head{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:18px}
+.pm-head b{font:800 34px/1 "Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--brass)}
+.pm-head span{font:500 13px Inter;color:var(--dim);letter-spacing:.04em}
+.pm-buttons{display:flex;flex-direction:column;gap:8px}
+.pm-buttons button,.pm-row button{position:relative;height:46px;border:1px solid var(--edge);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.2));color:var(--ink);cursor:pointer;font:700 18px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;transition:background .12s,border-color .12s}
+.pm-buttons button:hover,.pm-buttons button:focus-visible,.pm-row button:hover{border-color:var(--brass);background:rgba(214,173,85,.12);color:#fff;outline:none}
+.pm-buttons button small{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:600 11px Inter;color:var(--dim);border:1px solid var(--edge);padding:0 5px;letter-spacing:0}
+.pm-quit{color:#e08a78 !important}
+.pm-quit:hover{border-color:#d0604f !important;background:rgba(208,96,79,.14) !important}
+.pm-page h3{margin:0 0 12px;font:800 20px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.pm-slots{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.pm-slot{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--edge);background:rgba(0,0,0,.25);color:var(--ink);cursor:pointer;text-align:left}
+.pm-slot:hover:not(:disabled){border-color:var(--brass);background:rgba(214,173,85,.1)}
+.pm-slot b{font:700 15px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase}
+.pm-slot span{font:13px Inter;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-slot em{font:normal 700 12px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;color:var(--brass)}
+.pm-row{display:flex;gap:6px;flex-wrap:wrap}
+.pm-row button{flex:1;height:40px;font-size:15px}
+.pm-back{flex:0 0 auto !important;padding:0 16px}
+.pm-note{font:13px/1.5 Inter;color:var(--dim);margin:0 0 12px;text-align:center}
+.pm-check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--edge);background:rgba(0,0,0,.25);cursor:pointer;margin-bottom:12px}
+.pm-check input{margin-top:3px}
+.pm-check b{display:block;font:600 14px Inter}
+.pm-check small{display:block;font:12.5px Inter;color:var(--dim)}
+#panelbar .pb-menu{margin-left:auto;border-left:1px solid var(--edge)}
+
+/* ---------- full-screen panels: over the whole map, which blurs behind ---------- */
+.fullpanel{position:fixed;left:0;right:0;top:100px;bottom:0;z-index:6;display:flex;padding:14px 18px 18px;background:rgba(8,10,14,.5);backdrop-filter:blur(6px) saturate(.75);animation:pmfade .14s ease-out}
+.fp-sheet{flex:1;min-width:0;display:flex;flex-direction:column;max-width:1500px;margin:0 auto;padding:18px 22px 0;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.fp-sheet .phead{flex:none}
+.fp-body{flex:1;min-height:0;overflow:auto;padding:4px 2px 22px}
+/* panels written for the drawer read better in columns on a wide sheet */
+.fp-body > div:not(.research){columns:2 520px;column-gap:34px}
+.fp-body > div:not(.research) > *{break-inside:avoid}
+
+/* ---------- research: the tech tree ---------- */
+.research{display:flex;flex-direction:column;gap:14px;height:100%}
+.rs-top{display:flex;gap:18px;align-items:stretch;flex-wrap:wrap}
+.rs-now{display:flex;gap:14px;align-items:center;flex:1 1 420px;padding:10px 14px;border:1px solid rgba(42,35,26,.35);background:rgba(42,35,26,.06)}
+.rs-now b{display:block;font:800 22px "Barlow Condensed";text-transform:uppercase;letter-spacing:.02em}
+.rs-now span{display:block;font:14px Inter;color:#4d4333}
+.rs-budget{flex:1 1 360px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.rs-budget small{font:12.5px Inter;color:#5a5040}
+.rs-body{display:flex;gap:16px;min-height:0;flex:1;align-items:flex-start}
+.rs-tree{flex:1;min-width:0;overflow:auto;border:1px solid rgba(42,35,26,.3);background:rgba(42,35,26,.05)}
+.rs-heads{display:flex;position:sticky;top:0;z-index:2;background:#cdbf9f;border-bottom:1px solid rgba(42,35,26,.35)}
+.rs-heads > div{padding:8px 0;text-align:center}
+.rs-heads b{display:block;font:800 17px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase}
+.rs-heads small{font:12px Inter;color:#5a5040}
+.rs-canvas{position:relative;margin-left:0}
+.rs-canvas svg{position:absolute;inset:0;pointer-events:none}
+.rs-canvas path{fill:none;stroke:rgba(42,35,26,.3);stroke-width:2}
+.rs-canvas path.lit{stroke:#2f4f7a;stroke-width:2.4}
+.rs-year{position:absolute;left:4px;font:700 12px "Barlow Condensed";letter-spacing:.06em;color:rgba(42,35,26,.45)}
+.rs-node{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 10px;text-align:left;border:1px solid rgba(42,35,26,.45);background:#e6dcc4;cursor:pointer;overflow:hidden;box-shadow:0 2px 0 rgba(42,35,26,.15);transition:transform .1s,box-shadow .1s}
+.rs-node:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(42,35,26,.25)}
+.rs-node b{font:700 14px/1.1 "Barlow Condensed";letter-spacing:.03em;text-transform:uppercase;color:#2a231a}
+.rs-node small{font:11.5px Inter;color:#5a5040;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs-node i{position:absolute;left:0;bottom:0;height:3px;background:#2f4f7a}
+.rs-node.done{background:#cfd8de;border-color:#2f4f7a}
+.rs-node.done small{color:#2f4f7a;font-weight:600}
+.rs-node.now{background:#f1e6c6;border-color:var(--brass);box-shadow:0 0 0 2px rgba(214,173,85,.6)}
+.rs-node.locked{opacity:.55;background:#d8cdb2}
+.rs-node.sel{outline:2px solid #2a231a;outline-offset:2px}
+.rs-detail{flex:0 0 300px;padding:16px 18px;border:1px solid rgba(42,35,26,.4);position:sticky;top:0}
+.rs-branch{font:700 12px "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;color:#5a5040}
+.rs-detail h3{margin:2px 0 6px;font:800 24px/1.05 "Barlow Condensed";text-transform:uppercase}
+.rs-detail p{font:15px/1.45 "Source Serif 4",Georgia,serif;margin:0 0 10px}
+.rs-effects{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.rs-effects span{font:13px Inter;padding:4px 8px;border:1px solid rgba(47,79,122,.4);background:rgba(47,79,122,.08);color:#24406a}
+.rs-needs{font:13px Inter !important;color:#5a5040}
+.rs-go{width:100%}
+.rs-state{font:800 16px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:#2f4f7a;padding:8px 0}
+.rs-state.locked{color:#7a6a50}
+/* full-screen panels written for the drawer: one roomy centered column, not split columns */
+.fp-body > div:not(.research){columns:auto;max-width:1060px;margin:0 auto}
+.rs-gauge{flex:none;width:130px}
+.rs-gauge > *{width:130px}
+.rs-now{flex:1 1 480px}
+.rs-node b{display:flex;justify-content:space-between;gap:6px}
+.rs-y{font:600 11px Inter;letter-spacing:0;color:#7a6a50;flex:none}
+.fp-body .bar3{grid-template-columns:220px minmax(0,1fr) 80px;font-size:15px}
