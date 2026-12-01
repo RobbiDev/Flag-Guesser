@@ -15,7 +15,7 @@ const BRANCHES: Array<[Branch, string, IconName]> = [
   ["society", "Society", "people"],
   ["information", "Information", "intel"],
 ];
-const COL = 168, NODE_W = 150, NODE_H = 46, LANE = 58, PAD_X = 24, BAND_GAP = 30, HEAD = 34;
+const COL = 196, NODE_W = 168, NODE_H = 46, LANE = 58, PAD_X = 24, BAND_GAP = 30, HEAD = 34;
 
 export function TechPanel() {
   const game = useGame();

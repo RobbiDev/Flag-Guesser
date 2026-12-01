@@ -380,7 +380,7 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 ### Research slots and alerts (hoi style)
 
 - [x] research has slots: the us starts with 3 (scenario data researchSlots), plus one for each research lab and national research center standing, up to 6. every slot works at the national rate; switching a slot keeps half its progress; a tech can't be in two slots
-- [x] the research drawer lists the slots (what, how far, days left; idle ones dashed); click a slot and the tech tree opens over the map: years across the top, a band per branch, elbow lines to what each tech leads to, green done, gold open, blue in a slot, grey locked; hover for what it does, click to put it in that slot
+- [x] the research drawer lists the slots (what, how far, days left; idle ones dashed); click a slot and the tech tree takes the whole screen below the top bar: years across the top, a band per branch, elbow lines to what each tech leads to, green done, gold open, blue in a slot, grey locked; hover for what it does, click to put it in that slot
 - [x] the research budget slider moved to the budget's set spending tab
 - [x] alerts under the panel strip: an idle research slot, a bill on your desk, an event waiting, low approval or stability, an empty treasury, mass unemployment, an uprising, at war, an enemy beaten badly enough to concede, no public works under way. hover says what, a click opens the place to fix it; modules supply them (AlertDef)
 - [ ] ai countries actually offering peace (now the alert only says when they'd accept our terms)
