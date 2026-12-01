@@ -489,3 +489,11 @@ body.building #dispatches{opacity:.25;pointer-events:none}
 .ab-pick .portrait{width:34px;height:34px;flex:none}
 .ab-pick b{display:block;font:600 13px Inter}
 .ab-pick small{display:block;font:11.5px Inter;color:var(--dim)}
+/* overlays in two rows of six: a narrow lens, more room for the map and the army bar */
+#lens .lmodes{grid-template-columns:repeat(6,34px);gap:4px}
+#lens .lmodes button{width:34px;height:34px}
+#lens .lmodes button svg{width:17px;height:17px}
+#lens .lhead{flex-wrap:wrap;row-gap:6px}
+/* the army bar sits in the middle of the bottom edge, like hoi */
+#armybar{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 720px);justify-content:center}
+#tray{right:300px}

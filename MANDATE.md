@@ -1238,6 +1238,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: the army bar sits in the middle of the bottom edge like hoi; the overlay icons are two rows of six, so the lens is about half as wide (Robby asked)
 - 2026-12-01: capitals as stars and cities abroad, spy-network city views, a hoi-style army bar in the military overlay, and the build tray by category with the town rule, defenses, and state and national buildings (Robby asked)
 - 2026-12-01: troops drawn as figures on the map; dispatch slips lose the stamp row and the date: the kind of slip is a big faint stamp in its color behind the text (Robby asked)
 - 2026-12-01: fix: event options and their effect chips fill in the event's details ("Feed {countryName}..." showed the raw placeholder, opinion chips said "Their"); a test checks every option only uses details its event has
