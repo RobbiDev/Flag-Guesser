@@ -18,6 +18,9 @@ import type { MapModeContext, MapModeDef } from "../contrib";
 export const mapHandle: { map: ProvinceMap | null; afterDraw: Set<() => void> } = { map: null, afterDraw: new Set() };
 
 let dataPromise: Promise<[ProvinceFile, RegionData[], StateShape[]]> | null = null;
+// from this zoom the city art shows (the tiles layer's CITY_K)
+const CITY_VIEW_K = 9;
+
 export function loadMapData() {
   if (!dataPromise) {
     const base = import.meta.env.BASE_URL;
@@ -106,7 +109,12 @@ export function MapStage() {
       paintTimer = window.setTimeout(repaint, wait);
     };
 
-    map.onAfterDraw = () => { for (const f of mapHandle.afterDraw) f(); };
+    map.onAfterDraw = () => {
+      // the report slips step aside while you look at a city up close
+      const close = map.cam.k >= CITY_VIEW_K;
+      if (close !== document.body.classList.contains("city-view")) document.body.classList.toggle("city-view", close);
+      for (const f of mapHandle.afterDraw) f();
+    };
     map.onHover = (hit, x, y, html) => {
       const tip = tipRef.current!;
       const content = html ?? (hit ? tipFor(hit) : null);
@@ -122,6 +130,9 @@ export function MapStage() {
       if (!hit) { store.showCard(null); return; }
       if (hit.kind === "marker") { store.openFile({ kind: "event", id: hit.marker.id }); return; }
       if (hit.kind === "city") { store.showCard({ kind: "city", id: hit.city.id, lon: hit.city.lon, lat: hit.city.lat }); return; }
+      // close in, where the cities stand, land clicks do nothing: only cities (and the map layers,
+      // embassies, build mode) take a click, so a near miss doesn't open the province
+      if (map.cam.k >= CITY_VIEW_K) return;
       if (hit.kind === "county") {
         // zoomed in far enough to see province lines: the province. further out: its state
         if (map.provincesShown()) { store.showCard({ kind: "county", id: String(hit.county.index), lon: hit.county.lon, lat: hit.county.lat }); return; }
@@ -171,6 +182,7 @@ export function MapStage() {
       clearTimeout(paintTimer);
       map.destroy();
       mapHandle.map = null;
+      document.body.classList.remove("city-view");
     };
   }, []);
 

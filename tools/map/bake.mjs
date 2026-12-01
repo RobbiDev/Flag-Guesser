@@ -128,20 +128,22 @@ const BIG_CITIES = [[-74.0, 40.71], [-87.63, 41.88], [-75.16, 39.95], [-83.05, 4
 const areaOf = counties.map((c, i) => polysOf(kept[i]).reduce((t, poly) => t + area(ring(poly[0])), 0) * Math.cos((c.center[1] * Math.PI) / 180));
 const inRing = (r, x, y) => { let hit = false; for (let a = 0, b = r.length - 1; a < r.length; b = a++) { const [xa, ya] = r[a], [xb, yb] = r[b]; if (ya > y !== yb > y && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) hit = !hit; } return hit; };
 const cityCounty = new Set(BIG_CITIES.map(([x, y]) => kept.findIndex((g) => polysOf(g).some((poly) => inRing(ring(poly[0]), x, y)))).filter((i) => i >= 0));
+// washington dc stays a province of its own: the capital, not part of a maryland county
+const alone = new Set(counties.map((c, i) => (c.id === "11001" ? i : -1)).filter((i) => i >= 0));
 const group = counties.map((_, i) => i);
 const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
 const gArea = new Map(counties.map((_, i) => [i, areaOf[i]]));
 for (;;) {
   // the smallest province that's still too small and has a neighbor in its state
   let pick = -1;
-  for (const [g, a] of gArea) if (a < MIN_AREA && (pick < 0 || a < gArea.get(pick) || (a === gArea.get(pick) && g < pick))) {
+  for (const [g, a] of gArea) if (!alone.has(g) && a < MIN_AREA && (pick < 0 || a < gArea.get(pick) || (a === gArea.get(pick) && g < pick))) {
     const nb = new Set();
-    counties.forEach((c, i) => { if (find(i) === g) for (const n of c.neighbors) if (find(n) !== g && counties[n].state === c.state) nb.add(find(n)); });
+    counties.forEach((c, i) => { if (find(i) === g) for (const n of c.neighbors) if (find(n) !== g && !alone.has(find(n)) && counties[n].state === c.state) nb.add(find(n)); });
     if (nb.size) pick = g;
   }
   if (pick < 0) break;
   const nb = new Set();
-  counties.forEach((c, i) => { if (find(i) === pick) for (const n of c.neighbors) if (find(n) !== pick && counties[n].state === c.state) nb.add(find(n)); });
+  counties.forEach((c, i) => { if (find(i) === pick) for (const n of c.neighbors) if (find(n) !== pick && !alone.has(find(n)) && counties[n].state === c.state) nb.add(find(n)); });
   const into = [...nb].sort((a, b) => gArea.get(a) - gArea.get(b) || a - b)[0];
   group[pick] = into;
   gArea.set(into, gArea.get(into) + gArea.get(pick));
@@ -170,7 +172,7 @@ const provinces = members.map((list, pi) => {
 });
 
 const out = {
-  source: "us-atlas counties-10m (census tiger, ISC license), small counties merged into provinces. DC is folded into Maryland, territories are left out.",
+  source: "us-atlas counties-10m (census tiger, ISC license), small counties merged into provinces. DC is its own province (in Maryland for the sim), territories are left out.",
   transform: topo.transform,
   arcs,
   counties: provinces,

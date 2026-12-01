@@ -13,7 +13,7 @@ import type { MapLayer, ProvinceMap } from "../../../render/ProvinceMap";
 import { mapHandle } from "../../../ui/shell/MapStage";
 import { useGameStore } from "../../../ui/store";
 import { useGame } from "../../../ui/components";
-import { Flag, flagUrl } from "../../../ui/flags";
+import { Flag, flagImageUrl } from "../../../ui/flags";
 import { politicalColor } from "../../../ui/mapkit";
 import type { GameState } from "../../../core";
 
@@ -39,8 +39,7 @@ export function embassySites(game: GameState, capitals: Array<{ name: string; lo
 const flagImages = new Map<string, HTMLImageElement | null>();
 function flagImage(id: string): HTMLImageElement | null {
   if (flagImages.has(id)) return flagImages.get(id)!;
-  const url = flagUrl(id);
-  if (!url) { flagImages.set(id, null); return null; }
+  const url = flagImageUrl(id);
   const img = new Image();
   img.onload = () => mapHandle.map?.schedule();
   img.src = url;

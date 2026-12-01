@@ -2,7 +2,8 @@
 // flag flown in 1936 is the one used today. where it isn't (a different regime since), the 1936 flag
 // is drawn here, kept plain on purpose: no party emblems. anything else gets a plain flag in its map color.
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { politicalColor } from "./mapkit";
 
 // our country id -> the svg file, for flags that are the same now as in 1936
@@ -51,9 +52,26 @@ export function flagUrl(id: string): string | null {
   return file ? `${import.meta.env.BASE_URL}flags/${file}.svg` : null;
 }
 
+// an image url for any flag, drawn ones too (as an svg data url), for canvases like the map's poles
+const drawnUrls = new Map<string, string>();
+export function flagImageUrl(id: string): string {
+  const file = flagUrl(id);
+  if (file) return file;
+  let url = drawnUrls.get(id);
+  if (!url) {
+    const color = politicalColor(id);
+    const svg = renderToStaticMarkup(<svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${W} ${H}`} width={W} height={H} preserveAspectRatio="none">{DRAWN[id] ?? h3(color, "#efe8d6", color)}</svg>);
+    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    drawnUrls.set(id, url);
+  }
+  return url;
+}
+
 export function Flag({ id, className = "cflag" }: { id: string; className?: string }) {
   const file = FILE[id];
-  if (file) return <img className={className} src={`${import.meta.env.BASE_URL}flags/${file}.svg`} alt="" draggable={false} />;
+  // a file that fails to load (offline, an old cache) falls back to the drawn flag, never a broken image
+  const [failed, setFailed] = useState<string | null>(null);
+  if (file && failed !== id) return <img className={className} src={`${import.meta.env.BASE_URL}flags/${file}.svg`} alt="" draggable={false} onError={() => setFailed(id)} />;
   const color = politicalColor(id);
   return (
     <svg className={className} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">

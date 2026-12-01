@@ -739,3 +739,14 @@ svg.ic-art{overflow:visible;stroke:none!important;fill:none}
 .sp-icon svg.ic-art{width:30px;height:30px}
 #top .clock .date{display:flex;align-items:center;gap:8px}
 .date-ic{width:26px;height:26px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+body.city-view #dispatches{opacity:0;pointer-events:none;transform:translateX(24px)}
+#dispatches{transition:opacity .25s,transform .25s}
+/* the overlays panel can tuck off the right edge; a small vertical tab brings it back */
+#lens{transition:transform .3s cubic-bezier(.2,.8,.25,1),opacity .3s}
+#lens.tucked{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+#lens .lhide{font:700 18px/1 Inter;color:var(--brass);padding-bottom:2px}
+.lens-tab{position:fixed;right:0;bottom:24px;z-index:4;width:30px;padding:12px 0 14px;display:flex;flex-direction:column;align-items:center;gap:8px;border:1px solid rgba(214,173,85,.45);border-right:0;border-radius:6px 0 0 6px;cursor:pointer;color:var(--brass);transform:translateX(110%);transition:transform .3s cubic-bezier(.2,.8,.25,1);box-shadow:-4px 6px 16px rgba(0,0,0,.45)}
+.lens-tab.out{transform:none}
+.lens-tab:hover{color:#f1ead8;border-color:var(--brass)}
+.lens-tab .lt-arrow{font:700 18px/1 Inter}
+.lens-tab .lt-name{writing-mode:vertical-rl;transform:rotate(180deg);font:800 13px "Barlow Condensed";letter-spacing:.14em;text-transform:uppercase}
