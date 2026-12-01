@@ -7,7 +7,7 @@ import { hash, shade } from "../../render/geo";
 import { territoryApi } from "../../modules/territory";
 import { diplomacyApi } from "../../modules/diplomacy";
 import { citiesApi } from "../../modules/cities";
-import { eventsApi } from "../../modules/events";
+import { eventsApi, fillText } from "../../modules/events";
 import { theaterApi } from "../../modules/theater";
 import type { GameState } from "../../core";
 import { useGameStore } from "../store";
@@ -169,32 +169,14 @@ export function MapStage() {
 }
 
 function tipFor(hit: MapHit): string | null {
-  const { game, mapMode, mapGroup } = useGameStore.getState();
+  const { game } = useGameStore.getState();
   if (!game) return null;
-  const mode = currentMode(mapMode);
-  const ctx = { game, group: mapGroup };
   if (hit.kind === "marker") {
     const e = eventsApi.getPending(game).find((p) => p.id === hit.marker.id);
     const def = e ? eventsApi.getDef(e.eventId) : undefined;
-    return def ? `<b>${esc(def.title)}</b><span>${hit.marker.urgent ? "Urgent" : "Needs you"}</span><em>Click to open</em>` : null;
+    return def && e ? `<b>${esc(fillText(def.title, e.vars))}</b><span>${hit.marker.urgent ? "Urgent" : "Needs you"}</span><em>Click to open</em>` : null;
   }
   if (hit.kind === "city") return `<b>${esc(hit.city.name)}</b><span>${Math.round(hit.city.pop * 1000).toLocaleString("en-US")}K people</span><em>Click to open the city</em>`;
-  if (hit.kind === "county") {
-    const st = territoryApi.resolve(game, hit.county.state);
-    const line = mode.describeCounty?.(ctx, hit.county) ?? mode.describeState?.(ctx, st) ?? "";
-    return `<b>${esc(hit.county.name)}</b><span>${esc(territoryApi.getStateName(game, st))}</span>${line ? `<em>${esc(line)}</em>` : ""}`;
-  }
-  if (hit.kind === "foreign") {
-    const g = theaterApi.graph(game);
-    if (!g) return null;
-    const i = hit.province.index;
-    const owner = diplomacyApi.getController(game, g.owner[i]);
-    const holder = theaterApi.controller(game, i);
-    const line = holder !== owner ? `Occupied by ${diplomacyApi.getCountryName(game, holder)}` : mode.describeCountry?.(ctx, owner) ?? "";
-    return `<b>${esc(hit.province.name)}</b><span>${esc(diplomacyApi.getCountryName(game, owner))}</span>${line ? `<em>${esc(line)}</em>` : ""}`;
-  }
-  const owner = diplomacyApi.getController(game, hit.country.owner);
-  const line = mode.describeCountry?.(ctx, owner) ?? (owner === "USA" ? "United States" : "AI nation");
-  const name = owner === hit.country.owner ? diplomacyApi.getCountryName(game, owner) : `${hit.country.name}, ${diplomacyApi.getCountryName(game, owner)}`;
-  return `<b>${esc(name)}</b><em>${esc(line)}</em>`;
+  // states, counties, provinces and countries: the hover highlight is enough, no tooltip
+  return null;
 }
