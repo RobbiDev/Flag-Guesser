@@ -2,7 +2,7 @@
 // clicks become field cards; event markers open the event folder.
 
 import { useEffect, useRef } from "react";
-import { ProvinceMap, type MapHit, type MapPaint, type ProvinceFile, type RegionData, type StateShape } from "../../render/ProvinceMap";
+import { ProvinceMap, ZOOM_LEVELS, type MapHit, type MapPaint, type ProvinceFile, type RegionData, type StateShape } from "../../render/ProvinceMap";
 import { hash, shade } from "../../render/geo";
 import { HexWorld } from "../../render/hexmap";
 import { territoryApi } from "../../modules/territory";
@@ -19,8 +19,9 @@ import type { MapModeContext, MapModeDef } from "../contrib";
 export const mapHandle: { map: ProvinceMap | null; afterDraw: Set<() => void> } = { map: null, afterDraw: new Set() };
 
 let dataPromise: Promise<[ProvinceFile, RegionData[], StateShape[]]> | null = null;
-// from this zoom the city art shows (the tiles layer's CITY_K)
-const CITY_VIEW_K = 9;
+// from the City Level in (a hex 34px across, where the buildings stand) land clicks stop opening
+// the province and the report slips step aside
+const CITY_VIEW_K = ZOOM_LEVELS.city;
 
 // the world's hex grid (tools/map/bake-hexmap.mjs): the ground the map draws. loaded once, shared by
 // the main menu and the game

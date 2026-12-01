@@ -152,12 +152,15 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
-// counties show (their lines and their shading) only from this zoom in
-const COUNTY_K = 6;
-// the zoom levels. the County Level starts where province lines show; the City Level is where the
-// hexes get their terrain and buildings (a hex 34px across); the zoom stops at hexes of 200px
-export const ZOOM_LEVELS = { county: COUNTY_K, city: 51, max: 300 };
-export const zoomLevelName = (k: number) => (k >= ZOOM_LEVELS.city ? "City Level" : k >= ZOOM_LEVELS.county ? "County Level" : "National Level");
+// the four zoom levels, by pixels per map unit (a hex is 0.67 map units across):
+// - Map View: the political world
+// - State Level from 2.2: the states, their lines and names. a click picks a state
+// - County Level from 12: the hexes (8px and up) with their grid and the county lines. a click picks
+//   the county
+// - City Level from 27: terrain and buildings on every hex (18px and up). the zoom stops at 84, a
+//   56px hex: there's no zooming past the City Level
+export const ZOOM_LEVELS = { states: 2.2, county: 12, city: 27, max: 84 };
+export const zoomLevelName = (k: number) => (k >= ZOOM_LEVELS.city ? "City Level" : k >= ZOOM_LEVELS.county ? "County Level" : k >= ZOOM_LEVELS.states ? "State Level" : "Map View");
 const BLANK: MapPaint = { id: "blank", county: () => "#5e86ae", country: () => "#3c424b" };
 
 export class ProvinceMap {
@@ -613,13 +616,16 @@ export class ProvinceMap {
   // the hex ground is painted into a buffer bigger than the screen. panning slides the buffer; it's
   // repainted only when the camera runs off its edge, the zoom changes (while zooming the old one is
   // scaled as a stand-in), or something it shows changed
-  private ground = { cv: document.createElement("canvas"), k: 0, x: 0, y: 0, mx: 0, my: 0, key: "", stale: false };
+  private ground = { cv: document.createElement("canvas"), k: 0, x: 0, y: 0, mx: 0, my: 0, key: "" };
   private drawGround(busy: boolean) {
     const painter = this.painter, ctx = this.ctx, dpr = this.dpr, k = this.cam.k, gr = this.ground;
     if (!painter) return;
     const key = `${painter.version}:${!!this.paint.terrain}:${this.vw}x${this.vh}:${dpr}`;
-    // stale: baked borders were still filling in. it waits until the camera stops
-    const fits = gr.k === k && gr.key === key && !(gr.stale && !busy) && Math.abs(this.cam.x - gr.x) <= gr.mx && Math.abs(this.cam.y - gr.y) <= gr.my;
+    const dx = Math.abs(this.cam.x - gr.x), dy = Math.abs(this.cam.y - gr.y);
+    // when the camera stops well off center, repaint centered now, while nothing is moving, so the next
+    // pan doesn't hit the edge halfway through
+    const offCenter = !busy && (dx > gr.mx * 0.5 || dy > gr.my * 0.5);
+    const fits = gr.k === k && gr.key === key && !offCenter && dx <= gr.mx && dy <= gr.my;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!fits && gr.k && gr.k !== k && busy && gr.key === key) {
@@ -644,7 +650,7 @@ export class ProvinceMap {
         const ox = n * WORLD_W * k;
         g.setTransform(dpr * k, 0, 0, dpr * k, dpr * (this.cam.x + mx + ox), dpr * (this.cam.y + my));
         const view = [(-this.cam.x - mx - ox) / k, (-this.cam.y - my) / k, (this.vw + mx - this.cam.x - ox) / k, (this.vh + my - this.cam.y) / k];
-        if (painter.draw(g, view, k, dpr, !!this.paint.terrain, busy)) more = true;
+        if (painter.draw(g, view, k, !!this.paint.terrain)) more = true;
       }
       // the paper grain goes on the ground once, here, not over the whole screen every frame
       if (this.paper) {
@@ -657,8 +663,7 @@ export class ProvinceMap {
         g.globalCompositeOperation = "source-over";
         g.globalAlpha = 1;
       }
-      Object.assign(gr, { k, x: this.cam.x, y: this.cam.y, mx, my, key, stale: more });
-      // baked borders still filling in: paint again soon
+      Object.assign(gr, { k, x: this.cam.x, y: this.cam.y, mx, my, key: more ? "" : key });
       if (more) this.keepAnimating(busy ? 200 : 30);
     }
     // a straight copy of the part on screen: whole pixels, no smoothing
@@ -667,6 +672,15 @@ export class ProvinceMap {
     ctx.drawImage(gr.cv, sx, sy, this.canvas.width, this.canvas.height, 0, 0, this.canvas.width, this.canvas.height);
     ctx.imageSmoothingEnabled = true;
     ctx.restore();
+    // the borders zoomed out, over the ground: baked tiles, a few new ones a frame once the camera stops
+    let more = false;
+    for (const n of this.worldCopies()) {
+      const ox = n * WORLD_W * k;
+      ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * (this.cam.x + ox), dpr * this.cam.y);
+      const view = [(-this.cam.x - ox) / k, -this.cam.y / k, (this.vw - this.cam.x - ox) / k, (this.vh - this.cam.y) / k];
+      if (painter.drawBorders(ctx, view, k, dpr, busy ? 0 : 3)) more = true;
+    }
+    if (more) this.keepAnimating(busy ? 200 : 16);
   }
 
   // the picked state or province: its border drawn bright, a faint wash inside
@@ -717,7 +731,7 @@ export class ProvinceMap {
   }
   // province lines show from this zoom: clicks pick a province instead of its state
   provincesShown() {
-    return this.cam.k >= COUNTY_K && !this.paint.world;
+    return this.cam.k >= ZOOM_LEVELS.county && !this.paint.world;
   }
 
   private drawCountryLabels(k: number) {
@@ -764,8 +778,9 @@ export class ProvinceMap {
     const { ctx } = this;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    if (k > 4.6 && k < 14 && !this.paint.world) {
-      ctx.globalAlpha = clamp01((k - 4.6) / 1.2) * clamp01((14 - k) / 3);
+    // state names through the State Level, fading as the County Level's hexes come in
+    if (k > ZOOM_LEVELS.states && k < 18 && !this.paint.world) {
+      ctx.globalAlpha = clamp01((k - ZOOM_LEVELS.states) / 1.2) * clamp01((18 - k) / 5);
       ctx.lineJoin = "round";
       for (const s of this.stateLabels) {
         const name = this.stateName(s.id);
