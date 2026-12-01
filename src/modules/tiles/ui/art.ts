@@ -530,6 +530,83 @@ function drawBuilding(sc: Scene, id: string) {
     bldg(sc, 0.2, 1.3, 0.7, 0.5, 0.35, { wall: "#7a6a58", win: false, seed: 3 });
     bldg(sc, -1.6, 1.4, 0.5, 0.3, 0.16, { wall: "#6a5a3a", win: false, parapet: false, shadow: 0.15 });
   }
+  if (id === "bunker") {
+    // concrete pillboxes along a zigzag trench, behind wire
+    slab(sc, "#7a7462", { seed: 40 });
+    g.strokeStyle = "#4a3e2c"; g.lineWidth = 5; g.beginPath(); g.moveTo(...P(-2, 0.9, 0.01)); [[-1.2, 0.3], [-0.4, 0.9], [0.4, 0.3], [1.2, 0.9], [2, 0.3]].forEach(([x, y]) => g.lineTo(...P(x, y, 0.01))); g.stroke();
+    g.strokeStyle = "#2c2418"; g.lineWidth = 2; g.stroke();
+    [[-1.5, -0.6], [0, -0.9], [1.4, -0.5]].forEach(([x, y], i) => {
+      sc.boxShadow(x, y, 0.7, 0.6, 0.35, 0.3);
+      sc.add(x + y + 1, () => {
+        sc.poly([P(x, y + 0.6), P(x + 0.7, y + 0.6), P(x + 0.62, y + 0.55, 0.32), P(x + 0.08, y + 0.55, 0.32)], "#a8a394", "rgba(20,16,12,.5)");
+        sc.poly([P(x + 0.7, y), P(x + 0.7, y + 0.6), P(x + 0.62, y + 0.55, 0.32), P(x + 0.62, y + 0.05, 0.32)], "#7e7a6e", "rgba(20,16,12,.5)");
+        sc.quad(x + 0.08, y + 0.05, x + 0.62, y + 0.55, 0.32, "#bdb8a8", "rgba(20,16,12,.5)");
+        sc.poly([P(x + 0.15, y + 0.6, 0.12), P(x + 0.55, y + 0.6, 0.12), P(x + 0.55, y + 0.6, 0.18), P(x + 0.15, y + 0.6, 0.18)], "#1a1814");
+        if (i === 1) flagpole(sc, x + 0.35, y + 0.3, 0.32, 0.6);
+      });
+    });
+    g.strokeStyle = "rgba(60,50,40,.8)"; g.lineWidth = 0.8;
+    for (let i = 0; i < 9; i++) { const x = -2 + i * 0.5; g.beginPath(); g.moveTo(...P(x, 1.6, 0)); g.lineTo(...P(x, 1.6, 0.2)); g.stroke(); }
+    g.beginPath(); g.moveTo(...P(-2, 1.6, 0.16)); g.lineTo(...P(2, 1.6, 0.16)); g.moveTo(...P(-2, 1.6, 0.08)); g.lineTo(...P(2, 1.6, 0.08)); g.stroke();
+  }
+  if (id === "coastal_battery") {
+    slab(sc, "#7a7462", { seed: 41 });
+    const wg = g.createLinearGradient(...P(0.6, -2.2), ...P(2.2, 2.2)); wg.addColorStop(0, "#2d4a5e"); wg.addColorStop(1, "#1d3446");
+    sc.poly([P(0.8, -2.2), P(2.2, -2.2), P(2.2, 2.2), P(0.8, 2.2)], wg);
+    [[-1.2, -1.2], [-1.0, 0.6]].forEach(([x, y]) => {
+      sc.add(x + y + 1, () => {
+        const [cx, cy] = P(x + 0.5, y + 0.5, 0.25);
+        g.fillStyle = "#9c978a"; g.beginPath(); g.ellipse(cx, cy + 6, 34, 16, 0, 0, 7); g.fill(); g.strokeStyle = "rgba(20,16,12,.5)"; g.stroke();
+        g.fillStyle = "#b5b0a2"; g.beginPath(); g.ellipse(cx, cy, 30, 13, 0, 0, 7); g.fill(); g.stroke();
+        g.fillStyle = "#5a5a52"; g.fillRect(cx - 9, cy - 9, 18, 10);
+        g.strokeStyle = "#2a2a26"; g.lineWidth = 4.5; g.beginPath(); g.moveTo(cx, cy - 5); g.lineTo(...P(x + 1.9, y + 0.1, 0.55)); g.stroke();
+      });
+    });
+    bldg(sc, -1.9, 1.5, 0.9, 0.5, 0.3, { wall: "#8a8676", win: false, seed: 4 });
+    flagpole(sc, -0.3, 1.7, 0, 1.1);
+  }
+  if (id === "steel_mill") {
+    slab(sc, "#6a6456", { seed: 42, side: "#4d463a" });
+    bldg(sc, -1.9, -1.2, 2.2, 1.3, 0.75, { wall: "#7a4a36", floor: 0.35, colw: 0.3, seed: 6, roof: "#4a3a30" });
+    cyl(sc, 0.8, -1.4, 0.42, 1.9, "#5a5048", { bands: "#8a7a6a", depth: 0.2, top: "#2a2420" }); smokeAt(sc, 0.8, -1.4, 1.9);
+    cyl(sc, 1.6, -0.7, 0.36, 1.6, "#5a5048", { bands: "#8a7a6a", depth: 1.3, top: "#2a2420" }); smokeAt(sc, 1.6, -0.7, 1.6);
+    cyl(sc, 1.5, 0.9, 0.12, 2.8, "#8f4a36", { bands: "#e8e0d0", hollow: true, depth: 2.6 }); smokeAt(sc, 1.5, 0.9, 2.8);
+    sc.add(3, () => { const [px, py] = P(0.3, 1.2, 0.1); g.fillStyle = "#e0702a"; g.beginPath(); g.ellipse(px, py, 16, 6, 0, 0, 7); g.fill(); g.fillStyle = "rgba(255,190,90,.6)"; g.beginPath(); g.ellipse(px, py - 1, 9, 3, 0, 0, 7); g.fill(); });
+  }
+  if (id === "shipyard") {
+    slab(sc, "#706a5a", { seed: 43, side: "#4d463a", speckle: false });
+    const wg = g.createLinearGradient(...P(0.2, -2.2), ...P(2.2, 2.2)); wg.addColorStop(0, "#2d4a5e"); wg.addColorStop(1, "#1d3446");
+    sc.poly([P(1.0, -2.2), P(2.2, -2.2), P(2.2, 2.2), P(1.0, 2.2)], wg);
+    sc.quad(-0.6, -1.0, 1.3, 0.6, 0.02, "#5a5248");
+    // a hull on the slipway
+    sc.add(1.5, () => { const pts: Pt[] = [P(-0.4, -0.4, 0.05), P(1.4, -0.4, 0.05), P(1.7, -0.15, 0.05), P(1.4, 0.1, 0.05), P(-0.4, 0.1, 0.05)]; sc.poly(pts.map(([x, y]) => [x, y - 14] as Pt), "#3a3a42", "rgba(0,0,0,.5)"); sc.poly(pts, "#2a2a30"); });
+    sc.add(2.5, () => { g.strokeStyle = "#c08a3a"; g.lineWidth = 2.4; g.beginPath(); g.moveTo(...P(-0.9, 0.9, 0)); g.lineTo(...P(-0.9, 0.9, 2.2)); g.lineTo(...P(0.9, -0.2, 2.2)); g.stroke(); g.lineWidth = 1; g.beginPath(); g.moveTo(...P(0.5, 0.05, 2.2)); g.lineTo(...P(0.5, 0.05, 1.0)); g.stroke(); });
+    bldg(sc, -1.9, -1.9, 1.2, 0.8, 0.55, { wall: "#8a7a62", floor: 0.3, seed: 5, roof: "#6a6052" });
+    bldg(sc, -1.9, 1.1, 1.0, 0.7, 0.45, { wall: "#9a7a5a", win: false, seed: 6 });
+  }
+  if (id === "research_lab" || id === "nuclear_center") {
+    const nuke = id === "nuclear_center";
+    slab(sc, "#7d9258", { seed: nuke ? 45 : 44 });
+    sc.quad(-1.2, 0.9, 1.6, 1.3, 0.006, "#4a4a4c");
+    bldg(sc, -1.7, -1.6, 2.0, 1.0, 0.7, { wall: "#e2ddd0", floor: 0.22, colw: 0.15, seed: 8, cornice: true, roof: "#c9c3b4" });
+    if (nuke) {
+      cyl(sc, 1.1, -0.6, 0.6, 0.6, "#c8c4b8", { dome: "#d8d4c8", depth: 1 });
+      cyl(sc, 1.5, 0.9, 0.16, 1.9, "#b8b2a4", { bands: "#c33a2e", hollow: true, depth: 2.6 });
+      fence(sc, [[-2.1, 2.0], [2.1, 2.0], [2.1, -2.1]], "#a8a8a0");
+    } else {
+      cyl(sc, 1.0, -0.7, 0.36, 0.5, "#c8c4b8", { dome: "#7f9a8a", depth: 0.6 });
+      bldg(sc, 0.4, 0.4, 1.2, 0.6, 0.45, { wall: "#d6d0c2", floor: 0.22, seed: 9 });
+    }
+    [[-1.9, 1.5], [1.8, -1.8]].forEach(([x, y], i) => tree(sc, x, y, 1, i + 120));
+  }
+  if (id === "proving_ground") {
+    slab(sc, "#8a7f5a", { seed: 46 });
+    sc.quad(-0.8, -2.1, 2.1, 2.1, 0.005, "#9a8a62");
+    [[0.2, -1.2], [1.2, -0.4], [0.6, 0.8], [1.6, 1.3]].forEach(([x, y]) => sc.add(-2, () => { const [px, py] = P(x, y); g.fillStyle = "#5a4b36"; g.beginPath(); g.ellipse(px, py, 13, 5, 0, 0, 7); g.fill(); g.fillStyle = "#3a3024"; g.beginPath(); g.ellipse(px, py, 6, 2.4, 0, 0, 7); g.fill(); }));
+    bldg(sc, -1.9, -1.6, 0.9, 0.7, 0.4, { wall: "#8a8466", floor: 0.22, seed: 3 });
+    bldg(sc, -1.9, 0.6, 0.8, 0.5, 0.3, { wall: "#a8a394", win: false, seed: 4 });
+    flagpole(sc, -0.7, -0.4, 0, 1.2);
+  }
   if (id === "construction") {
     slab(sc, "#8a7a5a", { seed: 35, side: "#5d4a32" });
     sc.quad(-1.2, -1.2, 1.2, 1.2, 0.005, "#7a6a4e");

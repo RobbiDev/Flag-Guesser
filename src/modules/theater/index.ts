@@ -26,6 +26,15 @@ export const theaterModule: GameModule<TheaterState> = {
   },
   handleOrder: handleTheaterOrder,
   tick: tickTheater,
+  // the county builder's bunker lines and coastal batteries
+  onEvent: (state, event) => {
+    if (event.type === "theater/forts") {
+      const forts = (event.payload?.forts ?? {}) as Record<string, { land: number; coast: number }>;
+      if (Object.keys(forts).length) state.forts = forts;
+      else delete state.forts;
+    }
+    return state;
+  },
 };
 
 const EMPTY: Division[] = [];
@@ -77,6 +86,7 @@ export const theaterApi = {
     const friends = friendsOfUs(game), foes = new Set(enemiesOfUs(game));
     return { ours: frontier(game, g, s, (c) => friends.has(c), (c) => foes.has(c)), theirs: frontier(game, g, s, (c) => foes.has(c), (c) => friends.has(c)) };
   },
+  forts: (game: GameState, province: number) => slice(game)?.forts?.[province] ?? null,
   stats: DIVISION_STATS,
   terrainName: TERRAIN_NAME,
   distanceKm,

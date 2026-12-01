@@ -1,7 +1,7 @@
 // the rules of the ground war: who's fighting whom, who holds what, how far a division can go,
 // and how hard it hits
 
-import type { GameState } from "../../core";
+import { readSlice, type GameState } from "../../core";
 import { diplomacyApi } from "../diplomacy";
 import { militaryApi } from "../military";
 import { distanceKm, type Graph } from "./graph";
@@ -103,7 +103,11 @@ export function frontier(game: GameState, g: Graph, state: TheaterState, side: (
 // how a fight would go: rough odds for the attacker, for the hover preview and the ai
 export function battleOdds(game: GameState, g: Graph, attackers: Division[], defenders: Division[], province: number) {
   const atk = attackers.reduce((t, d) => t + power(game, d, "attack") * (d.landing || d.amphibious ? 0.5 : 1), 0);
-  const def = defenders.reduce((t, d) => t + power(game, d, "defense") * (1 + d.entrench), 0) * TERRAIN_DEFENSE[g.terrain[province]];
+  // forts: a bunker line makes defenders 30% harder to move per level, a coastal battery 50% against a landing
+  const fort = readSlice<TheaterState>(game, "theater")?.forts?.[province];
+  const landing = attackers.some((d) => d.landing || d.amphibious);
+  const fortBonus = 1 + Math.min(3, fort?.land ?? 0) * 0.3 + (landing ? Math.min(3, fort?.coast ?? 0) * 0.5 : 0);
+  const def = defenders.reduce((t, d) => t + power(game, d, "defense") * (1 + d.entrench), 0) * TERRAIN_DEFENSE[g.terrain[province]] * fortBonus;
   if (!defenders.length) return { attack: atk, defense: 0, odds: 1 };
   const ratio = atk / Math.max(0.01, def);
   return { attack: atk, defense: def, odds: Math.max(0.02, Math.min(0.98, ratio * ratio / (1 + ratio * ratio))) };

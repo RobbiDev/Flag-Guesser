@@ -73,7 +73,7 @@ export function initTilesState({ scenario, game }: InitContext): TilesState {
       if (state.tiles[county]) return;
       const t: Tile = { items: [] };
       // suburbs only go next to a city in this game, so open land gets a farm instead
-      for (const kind of picks[(i + city.name.length) % picks.length]) add(t, BUILDS[kind].any ? kind : "farm");
+      for (const kind of picks[(i + city.name.length) % picks.length]) add(t, BUILDS[kind].town ? "farm" : kind);
       state.tiles[county] = t;
     });
   }

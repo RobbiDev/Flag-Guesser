@@ -51,10 +51,12 @@ describe("tiles", () => {
     let empty = -1;
     for (let i = 0; i < g.counties && empty < 0; i++) if (g.state[i] === "TX" && !g.coastal[i] && !tilesApi.getTile(game, i)) empty = i;
     expect(empty).toBeGreaterThanOrEqual(0);
-    expect(tilesApi.whyNot(game, empty, "university")).toBe("Needs a city here");
-    expect(tilesApi.whyNot(game, empty, "port")).toBe("Needs water");
-    expect(tilesApi.whyNot(game, empty, "airport")).toBe("Unlocks in 1958");
-    game = step(game, registry, [{ type: "tiles/build", county: empty, kind: "port" }]);
+    expect(tilesApi.whyNot(game, empty, "university")).toBe("Needs a town first");
+    expect(tilesApi.whyNot(game, empty, "coastal_battery")).toBe("Needs water");
+    // bases, airfields, defenses and farms need no town
+    for (const kind of ["military", "airfield", "bunker", "farm"] as const) expect(tilesApi.whyNot(game, empty, kind)).toBe("");
+        expect(tilesApi.whyNot(game, empty, "airport")).toBe("Unlocks in 1958");
+    game = step(game, registry, [{ type: "tiles/build", county: empty, kind: "university" }]);
     expect(tilesApi.getTile(game, empty)).toBeUndefined();
     // found a town, then it can hold city buildings
     game = step(game, registry, [{ type: "tiles/found", county: empty }]);
@@ -91,5 +93,33 @@ describe("tiles", () => {
     game = step(game, registry, [{ type: "military/close_base", baseId: "fort_bragg" }]);
     game = runDays(game, registry, 8);
     expect(Object.values(tilesApi.getTiles(game)).flatMap((t) => t.items).some((b) => b.baseId === "fort_bragg")).toBe(false);
+  });
+
+  it("keeps state buildings to the state's slots and national ones to one for the country", () => {
+    const { registry, game: start } = startGame(8);
+    let game = start;
+    const cook = county(game, "Cook", "IL");
+    expect(tilesApi.stateSlots(game, "IL")).toEqual({ used: 0, total: 3 });
+    const before = tilesApi.used(game, cook);
+    game = step(game, registry, [{ type: "tiles/build", county: cook, kind: "steel_mill" }, { type: "tiles/build", county: cook, kind: "research_lab" }, { type: "tiles/build", county: cook, kind: "steel_mill" }]);
+    expect(tilesApi.stateSlots(game, "IL").used).toBe(3);
+    expect(tilesApi.used(game, cook)).toBe(before); // they don't use the county's slots
+    expect(tilesApi.whyNot(game, cook, "research_lab")).toBe("State slots full (3)");
+    // one proving ground for the whole country
+    game = step(game, registry, [{ type: "tiles/build", county: cook, kind: "proving_ground" }]);
+    const manhattan = county(game, "New York", "NY");
+    expect(tilesApi.whyNot(game, manhattan, "proving_ground")).toBe("Only 1 in the country");
+    expect(tilesApi.whyNot(game, manhattan, "nuclear_center")).toBe("Unlocks in 1942");
+  });
+
+  it("a finished bunker line makes the province harder to take", () => {
+    const { registry, game: start } = startGame(10);
+    let game = start;
+    const g = theaterApi.graph(game)!;
+    let border = -1;
+    for (let i = 0; i < g.counties && border < 0; i++) if (g.state[i] === "TX" && g.nb[i].some((n) => g.owner[n] === "MEX") && !tilesApi.getTile(game, i)) border = i;
+    game = step(game, registry, [{ type: "tiles/build", county: border, kind: "bunker" }]);
+    game = runDays(game, registry, 7 * 13);
+    expect(theaterApi.forts(game, border)?.land).toBe(1);
   });
 });

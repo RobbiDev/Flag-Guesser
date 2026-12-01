@@ -446,3 +446,14 @@ body.building #dispatches{opacity:.25;pointer-events:none}
 .slip .wm.black{color:#2a231a;opacity:.1}
 .slip h4,.slip p{position:relative;z-index:1}
 .slip h4{margin-top:0}
+
+/* build tray tabs */
+.traytabs{display:flex;gap:2px;margin:0 0 8px;flex-wrap:wrap}
+.traytabs button{height:26px;padding:0 10px;border:1px solid var(--edge);background:rgba(0,0,0,.25);color:var(--dim);cursor:pointer;font:700 13px "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase}
+.traytabs button:hover{color:var(--ink)}
+.traytabs button[aria-selected=true]{color:var(--brass);border-color:rgba(214,173,85,.6);background:rgba(214,173,85,.12)}
+.trayempty{margin:6px 2px;color:var(--dim);font:14px Inter;max-width:720px}
+.trayrow .tb.built1{border-color:rgba(214,173,85,.4)}
+.trayrow .tb.built1:hover:not(:disabled){border-color:#d0604f;background:rgba(208,96,79,.12)}
+.trayrow .tb.base{border-color:rgba(122,184,216,.5)}
+.trayrow .tb.wip img{opacity:.5}
