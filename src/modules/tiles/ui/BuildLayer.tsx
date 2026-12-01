@@ -214,11 +214,12 @@ export function BuildMode() {
   if (!tilesApi.isActive(g)) return null;
   return (
     <>
-      <button id="buildbtn" className="steel" aria-pressed={ui.on} title="Build on the map (B)" onClick={() => setBuild(!ui.on)}>
+      {/* the build button belongs to the development overlay */}
+      {mapMode === CITIES && <button id="buildbtn" className="steel" aria-pressed={ui.on} title="Build on the map (B)" onClick={() => setBuild(!ui.on)}>
         <Icon name="build" />
         <b>Build</b>
         <small>B</small>
-      </button>
+      </button>}
       {ui.on && <Tray county={ui.sel} order={order} />}
     </>
   );
@@ -231,7 +232,7 @@ function Tray({ county, order }: { county: number | null; order: (o: Order, text
   if (!c) {
     return (
       <section id="tray" className="steel" aria-label="Build">
-        <div className="trayhead"><span className="tag">Build</span><b>Pick a province on the map</b><small>Every province is a tile. Gold outlines already have something built. Esc to stop.</small></div>
+        <div className="trayhead"><span className="tag">Build</span><b>Pick a province</b><small>Every province is a tile; gold outlines already have something built. Esc to stop.</small></div>
       </section>
     );
   }

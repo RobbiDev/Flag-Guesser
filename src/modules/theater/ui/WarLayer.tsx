@@ -266,8 +266,7 @@ const layer: MapLayer = {
       ctx.restore();
     }
 
-    if (!control) return;
-    // march and attack arrows
+    // march and attack arrows (the troops show in every overlay; orders are given in the military one)
     for (const s of view.stacks) {
       const moving = s.divisions.filter((d) => d.path.length);
       if (!moving.length) continue;
@@ -303,7 +302,7 @@ const layer: MapLayer = {
     }
 
     // the preview for an order
-    if (ui.selected.length && ui.hover !== null) {
+    if (control && ui.selected.length && ui.hover !== null) {
       const preview = theaterApi.previewPath(game, ui.selected[0], ui.hover);
       const from = theaterApi.getDivisions(game).find((d) => d.id === ui.selected[0]);
       if (preview && from && !preview.blocked) arrow(ctx, [centerOf(game, from.province), ...preview.path.map((p) => centerOf(game, p))], k, "rgba(255,213,106,.85)", 3, true);
@@ -320,16 +319,24 @@ const layer: MapLayer = {
     }
 
     // the counters on top
-    const sel = new Set(ui.selected);
+    const sel = new Set(control ? ui.selected : []);
     for (const s of view.stacks) counter(ctx, s, game, k, s.divisions.some((d) => sel.has(d.id)));
     if (theaterApi.getBattles(game).length || theaterApi.getDivisions(game).some((d) => d.landing)) map.schedule();
   },
 
   hit(map, x, y, e) {
     const game = useGameStore.getState().game;
-    if (!game || !controlOn(game)) return false;
+    if (!game) return false;
     const ui = useWarUi.getState();
     const s = stackAt(map, game, x, y);
+    // clicking our troops anywhere opens the military overlay with them selected
+    if (s && s.owner === "USA" && !controlOn(game)) {
+      useGameStore.getState().setMapMode("military");
+      ui.set({ selected: s.divisions.map((d) => d.id) });
+      map.schedule();
+      return true;
+    }
+    if (!controlOn(game)) return false;
     if (s && s.owner === "USA") {
       const ids = s.divisions.map((d) => d.id);
       ui.set({ selected: e?.shift ? [...new Set([...ui.selected, ...ids])] : ids });
@@ -360,17 +367,18 @@ const layer: MapLayer = {
 
   hover(map, x, y) {
     const game = useGameStore.getState().game;
-    if (!game || !controlOn(game)) return null;
+    if (!game) return null;
     const ui = useWarUi.getState();
+    const control = controlOn(game);
     const s = stackAt(map, game, x, y);
     if (s) {
       const name = diplomacyApi.getCountryName(game, s.owner);
       const g = theaterApi.graph(game)!;
       const str = Math.round((s.divisions.reduce((t, d) => t + theaterApi.strength(game, d), 0) / s.divisions.length) * 100);
       const org = Math.round((s.divisions.reduce((t, d) => t + d.org, 0) / s.divisions.length) * 100);
-      return `<b>${s.divisions.length} ${name} division${s.divisions.length > 1 ? "s" : ""}</b><span>${g.name[s.province]}. Strength ${str}%, organization ${org}%</span><em>${s.owner === "USA" ? "Click to select, shift adds" : s.divisions.map((d) => d.name).slice(0, 2).join(", ")}</em>`;
+      return `<b>${s.divisions.length} ${name} division${s.divisions.length > 1 ? "s" : ""}</b><span>${g.name[s.province]}. Strength ${str}%, organization ${org}%</span><em>${s.owner !== "USA" ? s.divisions.map((d) => d.name).slice(0, 2).join(", ") : control ? "Click to select, shift adds" : "Click to give orders (military overlay)"}</em>`;
     }
-    if (!ui.selected.length) return null;
+    if (!control || !ui.selected.length) return null;
     const p = provinceUnder(map, x, y);
     if (p !== ui.hover) { ui.set({ hover: p }); map.schedule(); }
     if (p === null) return null;

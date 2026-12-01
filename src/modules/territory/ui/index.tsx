@@ -92,4 +92,4 @@ export const territoryFileTabs: FileTab[] = [
   { kind: "state", id: "redraw", label: "Redraw", component: RedrawSection },
 ];
 
-export { politicalMode, statesMode, infraMode, terrainMode } from "./mapModes";
+export { politicalMode, statesMode, terrainMode } from "./mapModes";
