@@ -160,28 +160,25 @@ function NewGame({ picked, setPicked, onOthers, onBack, onSelect }: { picked: st
         </div>
         {seed && (
           <div className="mm-detail">
-            <div className="mm-info paper">
-              <h3>Information</h3>
-              <dl>
-                <div><dt>Leader</dt><dd>{seed.leader || "Not yet known"}</dd></div>
-                <div><dt>Government</dt><dd>{GOV[seed.government] ?? seed.government}</dd></div>
-                <div><dt>Capital</dt><dd>{seed.capital}</dd></div>
-                <div><dt>Army</dt><dd>{seed.army}K men</dd></div>
-                <div><dt>Economy</dt><dd>${seed.gdp}B</dd></div>
-              </dl>
-            </div>
-            <div className="mm-center">
-              <b>{seed.name}</b>
-              <Flag id={seed.id} className="mm-centerflag" />
-              <span className={PLAYABLE.has(seed.id) ? "ok" : "no"}>{PLAYABLE.has(seed.id) ? "Playable" : "Not playable yet"}</span>
+            <div className="mm-dhead">
+              <Flag id={seed.id} className="mm-dflag" />
+              <div className="mm-dname">
+                <b>{seed.name}</b>
+                <span>{MAJORS.includes(seed.id) ? "Major power" : "Nation"} · {GOV[seed.government] ?? seed.government} · {seed.capital}</span>
+              </div>
+              <span className={`mm-status ${PLAYABLE.has(seed.id) ? "ok" : "no"}`}>{PLAYABLE.has(seed.id) ? "Playable" : "Not playable yet"}</span>
               <div className="mm-btns">
                 <button onClick={onBack}>Back</button>
                 <button className="go" onClick={onSelect}>Select</button>
               </div>
             </div>
-            <div className="mm-history paper">
-              <h3>Brief history</h3>
-              <p>{HISTORY[seed.id] ?? `${seed.name} in 1936: ${GOV[seed.government]?.toLowerCase() ?? "a nation"}, its capital ${seed.capital}.`}</p>
+            <div className="mm-dbody">
+              <dl className="mm-stats">
+                <div><dt>Leader</dt><dd>{seed.leader || "Not yet known"}</dd></div>
+                <div><dt>Army</dt><dd>{seed.army.toLocaleString("en-US")}K men</dd></div>
+                <div><dt>Economy</dt><dd>${seed.gdp}B</dd></div>
+              </dl>
+              <p className="mm-hist">{HISTORY[seed.id] ?? `${seed.name} in 1936: ${GOV[seed.government]?.toLowerCase() ?? "a nation"}, its capital ${seed.capital}.`}</p>
             </div>
           </div>
         )}
