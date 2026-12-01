@@ -28,5 +28,5 @@ npm run build   # production build
 ## Maps
 
 `npm run maps:provinces` rebakes `public/maps/provinces.json` (us counties from us-atlas, small ones merged into provinces; `MIN_AREA` sets how big) with `tools/map/bake.mjs`. Run `maps:world` and `maps:coast` after it.
-`npm run maps:lakes -- <ne_50m_lakes.geojson>` rebakes the big lakes; `npm run maps:coast` re-marks which counties touch the water.
+`npm run maps:lakes -- <ne_50m_lakes.geojson>` rebakes the big lakes; `npm run maps:cities -- <places.geojson>` rebakes capitals and cities abroad; `npm run maps:coast` re-marks which counties touch the water.
 `npm run maps:world -- <admin1.geojson> <places.geojson>` rebakes the world's provinces and the war graph (`public/maps/world-provinces.json`, `src/scenarios/1936/theater.json`) from Natural Earth's `ne_10m_admin_1_states_provinces` and `ne_10m_populated_places_simple`.

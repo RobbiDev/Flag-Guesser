@@ -331,6 +331,15 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] troops show in every overlay; clicking one outside the military overlay opens it with them selected, and orders are given there (or anywhere at war)
 - [x] cities and infrastructure are one overlay, Development (3): states by roads, rail and power, cities as circles with the trunk rail lines, the county builder up close; the Build button only shows there
 - [x] troops stand on the map as little figures in the building art's style (soldiers with a flag, a tank, a field gun with its crew, in their country's uniform color), above their counters, from the start view in
+- [x] capitals: at the zoom the state names show, every country's 1936 capital is a star with its name and the big cities abroad are dots (more as you zoom in); provinces abroad stay unnamed unless we hold them (public/maps/world-cities.json, tools/map/bake-cities.mjs)
+- [x] cities abroad up close: the town and its houses for everyone; with a spy network in that country we also see its army base and airfield
+- [x] the army bar (military overlay only, hoi style): a card per army with its commander's portrait, divisions out of 24, strength and organization; click to select, the portrait to pick a general, the + card forms an army (from the selection if any), x disbands; army names float over each army's main stack
+- [x] the build tray has tabs: built, housing, industry, transport, services, military, defenses, land, state, national
+- [x] homes, factories, power, transport and services need a town first; bases, airfields, defenses, farms and quarries don't
+- [x] defenses: a bunker line makes defenders in its province fight 30% harder, a coastal battery makes landings there face 50% more (the ground war reads them)
+- [x] state buildings (steel mill, shipyard, research lab) use the state's 3 slots, not the county's; national ones (nuclear research center from 1942, army proving ground) are one for the whole country
+- [ ] army groups (field marshals over several armies) and battle plans drawn per army
+- [ ] spy networks reveal real foreign bases once foreign militaries have them (today the base and airfield are shown at the capital and big cities)
 - [ ] the next overlays to work this way: police and control, intel, diplomacy
 
 ### V1.1 (ideas after the UI pass)
@@ -1229,6 +1238,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: capitals as stars and cities abroad, spy-network city views, a hoi-style army bar in the military overlay, and the build tray by category with the town rule, defenses, and state and national buildings (Robby asked)
 - 2026-12-01: troops drawn as figures on the map; dispatch slips lose the stamp row and the date: the kind of slip is a big faint stamp in its color behind the text (Robby asked)
 - 2026-12-01: fix: event options and their effect chips fill in the event's details ("Feed {countryName}..." showed the raw placeholder, opinion chips said "Their"); a test checks every option only uses details its event has
 - 2026-12-01: fixes: event opinion chips name the country (one choice can move several countries), march arrows show the whole way to the destination, one per destination in a stack (they stopped after 14 provinces)
@@ -1449,10 +1459,16 @@ Calls Claude Code made on its own, each with a one line reason.
 - rail moves need ground we hold on both ends and no enemy next door; the last province before the front is marched
 - armies are the war department's armies (military module), so the army panel and the map share them
 
+- capitals and cities abroad come from natural earth's populated places (public domain), matched to the 1936 capital names (Nanking, Ciudad Trujillo...); their sizes use today's numbers, only to rank the labels
+- farms and quarries need no town (they're land, not a town's buildings); housing, industry, power, transport and services do
+- state buildings take one of the state's 3 slots wherever in the state they stand; national buildings stand on a county but use none of its slots
+
 ### Questions for Robby
 
 Things that need Robby's call. Don't block on them: pick a sensible default, log it in the Decision log, keep going.
 
+- the army card cap is 24 divisions like hoi, shown on the card but not enforced yet. enforce it?
+- should foreign capitals show at every zoom (like hoi's world view), or only once state names show (now)?
 - provinces are about half as many as counties (1,493). default: MIN_AREA 0.22. want them bigger still (0.3 gives about 1,200, 0.55 about 700)?
 - tearing down a building is one click on it in the tray (it costs money and takes 2 weeks, and a site still going up just stops). default: no confirm. want a confirm step?
 - the 1938 world borders (aourednik/historical-basemaps) are GPL-3.0. that's fine for development but likely not for a paid closed game. default: keep them for now, replace before release (already in Backlog)

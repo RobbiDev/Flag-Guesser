@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { citiesApi } from "../../cities";
+import { intelApi } from "../../intel";
 import { tilesApi, type BuildKind } from "../index";
 import { project, type XY } from "../../../render/geo";
 import type { County, MapLayer, ProvinceMap } from "../../../render/ProvinceMap";
@@ -100,6 +101,31 @@ const layer: MapLayer = {
         const item = it.item;
         const sprite = it.key ?? (it.center ? `level${city.level}` : item && (item.weeks || item.razing) ? "construction" : item!.kind);
         list.push({ x, y, px, key: sprite, weeks: item ? item.weeks || item.razing || 0 : 0 });
+      }
+    }
+    // cities abroad: the town itself and its houses for everyone; with a spy network in that country
+    // we also see what matters, its army base and airfield
+    for (const c of map.worldCities) {
+      if (c.owner === "USA") continue;
+      const at = project([c.lon, c.lat]);
+      const [x, y] = toS(at);
+      if (x < -200 || y < -200 || x > vw + 200 || y > vh + 200) continue;
+      const level = c.pop >= 5 ? 5 : c.pop >= 1.5 ? 4 : c.pop >= 0.6 ? 3 : c.pop >= 0.25 ? 2 : 1;
+      const cw = [0, 0.5, 0.6, 0.72, 0.85, 1.0][level];
+      list.push({ x, y, px: Math.min(110, cw * k), key: `level${level}`, weeks: 0 });
+      const seed = Math.abs(Math.round(c.lon * 97 + c.lat * 31));
+      for (let i = 0; i < 2 + level; i++) {
+        const a = (i / (2 + level)) * Math.PI * 2 + (seed % 7) * 0.3, r = cw * (1.4 + (i % 2) * 0.4);
+        const [hx, hy] = toS([at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r * 0.7]);
+        list.push({ x: hx, y: hy, px: Math.min(62, cw * 0.55 * k), key: `houses${(seed + i) % 4}`, weeks: 0 });
+      }
+      const net = intelApi.getNetwork(g, c.owner);
+      if (net && !net.building && (c.capital || c.pop >= 1)) {
+        const spot = (n: number): XY => [at[0] + Math.cos(seed + n * 2.1) * cw * 2.4, at[1] + Math.sin(seed + n * 2.1) * cw * 1.7];
+        for (const [n, kind] of [[0, "military"], [1, "airfield"]] as const) {
+          const [bx, by] = toS(spot(n));
+          list.push({ x: bx, y: by, px: Math.min(52, 0.5 * k), key: kind, weeks: 0 });
+        }
       }
     }
     // back to front over the whole screen, so neighbors from other counties layer right too

@@ -94,6 +94,9 @@ export function MapStage() {
       paintedMode = mapMode;
       map.cities = citiesApi.getCities(game).map((c) => ({ id: c.id, name: c.name, lon: c.lon, lat: c.lat, pop: c.population / 1000 }));
       map.markers = markersFor(game);
+      // provinces abroad we hold get their names on the map; the rest stay unnamed
+      const g = theaterApi.graph(game);
+      map.heldLabels = g ? Object.entries(theaterApi.getControlOverrides(game)).filter(([, c]) => c === "USA").map(([p]) => ({ name: g.name[Number(p)], lon: g.lon[Number(p)], lat: g.lat[Number(p)] })) : [];
       lastPaint = performance.now();
     };
     // the sim can run 40 days a second, so recolor at most a few times a second
@@ -145,6 +148,8 @@ export function MapStage() {
       repaint();
       // the provinces abroad are big; they come in after the map is up
       fetch(`${import.meta.env.BASE_URL}maps/lakes.json`).then((r) => r.json()).then((f) => { if (!cancelled) map.loadLakes(f); }).catch(() => undefined);
+      // capitals and big cities abroad (our own cities come from the cities module)
+      fetch(`${import.meta.env.BASE_URL}maps/world-cities.json`).then((r) => r.json()).then((f: { cities: ProvinceMap["worldCities"] }) => { if (!cancelled) { map.worldCities = f.cities.filter((c) => c.owner !== "USA" || c.capital); map.schedule(); } }).catch(() => undefined);
       fetch(`${import.meta.env.BASE_URL}maps/world-provinces.json`).then((r) => r.json()).then((f) => { if (!cancelled) map.loadForeign(f); }).catch(() => undefined);
     });
 

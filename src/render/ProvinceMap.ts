@@ -134,6 +134,21 @@ export interface MapLayer {
   hover?(map: ProvinceMap, x: number, y: number): string | null; // tooltip html, or null
 }
 
+// a five-point star, for capitals
+function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
+    if (i) ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "#f6edd0";
+  ctx.strokeStyle = "rgba(10,12,16,.85)";
+  ctx.lineWidth = 1.2;
+  ctx.fill();
+  ctx.stroke();
+}
+
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 // counties show (their lines and their shading) only from this zoom in
@@ -152,6 +167,9 @@ export class ProvinceMap {
   private lakes: { path: Path2D; box: Box }[] = [];
   private flatFill: { color: string; path: Path2D }[] = [];
   private flatColors: string[] = [];
+  // capitals and big cities abroad (world-cities.json), and the names of provinces abroad we hold
+  worldCities: Array<{ name: string; lon: number; lat: number; pop: number; owner: string; capital: number }> = [];
+  heldLabels: Array<{ name: string; lon: number; lat: number }> = [];
   private waves: CanvasPattern | null = null;
   private usShape: Path2D | null = null;
   private shelfTiles: BakedTiles | null = null;
@@ -896,6 +914,7 @@ export class ProvinceMap {
       ctx.letterSpacing = "0px";
       ctx.globalAlpha = 1;
     }
+    if (k > 4.6 && !this.paint.world) this.drawWorldCities(k);
     if (this.citiesVisible()) {
       const citiesMode = !!this.paint.showCities;
       for (const c of this.cities) {
@@ -915,6 +934,43 @@ export class ProvinceMap {
         ctx.textAlign = "center";
       }
     }
+  }
+
+  // abroad, at the zoom the state names show: every capital as a star, the big cities as dots (more as
+  // you zoom in), and the names of provinces we hold. other countries' provinces stay unnamed
+  private drawWorldCities(k: number) {
+    const { ctx } = this;
+    ctx.globalAlpha = clamp01((k - 4.6) / 1.2);
+    for (const l of this.heldLabels) {
+      const xy = project([l.lon, l.lat]), x = this.sx(xy), y = this.sy(xy);
+      if (x < -60 || y < -20 || x > this.vw + 60 || y > this.vh + 20) continue;
+      const text = l.name.toUpperCase();
+      ctx.font = `600 12px "Barlow Condensed", "Arial Narrow", sans-serif`;
+      const w = ctx.measureText(text).width;
+      if (!this.free(x - w / 2 - 2, y - 7, w + 4, 14)) continue;
+      ctx.strokeStyle = "rgba(16,19,24,.55)"; ctx.lineWidth = 3; ctx.lineJoin = "round";
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = "rgba(244,240,228,.85)";
+      ctx.fillText(text, x, y);
+    }
+    const list = [...this.worldCities].sort((a, b) => b.capital - a.capital || b.pop - a.pop);
+    for (const c of list) {
+      if (!c.capital && (k < 6 ? c.pop < 3 : k < 9 ? c.pop < 1 : false)) continue;
+      const xy = project([c.lon, c.lat]), x = this.sx(xy), y = this.sy(xy);
+      if (x < -40 || y < -20 || x > this.vw + 40 || y > this.vh + 20) continue;
+      ctx.font = c.capital ? `600 12.5px Inter, sans-serif` : `500 11.5px Inter, sans-serif`;
+      const w = ctx.measureText(c.name).width + 10;
+      if (!this.free(x - 6, y - 16, w + 8, 18)) continue;
+      if (c.capital) star(ctx, x, y, 6.5);
+      else { ctx.fillStyle = "#f0ece0"; ctx.strokeStyle = "rgba(10,12,16,.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); ctx.stroke(); }
+      ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(10,12,16,.8)";
+      ctx.fillText(c.name, x + 9, y - 6);
+      ctx.fillStyle = c.capital ? "#fff6dc" : "#efeadc";
+      ctx.fillText(c.name, x + 8, y - 7);
+      ctx.textAlign = "center";
+    }
+    ctx.globalAlpha = 1;
   }
 
   private drawIcons(icons: MapIcon[], k: number) {

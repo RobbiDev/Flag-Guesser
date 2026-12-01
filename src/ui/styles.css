@@ -457,3 +457,35 @@ body.building #dispatches{opacity:.25;pointer-events:none}
 .trayrow .tb.built1:hover:not(:disabled){border-color:#d0604f;background:rgba(208,96,79,.12)}
 .trayrow .tb.base{border-color:rgba(122,184,216,.5)}
 .trayrow .tb.wip img{opacity:.5}
+
+/* the army bar: bottom of the military overlay, hoi style */
+#armybar{position:fixed;left:356px;right:476px;bottom:12px;z-index:5;display:flex;gap:6px;align-items:flex-end;padding:6px 4px 2px;pointer-events:none}
+#armybar > *{pointer-events:auto}
+.ab-card{position:relative;flex:none;width:96px;display:flex;flex-direction:column;background:linear-gradient(180deg,#232a33,#171c22);border:1px solid var(--edge);box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.ab-card.on{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass),0 6px 16px rgba(0,0,0,.45)}
+.ab-top{display:flex;align-items:center;gap:4px;padding:3px 4px;border-bottom:1px solid var(--edge);min-width:0}
+.ab-top b{flex:1;min-width:0;font:700 12px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.ab-state{flex:none;width:8px;height:8px;border-radius:50%;background:#7fb57a}
+.ab-state.moving{background:#e0a23a}
+.ab-x{flex:none;border:0;background:none;color:var(--dim);cursor:pointer;font:700 13px Inter;padding:0 2px}
+.ab-x:hover{color:#d0604f}
+.ab-face{height:84px;border:0;padding:0;background:#2b2f35;cursor:pointer;display:grid;place-items:center;overflow:hidden}
+.ab-face .portrait{width:100%;height:100%;border:0}
+.ab-empty{font:300 40px Inter;color:var(--dim)}
+.ab-count{border:0;border-top:1px solid var(--edge);background:rgba(0,0,0,.35);color:var(--ink);cursor:pointer;padding:3px 5px 4px;display:flex;flex-direction:column;gap:2px}
+.ab-count span{font:700 15px "Barlow Condensed";letter-spacing:.04em;text-align:center}
+.ab-count i{display:block;height:3px;background:rgba(255,255,255,.12)}
+.ab-count i b{display:block;height:100%;background:#7fb57a}
+.ab-count i b.org{background:#d6ad55}
+.ab-new{flex:none;width:72px;height:128px;border:1px dashed var(--edge);background:rgba(0,0,0,.35);color:var(--dim);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.ab-new span{font:300 34px Inter}
+.ab-new small{font:600 11px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;text-align:center}
+.ab-new:hover{color:var(--brass);border-color:var(--brass)}
+.ab-pick{position:absolute;bottom:calc(100% + 6px);left:0;width:250px;max-height:300px;overflow:auto;background:#14181d;border:1px solid var(--edge);box-shadow:0 10px 30px rgba(0,0,0,.6);padding:6px;z-index:6}
+.ab-pick .h{font:700 12px "Barlow Condensed";text-transform:uppercase;letter-spacing:.08em;color:var(--brass);margin:0 2px 4px}
+.ab-pick button{display:flex;gap:8px;align-items:center;width:100%;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer;padding:4px;text-align:left}
+.ab-pick button:hover:not(:disabled){border-color:var(--brass);background:rgba(214,173,85,.08)}
+.ab-pick button:disabled{opacity:.45;cursor:default}
+.ab-pick .portrait{width:34px;height:34px;flex:none}
+.ab-pick b{display:block;font:600 13px Inter}
+.ab-pick small{display:block;font:11.5px Inter;color:var(--dim)}
