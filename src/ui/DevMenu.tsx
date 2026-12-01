@@ -77,7 +77,7 @@ export function DevMenu() {
           </Section>
 
           <Section title="Time">
-            {[1, 7, 30, 90, 365].map((d) => <button key={d} className="sbtn" onClick={() => advanceDays(d)}>+{d} days</button>)}
+            {[1, 7, 30, 90, 365].map((d) => <button key={d} className="sbtn" onClick={() => advanceDays(d)}>+{d} {d === 1 ? "day" : "days"}</button>)}
             <span className="muted">(stops early when something needs you)</span>
           </Section>
 

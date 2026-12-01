@@ -73,7 +73,7 @@ function Front({ era, game, name }: { era: Era; game: GameState; name: string })
   const date = clockApi.getDate(game);
   const ago = (day: number) => { const d = game.meta.day - day; return d < 1 ? "Today" : d < 2 ? "Yesterday" : `${d} days ago`; };
   const dateOf = (day: number) => { const d = addDays(date, day - game.meta.day); return `${d.day} ${MONTHS[d.month - 1]} ${d.year}`; };
-  if (!lead) return <div className="paperN"><div className="mast">{name}</div><div className="lead"><div><h1>A Quiet Day in Washington</h1></div></div></div>;
+  if (!lead) return <div className="paperN"><div className="mast">{name}</div><div className="lead"><div><h1>A Quiet Day in Washington</h1><p className="quiet">Nothing has gone to press yet. Stories land here as the days go by: what you sign, what Congress does, and what the world does to us.</p></div></div></div>;
   // everything after the lead, newest first, no repeats
   const others = [...front.slice(1), ...all.filter((s) => !front.includes(s))].filter((s) => s !== lead);
   if (era === "1936") {

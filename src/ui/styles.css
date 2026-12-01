@@ -85,6 +85,7 @@
 .dev h3{margin:0;font:800 20px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:var(--brass)}
 .dev h4{margin:12px 0 6px;font:700 14px "Barlow Condensed";text-transform:uppercase;letter-spacing:.08em;color:#bdb4a0}
 .dev .row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.dev select{flex:0 1 auto;min-width:150px}
 .dev select,.dev input{min-height:30px;font:500 13px Inter;background:#1a2028;color:var(--ink);border:1px solid var(--edge);padding:2px 6px}
 .dev p{font:13px Inter;color:#bdb4a0;margin:4px 0}
 
@@ -489,3 +490,11 @@ section#lens{width:262px;box-sizing:border-box}
 #lens .lhead{flex-wrap:wrap}
 #lens .lhead select{order:9;flex:1 1 100%;max-width:none;width:100%}
 #lens .lhead .lkey{flex:none}
+
+/* polish */
+#panelbar .pb-group:first-child button:first-child::after{left:0;transform:none}
+/* disabled field card actions stay readable */
+#card .act:disabled,#card button:disabled{opacity:.55}
+#card .act:disabled small,#card button:disabled small{color:#5a5040}
+/* the news on day one: a proper empty front page */
+.paperN .lead .quiet{font:italic 17px/1.5 "Source Serif 4",Georgia,serif;color:#4d4333;margin:6px 0 0}

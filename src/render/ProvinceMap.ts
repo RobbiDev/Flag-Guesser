@@ -1070,18 +1070,64 @@ export class ProvinceMap {
   // exact picking: test the real shapes under the point. (a color pick buffer blended colors on
   // edges into the ids of provinces far away.)
   private probe = document.createElement("canvas").getContext("2d")!;
+  // a coarse grid over the world: each cell lists the provinces whose box touches it, in draw order
+  // (counties, then provinces abroad, then country shapes), so a pick tests a handful, not thousands
+  private pickGrid: Map<number, Province[]> | null = null;
+  private pickGridSize = 0;
+  private buildPickGrid() {
+    const cell = 24, grid = new Map<number, Province[]>();
+    const add = (p: Province) => {
+      const b = this.boxes.get(p.pickId);
+      if (!b) return;
+      for (let gy = Math.floor(b[1] / cell); gy <= Math.floor(b[3] / cell); gy++) for (let gx = Math.floor(b[0] / cell); gx <= Math.floor(b[2] / cell); gx++) {
+        const key = gy * 100000 + gx;
+        let list = grid.get(key);
+        if (!list) grid.set(key, (list = []));
+        list.push(p);
+      }
+    };
+    for (const c of this.counties) add(c);
+    for (const f of this.foreign) add(f);
+    for (const c of [...this.countries].reverse()) if (!this.covered(c)) add(c);
+    this.pickGrid = grid;
+    this.pickGridSize = this.counties.length + this.foreign.length;
+  }
+  private pickAtWorld(wx: number, wy: number): Province | undefined {
+    if (!this.pickGrid || this.pickGridSize !== this.counties.length + this.foreign.length) this.buildPickGrid();
+    const list = this.pickGrid!.get(Math.floor(wy / 24) * 100000 + Math.floor(wx / 24));
+    if (!list) return undefined;
+    for (const p of list) {
+      const b = this.boxes.get(p.pickId);
+      if (b && (wx < b[0] || wx > b[2] || wy < b[1] || wy > b[3])) continue;
+      if (this.probe.isPointInPath(p.path, wx, wy)) return p;
+    }
+    return undefined;
+  }
+  private inLakeAt(wx: number, wy: number) {
+    return this.lakes.some((l) => wx >= l.box[0] && wx <= l.box[2] && wy >= l.box[1] && wy <= l.box[3] && this.probe.isPointInPath(l.path, wx, wy, "evenodd"));
+  }
   provinceAt(x: number, y: number): Province | undefined {
     if (!this.ready) return undefined;
     const [wx0, wy] = this.toWorld(x, y);
-    const inside = (p: Province, wx: number) => {
-      const b = this.boxes.get(p.pickId);
-      return (!b || (wx >= b[0] && wx <= b[2] && wy >= b[1] && wy <= b[3])) && this.probe.isPointInPath(p.path, wx, wy);
-    };
     for (const wx of [wx0, wx0 - WORLD_W, wx0 + WORLD_W]) {
-      if (this.lakes.some((l) => wx >= l.box[0] && wx <= l.box[2] && wy >= l.box[1] && wy <= l.box[3] && this.probe.isPointInPath(l.path, wx, wy, "evenodd"))) return undefined;
-      // counties draw on top, then the provinces abroad, then the 1938 country shapes under them
-      const hit = this.counties.find((c) => inside(c, wx)) ?? this.foreign.find((f) => inside(f, wx)) ?? [...this.countries].reverse().find((c) => !this.covered(c) && inside(c, wx));
+      if (this.inLakeAt(wx, wy)) {
+        // right on the shore: a few pixels of grace onto the land, so the edge of a lake city still picks it
+        const r = 6 / this.cam.k;
+        for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
+          if (this.inLakeAt(wx + dx, wy + dy)) continue;
+          const near = this.pickAtWorld(wx + dx, wy + dy);
+          if (near) return near;
+        }
+        return undefined;
+      }
+      const hit = this.pickAtWorld(wx, wy);
       if (hit) return hit;
+    }
+    // the thin strip between a county's coast and the water outline: a few pixels of grace as well
+    const r = 4 / this.cam.k;
+    for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
+      const near = this.pickAtWorld(wx0 + dx, wy + dy);
+      if (near && near.kind === "county") return near;
     }
     return undefined;
   }

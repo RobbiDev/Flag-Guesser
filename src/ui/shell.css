@@ -67,7 +67,7 @@ button{font:inherit;color:inherit}
 .sw{display:inline-flex;align-items:center;gap:6px;font-size:12px;margin:2px 10px 2px 0}.sw i{width:12px;height:12px;border:1px solid var(--edge)}
 .note{margin:6px 0 0;color:#bdb4a0;font-size:12.5px}
 
-select{flex:1;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;color:var(--ink);border:1px solid var(--edge);padding:2px 6px}
+select{flex:1;min-width:120px;min-height:30px;font:500 13px Inter,sans-serif;background:#1a2028;color:var(--ink);border:1px solid var(--edge);padding:2px 6px}
 .tools{display:flex;gap:3px;margin-top:6px}
 .tools button{flex:1;height:32px;border:1px solid var(--edge);background:rgba(0,0,0,.25);cursor:pointer;font:700 12px "Barlow Condensed";text-transform:uppercase}
 .tools button[aria-pressed=true]{color:var(--brass);border-color:var(--brass)}
