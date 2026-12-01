@@ -342,6 +342,16 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [ ] spy networks reveal real foreign bases once foreign militaries have them (today the base and airfield are shown at the capital and big cities)
 - [ ] the next overlays to work this way: police and control, intel, diplomacy
 
+### Cleanup and performance pass (2026-12-01)
+
+- [x] sim: a day from about 8.4 ms to 4.5 ms (the daily game copy is a hand-written json deep copy, law effects are grouped once per policy state, the population source index is rebuilt only when sources change); `npm run bench` measures it
+- [x] render: event markers pulse on a small canvas of their own, so the map doesn't redraw 25 times a second for them; no map redraws per sim day from the field card, the state names or perimeter rings; while the game runs the map redraws only when something on it changes
+- [x] picking: a coarse grid of province boxes, so a hover tests a handful of shapes (about 0.005 ms a pick); clicks on a lake shore snap to the land a few pixels away
+- [x] build: libraries and scenario data in their own cached chunks, big json loaded as JSON.parse of a string
+- [x] dead code out: old list-panel components, unused calendar and modifier helpers, about 100 css rules for systems that are gone (dock, rail, the zoom-in city editor, the old government bar)
+- [x] polish: dropdowns don't shrink to nothing in flex rows, +1 day, an empty front page that explains itself, tooltips kept on screen, readable disabled card actions
+- [ ] a webgl map renderer: most of a frame left is the browser filling pixels
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
@@ -1238,6 +1248,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: cleanup and performance pass: sim days about 45% faster, no idle map redraws, fast picking, smaller css, dead code removed, a round of polish (Robby asked)
 - 2026-12-01: the army bar sits in the middle of the bottom edge like hoi; the overlay icons are two rows of six, so the lens is about half as wide (Robby asked)
 - 2026-12-01: capitals as stars and cities abroad, spy-network city views, a hoi-style army bar in the military overlay, and the build tray by category with the town rule, defenses, and state and national buildings (Robby asked)
 - 2026-12-01: troops drawn as figures on the map; dispatch slips lose the stamp row and the date: the kind of slip is a big faint stamp in its color behind the text (Robby asked)

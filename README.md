@@ -25,6 +25,10 @@ npm run build   # production build
 - at war: click a division counter to select it (shift adds), right click a province to march or attack there, right click a coastal province across the sea to land; `H` holds and digs in, `Esc` clears the selection
 - `` ` `` (backtick) developer menu
 
+## Performance
+
+`npm run bench` prints how long a sim day takes (about 4.5 ms).
+
 ## Maps
 
 `npm run maps:provinces` rebakes `public/maps/provinces.json` (us counties from us-atlas, small ones merged into provinces; `MIN_AREA` sets how big) with `tools/map/bake.mjs`. Run `maps:world` and `maps:coast` after it.
