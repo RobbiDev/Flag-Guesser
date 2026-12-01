@@ -158,7 +158,7 @@ export function NationView() {
   const type = regimeApi.getType(game);
   return (
     <>
-      <PanelHead stamp="Nation file" title="United States of America" onClose={() => setOpenPanel(null)} />
+      <PanelHead title="United States of America" onClose={() => setOpenPanel(null)} />
       <UsFlag className="bigflag" />
       <p className="gov">
         {type === "democracy" ? "Constitutional republic" : type === "emergency rule" ? "Republic under emergency rule" : "Dictatorship"}. Ruling party: {party === "D" ? "Democratic" : "Republican"}.

@@ -1,12 +1,12 @@
-// the steel instrument bar: the flag (nation view), cabinet, congress and court, the headline
-// numbers, the date and the speed. hover a number to see what it means and what's moving it.
+// the steel instrument bar: the flag (nation view), the headline numbers, the date and the speed.
+// the panel buttons sit in the strip under it (see Panels.tsx). hover a number to see what it means and what's moving it.
 
 import { useRef, useState } from "react";
 import { clockApi } from "../../modules/clock";
 import { executiveApi } from "../../modules/executive";
 import { useGameStore } from "../store";
 import { Icon, UsFlag } from "../kit";
-import { panels, topStats } from "../registry";
+import { topStats } from "../registry";
 import type { TopStat } from "../contrib";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -36,7 +36,6 @@ export function TopBar() {
   const baseDay = old.length ? Math.max(...old) : Math.min(...days);
   const base = samples.current.get(baseDay) ?? {};
 
-  const gov = panels.filter((p) => p.slot === "top" && (p.available?.(game) ?? true));
   return (
     <header id="top" className="steel">
       <button className="nation" aria-expanded={openPanel === "nation"} title="Open the nation view" onClick={() => setOpenPanel(openPanel === "nation" ? null : "nation")}>
@@ -46,18 +45,6 @@ export function TopBar() {
           <small>{president ? shortName(president.name) : "The President"}</small>
         </span>
       </button>
-      <nav className="govbar" aria-label="Government">
-        {gov.map((p) => {
-          const badge = p.badge?.(game) ?? 0;
-          return (
-            <button key={p.id} aria-pressed={openPanel === p.id} title={p.name} onClick={() => setOpenPanel(openPanel === p.id ? null : p.id)}>
-              <Icon name={p.icon} />
-              <span>{p.name}</span>
-              {badge > 0 && <span className="badge">{badge}</span>}
-            </button>
-          );
-        })}
-      </nav>
       <div className="stats">
         {stats.map((s, index) => {
           const change = base[s.id] === undefined ? 0 : s.num - base[s.id];

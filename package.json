@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "maps": "node scripts/prepare-maps.mjs",
-    "maps:provinces": "node tools/map/bake.mjs"
+    "maps:provinces": "node tools/map/bake.mjs",
+    "maps:world": "node tools/map/bake-world.mjs"
   },
   "dependencies": {
     "@fontsource/archivo": "^5.3.0",

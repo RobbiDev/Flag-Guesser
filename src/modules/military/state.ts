@@ -77,6 +77,7 @@ export interface MilitaryState {
   nextId: number;
   log: Array<{ day: number; text: string }>;
   pauseRequestedDay?: number;
+  groundWar?: Record<string, number>; // enemy -> last day the map war reported fighting them
 }
 
 const scenarioSchema = z.object({

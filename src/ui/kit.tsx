@@ -114,11 +114,10 @@ export function H({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return <div className="h">{children}{sub !== undefined && <small>{sub}</small>}</div>;
 }
 
-export function PanelHead({ stamp, title, lede, onClose }: { stamp: string; title: string; lede?: string; onClose: () => void }) {
+export function PanelHead({ title, lede, onClose }: { stamp?: string; title: string; lede?: string; onClose: () => void }) {
   return (
     <div className="phead">
       <div>
-        <span className="stamp black">{stamp}</span>
         <h2>{title}</h2>
         {lede && <p>{lede}</p>}
       </div>

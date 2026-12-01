@@ -106,7 +106,9 @@ function weekly(military: MilitaryState, ctx: ModuleContext) {
         ctx.emit({ type: "diplomacy/war_score", payload: { warId: war.id, delta: sign * (superiority - 0.5) * 3 } });
       }
       // with nobody fighting them, they come for us
-      const fighting = military.fronts.some((f) => f.warId === war.id && f.enemy === enemy && f.stance !== "defend");
+      // (on the province map the enemy has to come and take ground itself, see theater)
+      const onMap = (military.groundWar?.[enemy] ?? -99) >= game.meta.day - 10;
+      const fighting = onMap || military.fronts.some((f) => f.warId === war.id && f.enemy === enemy && f.stance !== "defend");
       if (!fighting) {
         const theirs = diplomacyApi.getPower(game, enemy) / 300;
         const reach = isOverseas(game, enemy) ? 0.5 : 1;
@@ -132,6 +134,16 @@ export function onMilitaryEvent(military: MilitaryState, event: BusEvent, ctx: M
   if (event.type === "territory/borders_changed" && p.kind === "merge") {
     for (const base of military.bases) if (base.stateId === p.from) base.stateId = String(p.into);
   }
+  // the ground war on the map hurts our units
+  if (event.type === "military/unit_damage") {
+    const unit = military.units.find((u) => u.id === p.unitId);
+    if (unit) {
+      unit.strength = Math.max(0, Math.round((unit.strength - Number(p.loss ?? 0)) * 10000) / 10000);
+      unit.experience = Math.min(1, Math.round((unit.experience + 0.002) * 10000) / 10000);
+      military.casualties += Math.round(Number(p.men ?? 0));
+    }
+  }
+  if (event.type === "military/ground_war") (military.groundWar ??= {})[String(p.enemy)] = ctx.game.meta.day;
   if (event.type === "military/readiness_boost") military.readinessBoost = Math.min(0.3, military.readinessBoost + Number(p.value ?? 0));
   if (event.type === CLOCK_EVENTS.newMonth) {
     // base readiness follows the war department's money
