@@ -21,6 +21,7 @@ npm run build   # production build
 - `Esc` closes the news, the file folder, the field card or the panel; with nothing open it opens the game menu
 - hover a number on the top bar to see what's moving it; `Enter` acknowledges an event with nothing to decide
 - `B` (or the Build button) turns on build mode: click a county, pick something from the tray; `Esc` deselects, `Esc` again leaves
+- `8` opens the military overlay: your divisions show at their bases; click a counter or an army in the forces panel to select, right click a province to move there (by rail behind the lines), Form army groups the selection
 - at war: click a division counter to select it (shift adds), right click a province to march or attack there, right click a coastal province across the sea to land; `H` holds and digs in, `Esc` clears the selection
 - `` ` `` (backtick) developer menu
 

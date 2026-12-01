@@ -8,7 +8,7 @@ import { graphOf, registerGraph, distanceKm } from "./graph";
 import { DIVISION_STATS, TERRAIN_NAME, atWar, battleOdds, controllerOf, enemiesOfUs, friendsOfUs, frontier, landPath, strengthOf } from "./model";
 import { handleTheaterOrder, seaCrossing } from "./orders";
 import { initTheaterState, type Division, type TheaterState } from "./state";
-import { tickTheater } from "./tick";
+import { placeOurUnits, tickTheater } from "./tick";
 
 function slice(game: GameState) {
   return readSlice<TheaterState>(game, "theater");
@@ -17,9 +17,12 @@ function slice(game: GameState) {
 export const theaterModule: GameModule<TheaterState> = {
   id: "theater",
   dependsOn: ["diplomacy", "military"],
-  initState: ({ scenario }) => {
-    registerGraph(scenario);
-    return initTheaterState();
+  initState: ({ scenario, game }) => {
+    const g = registerGraph(scenario);
+    const state = initTheaterState();
+    // the army is on the map from day one, at its bases
+    if (g) placeOurUnits(state, game, g);
+    return state;
   },
   handleOrder: handleTheaterOrder,
   tick: tickTheater,

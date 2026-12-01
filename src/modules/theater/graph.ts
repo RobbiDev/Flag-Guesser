@@ -72,7 +72,9 @@ export function graphOf(game: GameState): Graph | null {
 // rough distance in km between two provinces
 export function distanceKm(g: Graph, a: number, b: number): number {
   const lat = ((g.lat[a] + g.lat[b]) / 2) * (Math.PI / 180);
-  const dx = (g.lon[a] - g.lon[b]) * Math.cos(lat) * 111;
+  // the short way round the world: across the date line if that's nearer
+  const dlon = ((((g.lon[a] - g.lon[b]) % 360) + 540) % 360) - 180;
+  const dx = dlon * Math.cos(lat) * 111;
   const dy = (g.lat[a] - g.lat[b]) * 111;
   return Math.hypot(dx, dy);
 }

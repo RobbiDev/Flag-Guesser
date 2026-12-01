@@ -425,3 +425,14 @@ body.building #warpanel{opacity:0;pointer-events:none}
 .built .tb.wip img{opacity:.5}
 .tb.found{border-color:rgba(214,173,85,.6)}
 body.building #dispatches{opacity:.25;pointer-events:none}
+/* forces panel: armies */
+.wp-armies{display:flex;flex-direction:column;gap:3px;margin:8px 0 6px;max-height:190px;overflow:auto}
+.wp-army{display:flex;border:1px solid var(--edge);background:rgba(0,0,0,.22)}
+.wp-army.on{border-color:var(--brass);background:rgba(214,173,85,.1)}
+.wp-army.loose{border-style:dashed}
+.wp-pick{flex:1;min-width:0;text-align:left;background:none;border:0;padding:5px 8px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:1px}
+.wp-pick:disabled{opacity:.5;cursor:default}
+.wp-pick b{font:700 14px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em}
+.wp-pick span{font:12px Inter;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-x{width:28px;border:0;border-left:1px solid var(--edge);background:none;color:var(--dim);cursor:pointer;font:700 15px Inter}
+.wp-x:hover{color:#d0604f}

@@ -1064,7 +1064,7 @@ export class ProvinceMap {
       this.schedule(true);
     });
     const up = (e: PointerEvent) => {
-      if (downAt && pts.size === 1 && e.type === "pointerup" && Math.hypot(e.offsetX - downAt[0], e.offsetY - downAt[1]) < 5) {
+      if (downAt && pts.size === 1 && e.type === "pointerup" && e.button === 0 && Math.hypot(e.offsetX - downAt[0], e.offsetY - downAt[1]) < 5) {
         const taken = this.layers.some((l) => l.hit?.(this, e.offsetX, e.offsetY, { shift: e.shiftKey }));
         if (!taken) this.onClick(this.hitAt(e.offsetX, e.offsetY), e.offsetX, e.offsetY);
       }

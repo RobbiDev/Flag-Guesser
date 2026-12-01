@@ -12,7 +12,7 @@ import { pickTraits, unitName, type MilitaryState } from "./state";
 export type MilitaryOrder =
   | { type: "military/queue_unit"; unitType: UnitType }
   | { type: "military/cancel_queue"; itemId: string }
-  | { type: "military/create_army"; name?: string }
+  | { type: "military/create_army"; name?: string; unitIds?: string[] }
   | { type: "military/disband_army"; armyId: string }
   | { type: "military/assign_unit"; unitId: string; armyId: string | null }
   | { type: "military/set_general"; armyId: string; generalId: string | null }
@@ -72,7 +72,15 @@ export function handleMilitaryOrder(military: MilitaryState, order: Order, ctx: 
       break;
     case "military/create_army": {
       const n = military.armies.length + 1;
-      military.armies.push({ id: `army_${military.nextId++}`, name: o.name?.trim().slice(0, 30) || `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"} Army`, generalId: null, unitIds: [] });
+      const army = { id: `army_${military.nextId++}`, name: o.name?.trim().slice(0, 30) || `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"} Army`, generalId: null, unitIds: [] as string[] };
+      military.armies.push(army);
+      // formed from units picked on the map: they leave whatever army they were in
+      for (const unit of military.units) {
+        if (!(o.unitIds ?? []).includes(unit.id)) continue;
+        for (const other of military.armies) other.unitIds = other.unitIds.filter((id) => id !== unit.id);
+        unit.armyId = army.id;
+        army.unitIds.push(unit.id);
+      }
       break;
     }
     case "military/disband_army": {

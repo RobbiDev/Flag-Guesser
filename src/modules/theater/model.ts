@@ -56,12 +56,13 @@ export function daysToEnter(g: Graph, d: Division, p: number): number {
 }
 
 // the cheapest way over land, through provinces we hold or are fighting for. null if there isn't one
-export function landPath(game: GameState, g: Graph, state: TheaterState, owner: string, from: number, to: number): number[] | null {
+// safe = only through ground we (or friends) hold, for moving up to the front without a fight
+export function landPath(game: GameState, g: Graph, state: TheaterState, owner: string, from: number, to: number, safe = false): number[] | null {
   if (from === to) return [];
   const friends = owner === "USA" ? friendsOfUs(game) : new Set([owner]);
   const passable = (p: number) => {
     const c = controllerOf(game, g, state, p);
-    return friends.has(c) || atWar(game, owner, c);
+    return friends.has(c) || (!safe && atWar(game, owner, c));
   };
   if (!passable(to)) return null;
   // dijkstra over terrain cost, with a small open list (fine for a few thousand nodes)

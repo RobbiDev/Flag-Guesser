@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { theaterApi, type Division } from "../index";
 import { diplomacyApi } from "../../diplomacy";
+import { militaryApi } from "../../military";
 import { WORLD_W, project, type XY } from "../../../render/geo";
 import type { MapLayer, ProvinceMap } from "../../../render/ProvinceMap";
 import { mapHandle } from "../../../ui/shell/MapStage";
@@ -201,6 +202,11 @@ function crossedSwords(ctx: CanvasRenderingContext2D, x: number, y: number, k: n
   ctx.restore();
 }
 
+// the counters and orders are on in the military overlay, and always while we're at war
+export function controlOn(game: GameState): boolean {
+  return theaterApi.enemies(game).length > 0 || useGameStore.getState().mapMode === "military";
+}
+
 // ---------- the layer ----------
 function stackAt(map: ProvinceMap, game: GameState, x: number, y: number): Stack | null {
   const view = viewOf(game);
@@ -226,6 +232,7 @@ const layer: MapLayer = {
     const view = viewOf(game);
     if (!view || (!view.stacks.length && !view.occupied.length)) return;
     const ui = useWarUi.getState();
+    const control = controlOn(game);
     const day = game.meta.day;
 
     // occupied ground, striped in the occupier's color
@@ -259,6 +266,7 @@ const layer: MapLayer = {
       ctx.restore();
     }
 
+    if (!control) return;
     // march and attack arrows
     for (const s of view.stacks) {
       const moving = s.divisions.filter((d) => d.path.length);
@@ -319,7 +327,7 @@ const layer: MapLayer = {
 
   hit(map, x, y, e) {
     const game = useGameStore.getState().game;
-    if (!game) return false;
+    if (!game || !controlOn(game)) return false;
     const ui = useWarUi.getState();
     const s = stackAt(map, game, x, y);
     if (s && s.owner === "USA") {
@@ -336,7 +344,7 @@ const layer: MapLayer = {
     const store = useGameStore.getState();
     const game = store.game;
     const ui = useWarUi.getState();
-    if (!game || !ui.selected.length) return false;
+    if (!game || !ui.selected.length || !controlOn(game)) return false;
     const p = provinceUnder(map, x, y);
     if (p === null) return true;
     const g = theaterApi.graph(game)!;
@@ -352,7 +360,7 @@ const layer: MapLayer = {
 
   hover(map, x, y) {
     const game = useGameStore.getState().game;
-    if (!game) return null;
+    if (!game || !controlOn(game)) return null;
     const ui = useWarUi.getState();
     const s = stackAt(map, game, x, y);
     if (s) {
@@ -402,30 +410,66 @@ export function WarMap() {
     return () => { clearInterval(t); window.removeEventListener("keydown", onKey, true); if (added) added.layers = added.layers.filter((l) => l !== layer); };
   }, []);
 
+  const mapMode = useGameStore((s) => s.mapMode);
+  // leaving the overlay in peacetime drops the selection
+  useEffect(() => { if (mapMode !== "military" && !theaterApi.enemies(useGameStore.getState().game!).length) { set({ selected: [], hover: null }); mapHandle.map?.schedule(); } }, [mapMode, set]);
+
   const enemies = theaterApi.enemies(game);
   const all = theaterApi.getDivisions(game);
   const ours = all.filter((d) => d.owner === "USA");
   const live = new Set(ours.map((d) => d.id));
   const sel = selected.filter((id) => live.has(id));
-  if (!enemies.length || !ours.length) return null;
+  if (!controlOn(game) || !ours.length) return null;
   const chosen = ours.filter((d) => sel.includes(d.id));
   const avg = (list: Division[], f: (d: Division) => number) => (list.length ? list.reduce((t, d) => t + f(d), 0) / list.length : 0);
   const list = chosen.length ? chosen : ours;
   const order = useGameStore.getState().order;
   const battles = theaterApi.getBattles(game);
   const log = theaterApi.getLog(game).slice(-2).reverse();
+  const g = theaterApi.graph(game)!;
+  // armies: the war department's armies, made of the divisions on the map
+  const byUnit = new Map(ours.filter((d) => d.unitId).map((d) => [d.unitId!, d]));
+  const armies = militaryApi.getArmies(game).map((a) => ({ army: a, divisions: a.unitIds.map((id) => byUnit.get(id)).filter((d): d is Division => !!d) }));
+  const inArmy = new Set(armies.flatMap((a) => a.divisions.map((d) => d.id)));
+  const loose = ours.filter((d) => !inArmy.has(d.id));
+  const where = (list: Division[]) => {
+    const states = [...new Set(list.map((d) => g.state[d.province] || g.name[d.province]))];
+    return states.length > 2 ? `${states.slice(0, 2).join(", ")} and ${states.length - 2} more` : states.join(", ");
+  };
+  const pick = (list: Division[]) => { set({ selected: list.filter((d) => !d.landing).map((d) => d.id) }); mapHandle.map?.schedule(); };
+  const isSel = (list: Division[]) => list.length > 0 && list.every((d) => sel.includes(d.id));
   return (
     <section id="warpanel" className="steel" aria-label="Forces">
       <div className="wp-head">
-        <b>{chosen.length ? `${chosen.length} selected` : "Forces in the field"}</b>
-        <span>{ours.length} ours · {all.length - ours.length} enemy · {battles.length} battle{battles.length === 1 ? "" : "s"}</span>
+        <b>{chosen.length ? `${chosen.length} selected` : enemies.length ? "Forces in the field" : "The Army"}</b>
+        <span>{ours.length} divisions{enemies.length ? ` · ${all.length - ours.length} enemy · ${battles.length} battle${battles.length === 1 ? "" : "s"}` : " · at peace"}</span>
       </div>
       <div className="wp-bars">
         <div><span>Strength</span><i><b style={{ width: `${Math.round(avg(list, (d) => theaterApi.strength(game, d)) * 100)}%` }} /></i></div>
         <div><span>Organization</span><i><b className="org" style={{ width: `${Math.round(avg(list, (d) => d.org) * 100)}%` }} /></i></div>
       </div>
+      <div className="wp-armies">
+        {armies.map(({ army, divisions }) => (
+          <div key={army.id} className={`wp-army ${isSel(divisions) ? "on" : ""}`}>
+            <button className="wp-pick" disabled={!divisions.length} onClick={() => pick(divisions)}>
+              <b>{army.name}</b>
+              <span>{divisions.length} division{divisions.length === 1 ? "" : "s"}{divisions.length ? ` · ${where(divisions)}` : ""}</span>
+            </button>
+            <button className="wp-x" title="Disband this army (its divisions stay)" onClick={() => order({ type: "military/disband_army", armyId: army.id }, `Disbanded the ${army.name}`)}>×</button>
+          </div>
+        ))}
+        {loose.length > 0 && (
+          <div className={`wp-army loose ${isSel(loose) ? "on" : ""}`}>
+            <button className="wp-pick" onClick={() => pick(loose)}>
+              <b>{armies.length ? "Not in an army" : "All divisions"}</b>
+              <span>{loose.length} division{loose.length === 1 ? "" : "s"} · {where(loose)}</span>
+            </button>
+          </div>
+        )}
+      </div>
       <div className="wp-acts">
-        {!chosen.length && <button onClick={() => set({ selected: ours.filter((d) => !d.landing).map((d) => d.id) })}>Select all</button>}
+        {!chosen.length && <button onClick={() => pick(ours)}>Select all</button>}
+        {chosen.length > 0 && <button onClick={() => order({ type: "military/create_army", unitIds: chosen.map((d) => d.unitId).filter(Boolean) }, `New army of ${chosen.length} division${chosen.length === 1 ? "" : "s"}`)}>Form army</button>}
         {chosen.length > 0 && <button onClick={() => order({ type: "theater/hold", divisionIds: sel }, "Hold and dig in")}>Hold <small>H</small></button>}
         {enemies.map((e) => (
           <button key={e} onClick={() => order({ type: "theater/front", divisionIds: (chosen.length ? chosen : ours).map((d) => d.id), enemy: e }, `Front line against ${diplomacyApi.getCountryName(game, e)}`)}>
@@ -434,7 +478,7 @@ export function WarMap() {
         ))}
         {chosen.length > 0 && <button onClick={() => { set({ selected: [], hover: null }); mapHandle.map?.schedule(); }}>Clear <small>Esc</small></button>}
       </div>
-      <p className="wp-hint">{chosen.length ? "Right click a province to march or attack. A coastal province across the sea is a landing." : "Click a counter to select it. Shift adds more."}</p>
+      <p className="wp-hint">{chosen.length ? "Right click a province to move there. Over our own ground they go by rail; across the sea to a coast is a landing." : "Click a counter or an army to select it. Shift adds more."}</p>
       {log.map((l, i) => <p key={i} className="wp-log">{l.text}</p>)}
     </section>
   );
