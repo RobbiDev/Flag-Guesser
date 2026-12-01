@@ -59,7 +59,7 @@ function handleTilesOrder(state: TilesState, order: Order, ctx: ModuleContext): 
   const county = Number(o.county);
   if (!isCounty(ctx.game, county)) return state;
   const g = theaterApi.graph(ctx.game)!;
-  const where = () => cityOn(ctx.game, state.tiles[county]).name || `${g.name[county]} County`;
+  const where = () => cityOn(ctx.game, state.tiles[county]).name || g.name[county];
   switch (o.type) {
     case "tiles/build": {
       const tile = state.tiles[county];
@@ -85,7 +85,7 @@ function handleTilesOrder(state: TilesState, order: Order, ctx: ModuleContext): 
       if (tile?.cityId || tile?.town) break;
       const next = tile ?? (state.tiles[county] = { items: [] });
       next.town = { name: g.name[county], people: FOUND_TOWN.people, weeks: FOUND_TOWN.weeks, founded: ctx.game.meta.day };
-      ctx.emit({ type: "economy/adjust_treasury", payload: { amount: -FOUND_TOWN.cost, label: `Founding a town in ${g.name[county]} County` } });
+      ctx.emit({ type: "economy/adjust_treasury", payload: { amount: -FOUND_TOWN.cost, label: `Founding a town in ${g.name[county]}` } });
       break;
     }
   }

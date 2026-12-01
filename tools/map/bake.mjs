@@ -118,11 +118,62 @@ const counties = kept.map((g, index) => {
   };
 });
 
+// ---------- merge small counties into provinces, hoi style ----------
+// the east has thousands of tiny counties. small ones join their smallest neighbor in the same state
+// until every province is at least MIN_AREA (in square degrees, shrunk by latitude). the west's big
+// counties stay as they are. a province is named after its biggest county, or the county a big city
+// sits in.
+const MIN_AREA = Number(process.env.MIN_AREA ?? 0.22);
+const BIG_CITIES = [[-74.0, 40.71], [-87.63, 41.88], [-75.16, 39.95], [-83.05, 42.33], [-118.24, 34.05], [-81.69, 41.5], [-76.61, 39.29], [-90.2, 38.63], [-71.06, 42.36], [-79.99, 40.44], [-77.04, 38.91], [-122.42, 37.77], [-87.91, 43.04], [-78.88, 42.89], [-90.07, 29.95], [-93.27, 44.98], [-84.51, 39.1], [-74.17, 40.74], [-94.58, 39.1], [-86.16, 39.77]];
+const areaOf = counties.map((c, i) => polysOf(kept[i]).reduce((t, poly) => t + area(ring(poly[0])), 0) * Math.cos((c.center[1] * Math.PI) / 180));
+const inRing = (r, x, y) => { let hit = false; for (let a = 0, b = r.length - 1; a < r.length; b = a++) { const [xa, ya] = r[a], [xb, yb] = r[b]; if (ya > y !== yb > y && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) hit = !hit; } return hit; };
+const cityCounty = new Set(BIG_CITIES.map(([x, y]) => kept.findIndex((g) => polysOf(g).some((poly) => inRing(ring(poly[0]), x, y)))).filter((i) => i >= 0));
+const group = counties.map((_, i) => i);
+const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
+const gArea = new Map(counties.map((_, i) => [i, areaOf[i]]));
+for (;;) {
+  // the smallest province that's still too small and has a neighbor in its state
+  let pick = -1;
+  for (const [g, a] of gArea) if (a < MIN_AREA && (pick < 0 || a < gArea.get(pick) || (a === gArea.get(pick) && g < pick))) {
+    const nb = new Set();
+    counties.forEach((c, i) => { if (find(i) === g) for (const n of c.neighbors) if (find(n) !== g && counties[n].state === c.state) nb.add(find(n)); });
+    if (nb.size) pick = g;
+  }
+  if (pick < 0) break;
+  const nb = new Set();
+  counties.forEach((c, i) => { if (find(i) === pick) for (const n of c.neighbors) if (find(n) !== pick && counties[n].state === c.state) nb.add(find(n)); });
+  const into = [...nb].sort((a, b) => gArea.get(a) - gArea.get(b) || a - b)[0];
+  group[pick] = into;
+  gArea.set(into, gArea.get(into) + gArea.get(pick));
+  gArea.delete(pick);
+}
+const roots = [...gArea.keys()].sort((a, b) => a - b);
+const indexOf = new Map(roots.map((r, i) => [r, i]));
+const members = roots.map((r) => counties.map((_, i) => i).filter((i) => find(i) === r));
+const provinces = members.map((list, pi) => {
+  const anchor = list.find((i) => cityCounty.has(i)) ?? list.reduce((a, b) => (areaOf[b] > areaOf[a] ? b : a));
+  const total = list.reduce((t, i) => t + areaOf[i], 0);
+  const neighbors = new Set();
+  for (const i of list) for (const n of counties[i].neighbors) { const q = indexOf.get(find(n)); if (q !== pi) neighbors.add(q); }
+  const polys = list.flatMap((i) => (counties[i].type === "Polygon" ? [counties[i].arcs] : counties[i].arcs));
+  return {
+    id: counties[anchor].id,
+    name: counties[anchor].name,
+    state: counties[anchor].state,
+    counties: list.length,
+    center: counties[anchor].center,
+    neighbors: [...neighbors].sort((a, b) => a - b),
+    elev: Math.round((list.reduce((t, i) => t + counties[i].elev * areaOf[i], 0) / total) * 100) / 100,
+    type: polys.length === 1 ? "Polygon" : "MultiPolygon",
+    arcs: polys.length === 1 ? polys[0] : polys,
+  };
+});
+
 const out = {
-  source: "us-atlas counties-10m (census tiger, ISC license). DC is folded into Maryland, territories are left out.",
+  source: "us-atlas counties-10m (census tiger, ISC license), small counties merged into provinces. DC is folded into Maryland, territories are left out.",
   transform: topo.transform,
   arcs,
-  counties,
+  counties: provinces,
 };
 fs.writeFileSync(path.join(root, "public/maps/provinces.json"), JSON.stringify(out));
-console.log(`baked ${counties.length} counties, ${arcs.length} arcs`);
+console.log(`baked ${counties.length} counties into ${provinces.length} provinces, ${arcs.length} arcs`);

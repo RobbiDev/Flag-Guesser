@@ -296,6 +296,16 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [ ] make terrain tiles in a worker (or on the gpu); headless chrome draws political mode at about 12 fps against 17 for the other modes
 - [ ] busy counties: some districts sit far out from their city
 
+### HOI-style map pass
+
+- [x] fewer, bigger provinces: small counties join their smallest neighbor in the same state until each is about 0.22 square degrees (latitude-corrected), 3,142 counties into 1,493 provinces; big-city counties keep their names (tools/map/bake.mjs, MIN_AREA); the war graph, coasts and tiles follow
+- [x] water: a bluer sea with soft swells that stay put as you pan, and shallow water glowing out from every coast and lake shore
+- [x] terrain under the whole world, not just north america: the big mountain ranges (andes, alps, himalaya, tibet, urals, atlas, caucasus and more), deserts, rain forest, boreal and tundra, blended into the hand-tuned north american colors
+- [x] a light glow just inside every country's edge (hoi style); the us, mexico and canada glow along their outline only, not between provinces
+- [x] the shelf and the glow are baked once into world tiles (src/render/bakedTiles.ts), so a frame only copies images
+- [ ] real elevation data for the world (the ranges are hand-placed lines)
+- [ ] make terrain and baked tiles in a worker: new tiles stutter for a moment while you pan
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
@@ -1192,6 +1202,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: hoi-style map: 3,142 counties merged into 1,493 provinces, a textured sea with shallow coasts, terrain under the whole world, a light glow inside every border (Robby asked for a simpler, hoi-like map with detailed water and fewer counties)
 - 2026-12-01: map terrain and the county builder (docs/HANDOFF-map-city.md): painted hoi-style terrain under north america with see-through political colors; a tiles module where every county is a tile with a city and slots, real costs on the treasury and weeks on the clock, effects on cities, goods, approval, crime and research; isometric cities and buildings on the map; build mode (B) with the tray; a baked water check per county; the zoom-in city editor removed
 - 2026-12-01: hoi-style layout: panel buttons in a strip under the top bar beside the news wire, every panel opens on the left, no stamps on panel headers, top bar numbers packed together, news view without its header bar (Robby asked)
 
@@ -1397,10 +1408,14 @@ Calls Claude Code made on its own, each with a one line reason.
 - tearing down takes 2 weeks and a quarter of the cost (the handoff suggested it shouldn't be free and instant)
 - harbors use a sharper water check than the war graph had (324 counties now touch the water, from 245); landings use the same flag
 
+- counties are merged into provinces at bake time, inside each state only, so state borders and the sim's states don't change; a province keeps the name of its biggest county, or of the county a big city sits in. tiles, the war and the map all use the provinces
+- the country glow is a pale near-white line inside the border (not the country's own lighter color), so it can be baked once instead of redrawn with every color change
+
 ### Questions for Robby
 
 Things that need Robby's call. Don't block on them: pick a sensible default, log it in the Decision log, keep going.
 
+- provinces are about half as many as counties (1,493). default: MIN_AREA 0.22. want them bigger still (0.3 gives about 1,200, 0.55 about 700)?
 - tearing down a building is one click on it in the tray (it costs money and takes 2 weeks, and a site still going up just stops). default: no confirm. want a confirm step?
 - the 1938 world borders (aourednik/historical-basemaps) are GPL-3.0. that's fine for development but likely not for a paid closed game. default: keep them for now, replace before release (already in Backlog)
 - the 1936 republican nominee is a generated governor, not Alf Landon, since the rules say real people only on day one. default: generated. want Landon (he was nominated in June 1936, so arguably history, not a new leader)?
