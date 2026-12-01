@@ -23,6 +23,7 @@ import { governorFileTabs, stateCardLocal } from "../modules/localgov/ui";
 import { territoryCard, territoryFileTabs, politicalMode, statesMode, terrainMode } from "../modules/territory/ui";
 import { unrestCard, unrestMode } from "../modules/unrest/ui";
 import { cityCard, cityFileTabs, citiesMode } from "../modules/cities/ui";
+import { provinceCard } from "../modules/tiles/ui";
 import { electionsApi } from "../modules/elections";
 import { congressApi } from "../modules/congress";
 import { diplomacyApi } from "../modules/diplomacy";
@@ -67,7 +68,7 @@ export const panels: PanelDef[] = [
 export const cardSources: CardSource[] = [
   executiveCard, stateCardLocal, territoryCard, populationCard, economyCard, unrestCard, policeCard, electionsCard,
   countryCard, intelCard,
-  cityCard,
+  cityCard, provinceCard,
 ];
 
 export const fileTabs: FileTab[] = [

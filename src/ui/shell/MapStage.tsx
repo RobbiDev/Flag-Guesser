@@ -123,6 +123,8 @@ export function MapStage() {
       if (hit.kind === "marker") { store.openFile({ kind: "event", id: hit.marker.id }); return; }
       if (hit.kind === "city") { store.showCard({ kind: "city", id: hit.city.id, lon: hit.city.lon, lat: hit.city.lat }); return; }
       if (hit.kind === "county") {
+        // zoomed in far enough to see province lines: the province. further out: its state
+        if (map.provincesShown()) { store.showCard({ kind: "county", id: String(hit.county.index), lon: hit.county.lon, lat: hit.county.lat }); return; }
         const id = territoryApi.resolve(game, hit.county.state);
         store.showCard({ kind: "state", id, lon: hit.county.lon, lat: hit.county.lat });
         return;
@@ -156,7 +158,11 @@ export function MapStage() {
     const unsub = useGameStore.subscribe((s, prev) => {
       if (s.mapMode !== prev.mapMode || s.mapGroup !== prev.mapGroup) requestPaint(true);
       else if (s.game !== prev.game) requestPaint();
-      if (s.card !== prev.card) { map.highlightState = s.card?.kind === "state" ? s.card.id : null; map.schedule(); }
+      if (s.card !== prev.card) {
+        map.highlightState = s.card?.kind === "state" ? s.card.id : null;
+        map.highlightCounty = s.card?.kind === "county" ? Number(s.card.id) : null;
+        map.schedule();
+      }
       if (s.flyRequest && s.flyRequest !== prev.flyRequest) map.flyTo(s.flyRequest.lon, s.flyRequest.lat, s.flyRequest.zoom);
     });
     return () => {

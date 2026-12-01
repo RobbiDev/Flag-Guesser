@@ -33,7 +33,7 @@ export interface CardAction {
   disabled?: boolean;
   order?: Order; // sent when clicked
   orderText?: string; // the "Order issued" slip
-  ui?: "file" | "enter_city" | "panel"; // instead of an order: open the file, zoom into the city, or a panel
+  ui?: "file" | "enter_city" | "panel" | "state"; // instead of an order: open the file, build here, a panel, or the state (panel = its id)
   panel?: string;
 }
 export interface CardHeader {

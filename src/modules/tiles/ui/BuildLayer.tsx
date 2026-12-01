@@ -187,11 +187,11 @@ export function setBuild(on: boolean, county: number | null = null, fly = true) 
 }
 
 // the city card's "Build here": straight into build mode on that city's county
-function buildHere(lon: number, lat: number) {
+function buildHere(lon: number, lat: number, picked?: number) {
   const g = game(), map = mapHandle.map;
   if (!g || !map) return;
   const city = citiesApi.getCities(g).find((c) => Math.abs(c.lon - lon) < 0.01 && Math.abs(c.lat - lat) < 0.01);
-  const county = city ? tilesApi.countyOfCity(g, city.id) : -1;
+  const county = picked ?? (city ? tilesApi.countyOfCity(g, city.id) : -1);
   setBuild(true, county >= 0 ? county : null);
   map.flyToWorld(project([lon, lat]), 70);
 }

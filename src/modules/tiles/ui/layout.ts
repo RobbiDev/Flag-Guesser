@@ -7,8 +7,10 @@ import type { County } from "../../../render/ProvinceMap";
 import { RND } from "./art";
 import type { Building } from "../index";
 
-const probe = document.createElement("canvas").getContext("2d")!;
-const inside = (c: County, x: number, y: number) => probe.isPointInPath(c.path, x, y);
+// made on first use, so importing this file works without a browser (tests read the registry)
+let probeCtx: CanvasRenderingContext2D | null = null;
+const probe = () => (probeCtx ??= document.createElement("canvas").getContext("2d")!);
+const inside = (c: County, x: number, y: number) => probe().isPointInPath(c.path, x, y);
 
 export interface Placed {
   x: number;

@@ -6,7 +6,7 @@ import { applyOrders, newGame, step, type GameState, type Order } from "../core"
 import { registry } from "../modules/registry";
 import { buildScenario } from "../scenarios";
 
-export type PlaceKind = "state" | "country" | "city";
+export type PlaceKind = "state" | "country" | "city" | "county"; // county: a province of the map (old counties merged)
 
 // a paper card pinned to the place you clicked
 export interface FieldCard {

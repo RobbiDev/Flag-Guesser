@@ -1,18 +1,22 @@
-// the paper card pinned to the place you clicked: its numbers and 4 to 6 actions, all supplied by
-// the modules (see cardSources in the registry). it follows the map as you pan.
+// the inspector: click a country, state, city or (zoomed in) a province and a drawer slides in from
+// the right with its flag or seal, the numbers that matter and its actions as plain buttons. an
+// action that does something asks first in a small window that says what will happen; buttons that
+// only open things (the full file, a panel, build mode) go straight there. modules supply the
+// content through cardSources in the registry.
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { project } from "../../render/geo";
-import { useGameStore, type FieldCard as Card } from "../store";
-import { Meter, Stamp } from "../kit";
+import { useGameStore } from "../store";
+import { Meter } from "../kit";
 import { cardSources } from "../registry";
 import type { CardAction, CardHeader, CardMeter } from "../contrib";
 import { mapHandle } from "./MapStage";
+import { Flag } from "../flags";
 
-// "build here" on a city: the tiles module plugs build mode in; without it, just fly in close
-export const buildHook: { enter: ((lon: number, lat: number) => void) | null } = { enter: null };
-export function enterCity(lon: number, lat: number) {
-  if (buildHook.enter) buildHook.enter(lon, lat);
+// "build here" on a city or province: the tiles module plugs build mode in; without it, just fly in close
+export const buildHook: { enter: ((lon: number, lat: number, county?: number) => void) | null } = { enter: null };
+export function enterCity(lon: number, lat: number, county?: number) {
+  if (buildHook.enter) buildHook.enter(lon, lat, county);
   else mapHandle.map?.flyToWorld(project([lon, lat]), 70);
 }
 
@@ -20,32 +24,12 @@ export function FieldCard() {
   const game = useGameStore((s) => s.game)!;
   const card = useGameStore((s) => s.card);
   const showCard = useGameStore((s) => s.showCard);
-  const cardRef = useRef<HTMLElement>(null);
-  const pinRef = useRef<HTMLDivElement>(null);
-  const cardNow = useRef<Card | null>(card);
-  cardNow.current = card;
-
-  // keep the card next to its pin as the map moves
-  const placeRef = useRef<() => void>(() => undefined);
+  const [confirm, setConfirm] = useState<CardAction | null>(null);
+  useEffect(() => { setConfirm(null); }, [card?.kind, card?.id]);
   useEffect(() => {
-    const place = () => {
-      const c = cardNow.current, el = cardRef.current, pin = pinRef.current, map = mapHandle.map;
-      if (!c || !el || !pin || !map) return;
-      const [x, y] = map.screenOf([c.lon, c.lat]);
-      const w = el.offsetWidth, h = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
-      let left = x + 26, top = y - 22;
-      if (left + w > vw - 290) left = x - w - 26; // keep clear of the dispatch column
-      left = Math.max(8, Math.min(vw - w - 8, left));
-      top = Math.max(100, Math.min(vh - h - 12, top));
-      el.style.transform = `translate(${left}px,${top}px)`;
-      pin.style.transform = `translate(${x}px,${y}px) rotate(45deg)`;
-    };
-    placeRef.current = place;
-    mapHandle.afterDraw.add(place);
-    return () => { mapHandle.afterDraw.delete(place); };
-  }, []);
-  // a new card, or the card's contents changed size: move it, without redrawing the map
-  useLayoutEffect(() => { placeRef.current(); }, [card, game]);
+    document.body.classList.toggle("inspecting", !!card);
+    return () => document.body.classList.remove("inspecting");
+  }, [card]);
 
   if (!card) return null;
   const sources = cardSources.filter((s) => s.kind === card.kind);
@@ -58,29 +42,60 @@ export function FieldCard() {
     actions.push(...(s.actions?.(game, card.id) ?? []));
   }
   if (!header) return null;
-  actions.sort((a, b) => Number(a.ui === "file") - Number(b.ui === "file"));
-  const run = (a: CardAction) => {
+  // the full file is a button in the header; everything else is an action
+  const file = actions.find((a) => a.ui === "file");
+  const list = actions.filter((a) => a.ui !== "file");
+  const go = (a: CardAction) => {
     const store = useGameStore.getState();
-    if (a.order) store.order(a.order, a.orderText ?? a.label);
-    if (a.ui === "file") store.openFile({ kind: card.kind, id: card.id });
+    if (a.ui === "file") store.openFile({ kind: card.kind as "state" | "country" | "city", id: card.id });
     if (a.ui === "panel" && a.panel) store.setOpenPanel(a.panel);
-    if (a.ui === "enter_city") { enterCity(card.lon, card.lat); store.showCard(null); }
+    if (a.ui === "enter_city") { enterCity(card.lon, card.lat, card.kind === "county" ? Number(card.id) : undefined); store.showCard(null); }
+    if (a.ui === "state" && a.panel) store.showCard({ kind: "state", id: a.panel, lon: card.lon, lat: card.lat });
   };
+  const run = (a: CardAction) => (a.order ? setConfirm(a) : go(a));
   return (
     <>
-      <div id="pin" ref={pinRef} />
-      <section id="card" className="paper" ref={cardRef} aria-live="polite">
-        <button className="x" aria-label="Close" onClick={() => showCard(null)}>×</button>
-        <Stamp tone={header.stampTone}>{header.stamp}</Stamp>
-        <h3 style={{ marginTop: 8 }}>{header.title}</h3>
-        <div className="sub type">{header.sub}</div>
-        {meters.slice(0, 5).map((m) => <Meter key={m.label} label={m.label} value={m.value} text={m.text} />)}
-        <div className="acts">
-          {actions.slice(0, 6).map((a) => (
-            <button key={a.id} className="act" disabled={a.disabled} onClick={() => run(a)}>{a.label}<small>{a.hint}</small></button>
-          ))}
+      <aside id="inspector" className="steel" aria-label={header.title}>
+        <div className="in-head">
+          {card.kind === "country" ? <Flag id={card.id} /> : <span className={`in-seal ${card.kind}`}>{header.stamp}</span>}
+          <div className="in-title">
+            <h3>{header.title}</h3>
+            <span>{header.sub}</span>
+          </div>
+          <button className="in-x" aria-label="Close" title="Close (Esc)" onClick={() => showCard(null)}>×</button>
         </div>
-      </section>
+        {meters.length > 0 && <div className="in-meters">{meters.slice(0, 6).map((m) => <Meter key={m.label} label={m.label} value={m.value} text={m.text} />)}</div>}
+        {list.length > 0 && (
+          <div className="in-acts">
+            {list.map((a) => (
+              <button key={a.id} className="in-act" disabled={a.disabled} title={a.disabled ? a.hint : undefined} onClick={() => run(a)}>{a.label}</button>
+            ))}
+          </div>
+        )}
+        {file && <button className="in-file" onClick={() => go(file)}>{file.label}</button>}
+      </aside>
+      {confirm && (
+        <div className="confirm" role="dialog" aria-label={confirm.label} onMouseDown={(e) => { if (e.target === e.currentTarget) setConfirm(null); }}
+          onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setConfirm(null); } }}>
+          <div className="cf-sheet steel">
+            <span className="cf-where">{header.title}</span>
+            <h3>{confirm.label}</h3>
+            <div className="cf-what"><b>What happens</b><p>{sentence(confirm.hint)}</p></div>
+            <div className="cf-btns">
+              <button className="cf-yes" autoFocus onClick={() => { useGameStore.getState().order(confirm.order!, confirm.orderText ?? confirm.label); setConfirm(null); }}>Do it</button>
+              <button onClick={() => setConfirm(null)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
+}
+
+// action hints are short notes ("-8 capital, approval up"): read them as a sentence
+function sentence(hint: string): string {
+  const t = hint.trim();
+  if (!t) return "It's done right away.";
+  const s = t[0].toUpperCase() + t.slice(1);
+  return /[.!?]$/.test(s) ? s : `${s}.`;
 }

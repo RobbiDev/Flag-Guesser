@@ -214,6 +214,7 @@ export class ProvinceMap {
   layers: MapLayer[] = [];
   showIds = false;
   highlightState: string | null = null;
+  highlightCounty: number | null = null; // a province picked when zoomed in
 
   // camera
   cam = { x: 0, y: 0, k: 1 };
@@ -366,6 +367,7 @@ export class ProvinceMap {
 
   // states can merge and split, so the state lines are rebuilt from who owns each county
   private rebuildStateMesh() {
+    this.stateOutlineFor = null;
     const owner = (i: number) => this.stateOf(this.counties[i].state);
     this.meshState = this.mesh((u) => u.length === 2 && owner(u[0]) !== owner(u[1]));
     this.meshCounty = this.mesh((u) => u.length === 2 && u[0] !== u[1] && owner(u[0]) === owner(u[1]));
@@ -824,7 +826,7 @@ export class ProvinceMap {
       ctx.strokeStyle = "rgba(230,225,205,.55)";
       ctx.lineWidth = 1.2 / k;
       ctx.stroke(this.meshNation);
-      if (this.highlightState) this.drawHighlight();
+      if (this.highlightState || this.highlightCounty !== null) this.drawHighlight();
       if (this.paint.icons) this.drawIcons(this.paint.icons, k);
       if (!suppress) this.drawCountryLabels(k);
       for (const l of this.layers) l.drawWorld?.(this, ctx, k);
@@ -853,13 +855,38 @@ export class ProvinceMap {
     if (this.animating) window.setTimeout(() => this.schedule(), this.animating);
   }
 
+  // the picked state or province: its border drawn bright, a faint wash inside
   private drawHighlight() {
-    const { ctx } = this;
-    const id = this.highlightState;
+    const { ctx } = this, k = this.cam.k;
     ctx.save();
-    ctx.fillStyle = "rgba(214,173,85,.16)";
-    for (const c of this.counties) if (this.stateOf(c.state) === id) ctx.fill(c.path);
+    ctx.lineJoin = "round";
+    if (this.highlightCounty !== null) {
+      const c = this.counties[this.highlightCounty], o = c ? this.outlineOf(c.index) : null;
+      if (c && o) {
+        ctx.fillStyle = "rgba(214,173,85,.14)"; ctx.fill(c.path);
+        ctx.strokeStyle = "rgba(10,12,16,.6)"; ctx.lineWidth = 5 / k; ctx.stroke(o);
+        ctx.strokeStyle = "#f0c45a"; ctx.lineWidth = 2.2 / k; ctx.stroke(o);
+      }
+    } else if (this.highlightState) {
+      const id = this.highlightState;
+      if (this.stateOutlineFor !== id) {
+        // the state's outline: arcs with one side in the state and the other outside it
+        const inState = (u: number) => this.stateOf(this.counties[u]?.state ?? "") === id;
+        this.stateOutline = this.mesh((u) => (u.length === 1 ? inState(u[0]) : inState(u[0]) !== inState(u[1])));
+        this.stateOutlineFor = id;
+      }
+      ctx.fillStyle = "rgba(214,173,85,.1)";
+      for (const c of this.counties) if (this.stateOf(c.state) === id) ctx.fill(c.path);
+      ctx.strokeStyle = "rgba(10,12,16,.6)"; ctx.lineWidth = 5 / k; ctx.stroke(this.stateOutline);
+      ctx.strokeStyle = "#f0c45a"; ctx.lineWidth = 2.4 / k; ctx.stroke(this.stateOutline);
+    }
     ctx.restore();
+  }
+  private stateOutline = new Path2D();
+  private stateOutlineFor: string | null = null;
+  // province lines show from this zoom: clicks pick a province instead of its state
+  provincesShown() {
+    return this.cam.k >= COUNTY_K && !this.paint.world;
   }
 
   private drawCountryLabels(k: number) {

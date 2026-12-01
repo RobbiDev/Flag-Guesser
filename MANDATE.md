@@ -359,6 +359,13 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [x] a real pause menu: esc (or the menu button at the end of the panel strip) stops the clock, blurs the game and shows resume, save, load, settings and quit in the middle of the screen; quitting asks first and offers to save; the clock goes back to how it was when you resume
 - [ ] give the other full-screen panels layouts made for the wide sheet (they reuse their drawer layout, centered)
 
+### The inspector and province clicks
+
+- [x] clicking a country, state, city or province opens a drawer from the right (the inspector) instead of the paper card pinned to the map: a flag for countries (simple 1936 flags for the majors, plain bands in the map color for the rest), a seal for the others, the numbers that matter, and the actions as plain buttons with no description under each
+- [x] actions that do something ask first in a small window that says what will happen (enter does it, esc backs out); buttons that only open things (the full file, a panel, build mode) go straight there
+- [x] a picked state's border is drawn in gold; zoomed in far enough to see province lines, a click picks the province (its own inspector: town, slots, build here, found a town, its state) with its outline in gold; zoom out to pick the state
+- [ ] richer "what happens" lines: modules can give actions structured costs and effects instead of the short hint
+
 ### V1.1 (ideas after the UI pass)
 
 - [ ] foreign outlets for the modern news site (how London, Moscow or Tokyo report on us) and real slant in the wording, not just in what leads; the outlets list is already per country
@@ -1255,6 +1262,7 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-01: the inspector drawer with flags and confirm windows replaces the pinned field card; states highlight their border; province clicks once province lines show (Robby asked)
 - 2026-12-01: full-screen panels over a blurred map, a research tech tree, and a pause menu in the middle of the screen (Robby asked)
 - 2026-12-01: cleanup and performance pass: sim days about 45% faster, no idle map redraws, fast picking, smaller css, dead code removed, a round of polish (Robby asked)
 - 2026-12-01: the army bar sits in the middle of the bottom edge like hoi; the overlay icons are two rows of six, so the lens is about half as wide (Robby asked)
