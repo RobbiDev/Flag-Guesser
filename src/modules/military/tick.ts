@@ -11,6 +11,7 @@ import { fightFront } from "./combat";
 import { UNITS } from "./data/units";
 import { BASELINE_UPKEEP, isOverseas, menUnderArms, navalSuperiority, productionPerDay, upkeep } from "./model";
 import { unitName, type MilitaryState } from "./state";
+import { DEMANDS, signPeace, type Demand } from "./orders";
 
 export function tickMilitary(military: MilitaryState, ctx: ModuleContext): MilitaryState {
   const game = ctx.game;
@@ -153,6 +154,12 @@ export function onMilitaryEvent(military: MilitaryState, event: BusEvent, ctx: M
     military.readinessBoost = Math.max(0, military.readinessBoost - 0.01);
   }
   if (event.type === CLOCK_EVENTS.newYear) for (const g of military.generals) g.age += 1;
+  // a peace drawn on the map (the theater checked the score): the country's terms take effect here
+  if (event.type === "military/peace_terms") {
+    const war = diplomacyApi.getWarsOf(ctx.game, "USA").find((w) => w.id === event.payload?.warId);
+    const demands = ((event.payload?.demands ?? []) as Demand[]).filter((d) => DEMANDS[d]);
+    if (war) signPeace(military, ctx, war, demands, Number(event.payload?.score ?? 0), Number(event.payload?.provinces ?? 0));
+  }
   if (event.type === "diplomacy/peace" || event.type === "diplomacy/war_declared" || event.type === "diplomacy/capitulated") military.pauseRequestedDay = ctx.game.meta.day;
   return military;
 }

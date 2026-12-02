@@ -38,6 +38,7 @@ export interface TheaterState {
   log: Array<{ day: number; text: string }>;
   forts?: Record<string, { land: number; coast: number }>; // province -> fort levels, from the county builder
   ceded?: Record<string, string>; // province -> new holder, kept by a peace treaty (outlives the war)
+  zones?: Record<string, string>; // province -> who runs it as a military zone: still the owner's, our troops stand and move there freely
 }
 
 export function initTheaterState(): TheaterState {

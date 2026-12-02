@@ -9,7 +9,7 @@ import { intelApi } from "../../intel";
 import { diplomacyApi } from "../../diplomacy";
 import { tilesApi, type BuildKind } from "../index";
 import { project, type XY } from "../../../render/geo";
-import { ZOOM_LEVELS, zoomLevelName, type County, type MapLayer, type ProvinceMap } from "../../../render/ProvinceMap";
+import { ZOOM_LEVELS, zoomLevelName, type MapLayer, type ProvinceMap } from "../../../render/ProvinceMap";
 import { mapHandle } from "../../../ui/shell/MapStage";
 import { buildHook } from "../../../ui/shell/FieldCard";
 import { useGameStore } from "../../../ui/store";
@@ -17,7 +17,7 @@ import type { GameState } from "../../../core";
 import { Icon } from "../../../ui/kit";
 import { drawTile } from "./art";
 import { BuildDrawer } from "./BuildDrawer";
-import { foreignEmbassySlot, foreignLevel, foreignSlots, hexAt, hexCorners, layoutFor, overLand } from "./layout";
+import { buildableAbroad, foreignEmbassySlot, foreignLevel, foreignSlots, hexAt, hexCorners, layoutFor, overLand, placeOf, type Place } from "./layout";
 import { SPRITE_PX, type HexSprites, type HexWorld } from "../../../render/hexmap";
 
 const CITY_K = 9; // cities show from this zoom (the County Level)
@@ -37,9 +37,11 @@ const ROADS: Array<[string, string]> = [
 ];
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (m) => `&#${m.charCodeAt(0)};`);
-const countyAt = (map: ProvinceMap, x: number, y: number): County | null => {
-  const p = map.provinceAt(x, y);
-  return p && p.kind === "county" ? p : null;
+// the place to build under a point: a us county, or a province abroad we can build on
+const countyAt = (map: ProvinceMap, x: number, y: number): Place | null => {
+  const p = map.provinceAt(x, y), g = game();
+  if (!p || !g || (p.kind !== "county" && p.kind !== "foreign")) return null;
+  return placeOf(map, g, p.index);
 };
 
 function game() {
@@ -60,14 +62,14 @@ function drawHexes(map: ProvinceMap, ctx: CanvasRenderingContext2D, k: number, g
     if (tiles[key].annexedBy !== undefined) continue;
     for (const s of tilesApi.cityHexes(g, home)) { const set = cityHex.get(s.county) ?? new Set<number>(); set.add(s.hex); cityHex.set(s.county, set); }
   }
-  for (const c of map.counties) {
+  for (const index of [...map.counties.map((c) => c.index), ...buildableAbroad(g)]) {
     // only the provinces on screen
-    const b = map.boxOf(c.index);
+    const b = map.boxOf(index);
     if (!b || b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) continue;
-    const spots = tilesApi.hexes(g, c.index);
+    const spots = tilesApi.hexes(g, index);
     if (!spots.length) continue;
-    const used = new Set((tiles[c.index]?.items ?? []).map((b) => b.hex));
-    const mine = cityHex.get(c.index);
+    const used = new Set((tiles[index]?.items ?? []).map((b) => b.hex));
+    const mine = cityHex.get(index);
     spots.forEach((at, i) => {
       if (at[0] < x0 || at[0] > x1 || at[1] < y0 || at[1] > y1) return;
       add(mine?.has(i) ? city : used.has(i) ? taken : open, at);
@@ -127,7 +129,7 @@ function placeSprites(map: ProvinceMap, g: GameState): HexSprites {
   for (const c of citiesApi.getCities(g)) cityXY.set(c.id, project([c.lon, c.lat]));
   for (const [key, tile] of Object.entries(tiles)) {
     if (tile.annexedBy !== undefined) continue;
-    const home = Number(key), c = map.counties[home];
+    const home = Number(key), c = placeOf(map, g, home);
     if (!c) continue;
     const city = tilesApi.city(g, home), at = tile.cityId ? cityXY.get(tile.cityId) ?? null : null;
     const lay = layoutFor(g, home, at, project([c.lon, c.lat]));
@@ -198,13 +200,13 @@ const layer: MapLayer = {
       ctx.strokeStyle = "rgba(214,173,85,.35)";
       ctx.lineWidth = 1.2 / k;
       for (const key of Object.keys(tiles)) { const o = map.outlineOf(Number(key)); if (o) ctx.stroke(o); }
-      const hover = ui.hover !== null ? map.counties[ui.hover] : null;
+      const hover = placeOf(map, g, ui.hover);
       if (hover && ui.hover !== ui.sel) { ctx.fillStyle = close ? "rgba(255,255,255,.03)" : "rgba(255,255,255,.08)"; ctx.fill(hover.path); ctx.strokeStyle = "rgba(242,234,214,.85)"; ctx.lineWidth = 1.6 / k; ctx.stroke(map.outlineOf(hover.index) ?? hover.path); }
-      const sel = ui.sel !== null ? map.counties[ui.sel] : null;
+      const sel = placeOf(map, g, ui.sel);
       if (sel) {
         // the whole city is picked with it: its home and every province it took in
         for (const c of tilesApi.cityCounties(g, tilesApi.homeOf(g, sel.index))) {
-          const q = map.counties[c];
+          const q = placeOf(map, g, c);
           if (!q) continue;
           ctx.fillStyle = close ? "rgba(214,173,85,.06)" : c === sel.index ? "rgba(214,173,85,.16)" : "rgba(214,173,85,.08)";
           ctx.fill(q.path);
@@ -248,7 +250,7 @@ const layer: MapLayer = {
     const hexPx = (map.hex?.hw ?? 0.67) * k;
     for (const [key, tile] of Object.entries(tiles)) {
       if (tile.annexedBy !== undefined) continue;
-      const home = Number(key), c = map.counties[home];
+      const home = Number(key), c = placeOf(map, g, home);
       if (!c) continue;
       const city = tilesApi.city(g, home), at = tile.cityId ? cityXY.get(tile.cityId) ?? null : null;
       const lay = layoutFor(g, home, at, project([c.lon, c.lat]));
@@ -321,7 +323,7 @@ const layer: MapLayer = {
       return "<span>This spot: open</span>";
     })();
     const hint = map.cam.k >= LEVEL_K ? "Click a spot to build on it" : "Click to build here. Zoom in to the City Level to pick a spot";
-    return `<b>${esc(c.name)}, ${esc(c.state)}</b><span>${esc(what)}</span><span>${room}${tilesApi.coastal(g, c.index) ? ", on the water" : ""}</span>${onHex}<em>${hint}</em>`;
+    return `<b>${esc(c.name)}${c.abroad ? "" : `, ${esc(c.state)}`}</b>${c.abroad ? `<span>${esc(c.where)}</span>` : ""}<span>${esc(what)}</span><span>${room}${tilesApi.coastal(g, c.index) ? ", on the water" : ""}</span>${onHex}<em>${hint}</em>`;
   },
 };
 

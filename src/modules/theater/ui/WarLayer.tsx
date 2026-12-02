@@ -21,6 +21,7 @@ import { politicalColor } from "../../../ui/mapkit";
 import { clockApi } from "../../clock";
 import type { GameState } from "../../../core";
 import { UNIT_PX, UnitOverlay, type UnitMark } from "./UnitOverlay";
+import { openPeaceConference, usePeaceUi } from "./peaceUi";
 
 // ---------- selection (ui only, never saved) ----------
 interface WarUi {
@@ -470,8 +471,8 @@ const layer: MapLayer = {
       ctx.globalAlpha = 1;
     }
 
-    // occupied ground, striped in the occupier's color
-    for (const [p, c] of view.occupied) {
+    // occupied ground, striped in the occupier's color (not while the peace conference has the map)
+    if (!usePeaceUi.getState().warId) for (const [p, c] of view.occupied) {
       const path = map.pathOf(p), box = map.boxOf(p);
       if (!path || (box && !map.inView(box))) continue;
       const pat = stripes(ctx, colorOf(c));
@@ -698,8 +699,6 @@ const STANCES = [
   { id: "advance", label: "Advance", key: "A", hint: "Push on alone: they attack where the odds are good and take empty ground. Barely dug in" },
 ] as const;
 
-const conferenceShown = new Set<string>();
-
 // ---------- the forces panel, bottom left ----------
 export function WarMap() {
   const game = useGameStore((s) => s.game)!;
@@ -743,18 +742,7 @@ export function WarMap() {
     return () => { clearInterval(t); mapHandle.afterDraw.delete(after); overlay?.destroy(); overlay = null; window.removeEventListener("keydown", onKey, true); if (added) added.layers = added.layers.filter((l) => l !== layer); };
   }, []);
 
-  // they surrendered: stop the clock and open the peace conference (once per war)
-  const surrendered = diplomacyApi.getWarsOf(game, "USA").filter((w) => w.capitulated).map((w) => w.id).join(",");
-  useEffect(() => {
-    for (const id of surrendered.split(",").filter(Boolean)) {
-      if (conferenceShown.has(id)) continue;
-      conferenceShown.add(id);
-      const st = useGameStore.getState();
-      st.setPaused(true);
-      st.setOpenPanel("military");
-    }
-  }, [surrendered]);
-
+  const conferenceOpen = usePeaceUi((s) => !!s.warId);
   const mapMode = useGameStore((s) => s.mapMode);
   // leaving the overlay in peacetime drops the selection
   useEffect(() => { if (mapMode !== "military" && !theaterApi.enemies(useGameStore.getState().game!).length) { set({ selected: [], hover: null }); mapHandle.map?.schedule(); } }, [mapMode, set]);
@@ -764,7 +752,7 @@ export function WarMap() {
   const ours = all.filter((d) => d.owner === "USA");
   const live = new Set(ours.map((d) => d.id));
   const sel = selected.filter((id) => live.has(id));
-  if (!controlOn(game) || !ours.length) return null;
+  if (!controlOn(game) || !ours.length || conferenceOpen) return null;
   const chosen = ours.filter((d) => sel.includes(d.id));
   const avg = (list: Division[], f: (d: Division) => number) => (list.length ? list.reduce((t, d) => t + f(d), 0) / list.length : 0);
   const list = chosen.length ? chosen : ours;
@@ -804,6 +792,10 @@ export function WarMap() {
             onClick={() => order({ type: "theater/invade", divisionIds: chosen.length ? sel : undefined, enemy: e }, `Invade ${diplomacyApi.getCountryName(game, e)}: the generals have it`)}>
             Invade {diplomacyApi.getCountryName(game, e)}
           </button>
+        ))}
+        {!chosen.length && diplomacyApi.getWarsOf(game, "USA").map((w) => (
+          <button key={w.id} className={w.capitulated ? "invade" : ""} title="Draw the peace on the map: provinces to take, military zones, the rest of the country, treaties"
+            onClick={() => openPeaceConference(w.id)}>{w.capitulated ? "Write the peace" : "Peace talks"}</button>
         ))}
         {chosen.length > 0 && <button onClick={() => { set({ selected: [], hover: null }); mapHandle.map?.schedule(); }}>Clear <small>Esc</small></button>}
       </div>

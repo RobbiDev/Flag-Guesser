@@ -6,6 +6,7 @@ import { diplomacyApi } from "../diplomacy";
 import { eventsApi } from "../events";
 import { militaryApi } from "./index";
 import { theaterApi } from "../theater";
+import { tilesApi } from "../tiles";
 
 const start = () => newGame(registry, buildScenario("1936"), 41);
 
@@ -124,5 +125,36 @@ describe("military", () => {
     game = step(game, registry);
     expect(diplomacyApi.getWarsOf(game, "USA")).toHaveLength(0);
     expect(diplomacyApi.hasTreaty(game, "USA", "MEX", "puppet")).toBe(true);
+  });
+
+  it("draws the peace on the map: some provinces ours, one a military zone, the rest a puppet", () => {
+    let game = start();
+    game = step(game, registry, [{ type: "diplomacy/declare_war", target: "MEX" }]);
+    game = answerAll(game);
+    const id = diplomacyApi.getWarsOf(game, "USA")[0].id;
+    game = structuredClone(game);
+    (game.modules.diplomacy as { wars: Array<{ id: string; score: number }> }).wars.find((w) => w.id === id)!.score = 100;
+    const mex = [...(theaterApi.graph(game)!.byOwner.get("MEX") ?? [])].sort((a, b) => theaterApi.provinceCost(game, a) - theaterApi.provinceCost(game, b));
+    const take = mex.slice(0, 2), zones = [mex[2]];
+    // too much: everything piece by piece costs more than the score
+    expect(theaterApi.peaceDeal(game, { warId: id, take: mex })!.cost).toBeGreaterThan(100);
+    const deal = theaterApi.peaceDeal(game, { warId: id, take, zones, demands: ["puppet"] })!;
+    expect(deal.cost).toBeLessThanOrEqual(100);
+    game = step(game, registry, [{ type: "theater/peace", warId: id, take, zones, demands: ["puppet"] }]);
+    game = step(game, registry);
+    expect(diplomacyApi.getWarsOf(game, "USA")).toHaveLength(0);
+    expect(Object.keys(theaterApi.getCeded(game)).map(Number).sort()).toEqual([...take].sort());
+    expect(Object.keys(theaterApi.getZones(game)).map(Number)).toEqual(zones);
+    expect(diplomacyApi.hasTreaty(game, "USA", "MEX", "puppet")).toBe(true);
+    // and it can be built on: anything on land we took, only military in a zone or on the puppet's land
+    const rest = mex.find((p) => !take.includes(p) && !zones.includes(p))!;
+    expect(tilesApi.ground(game, take[0])).toBe("ours");
+    expect(tilesApi.ground(game, zones[0])).toBe("zone");
+    expect(tilesApi.ground(game, rest)).toBe("puppet");
+    expect(tilesApi.whyNot(game, zones[0], "military")).toBe("");
+    expect(tilesApi.whyNot(game, zones[0], "suburb")).toMatch(/Only military/);
+    expect(tilesApi.whyNot(game, rest, "hospital")).toMatch(/Only military/);
+    game = step(game, registry, [{ type: "tiles/build", county: zones[0], kind: "military" }]);
+    expect(tilesApi.getTile(game, zones[0])?.items.map((b) => b.kind)).toEqual(["military"]);
   });
 });

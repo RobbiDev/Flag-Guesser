@@ -60,7 +60,8 @@ export function tickTheater(state: TheaterState, ctx: ModuleContext): TheaterSta
     let foes = state.divisions.filter((o) => o.province === next && !o.landing && atWar(game, d.owner, o.owner));
     // our line holds: an empty stretch of a manned front is still covered
     if (hostile && !foes.length) foes = coverOf(game, g, state, next, d.owner);
-    if (!hostile && !sameSide(game, d.owner, holder)) { d.path = []; continue; } // a neutral border: stop
+    const zone = d.owner === "USA" && state.zones?.[next] === "USA";
+    if (!hostile && !zone && !sameSide(game, d.owner, holder)) { d.path = []; continue; } // a neutral border: stop
     if (foes.length) {
       // a fight: stay put and attack
       const list = attacking.get(next) ?? [];
@@ -362,7 +363,7 @@ function endWar(state: TheaterState, ctx: ModuleContext, g: Graph, enemy: string
   }
   for (const d of state.divisions) {
     if (d.owner !== "USA") continue;
-    if (!friendsOfUs(game).has(controllerOf(game, g, state, d.province))) {
+    if (!friendsOfUs(game).has(controllerOf(game, g, state, d.province)) && state.zones?.[d.province] !== "USA") {
       const unit = militaryApi.getUnits(game).find((u) => u.id === d.unitId);
       const base = militaryApi.getBases(game).find((b) => b.id === unit?.baseId);
       d.province = baseProvince(game, g, state, base?.lon ?? -77.04, base?.lat ?? 38.9);

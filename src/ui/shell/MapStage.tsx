@@ -76,6 +76,25 @@ function buildPaint(def: MapModeDef, ctx: MapModeContext): MapPaint {
   };
 }
 
+// who holds each province abroad where it changed since 1936: land taken at a peace table, and every
+// province of a country someone annexed (the map moves the borders and recolors them). remembered
+// by what it depends on
+let holdersMemo: { ceded: unknown; ctl: string; out: Map<number, string> } | null = null;
+function holders(game: GameState, map: ProvinceMap): Map<number, string> {
+  const w = map.hex;
+  if (!w) return new Map();
+  const ceded = theaterApi.getCeded(game);
+  const ctl = diplomacyApi.getCountries(game).filter((c) => c.controller !== c.id).map((c) => `${c.id}>${c.controller}`).join(",");
+  if (holdersMemo && holdersMemo.ceded === ceded && holdersMemo.ctl === ctl) return holdersMemo.out;
+  const out = new Map<number, string>();
+  for (let p = w.counties; p < w.provinces; p++) {
+    const base = w.owner[p], c = ceded[p] ?? diplomacyApi.getController(game, base);
+    if (c && c !== base) out.set(p, c);
+  }
+  holdersMemo = { ceded, ctl, out };
+  return out;
+}
+
 function markersFor(game: GameState) {
   return eventsApi.getPending(game).flatMap((e) => {
     const s = e.stateId ? territoryApi.getState(game, territoryApi.resolve(game, e.stateId)) : undefined;
@@ -106,6 +125,7 @@ export function MapStage() {
       map.setStates((id) => territoryApi.resolve(game, id), (id) => (territoryApi.resolve(game, id) === id ? territoryApi.getStateName(game, id) : null));
       map.setPaint(buildPaint(currentMode(mapMode), ctx), paintedMode !== "" && paintedMode !== mapMode);
       paintedMode = mapMode;
+      map.setOwnerOverrides(holders(game, map));
       map.cities = citiesApi.getCities(game).map((c) => ({ id: c.id, name: c.name, lon: c.lon, lat: c.lat, pop: c.population / 1000 }));
       map.markers = markersFor(game);
       // provinces abroad we hold get their names on the map; the rest stay unnamed
@@ -178,7 +198,7 @@ export function MapStage() {
       // the provinces abroad are big; they come in after the map is up
       // each country's side of a border is banded in its own color up close, the color its troops wear
       map.setNationColors(nationColor);
-      loadHexWorld().then((w) => { if (!cancelled) map.loadHexes(w); }).catch((e) => console.error("hex map failed to load", e));
+      loadHexWorld().then((w) => { if (!cancelled) { map.loadHexes(w); requestPaint(true); } }).catch((e) => console.error("hex map failed to load", e));
       // capitals and big cities abroad (our own cities come from the cities module)
       fetch(`${import.meta.env.BASE_URL}maps/world-cities.json`).then((r) => r.json()).then((f: { cities: ProvinceMap["worldCities"] }) => { if (!cancelled) { map.worldCities = f.cities.filter((c) => c.owner !== "USA" || c.capital); map.schedule(); } }).catch(() => undefined);
       fetch(`${import.meta.env.BASE_URL}maps/world-provinces.json`).then((r) => r.json()).then((f) => { if (!cancelled) map.loadForeign(f); }).catch(() => undefined);

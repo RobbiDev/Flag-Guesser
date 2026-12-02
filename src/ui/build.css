@@ -62,3 +62,74 @@
 
 /* the build button and the zoom chip step out from under the drawer while it's open */
 body.building #buildbtn,body.building #zoomlevel{left:calc(min(504px,100%) + 12px)}
+
+/* the peace conference: a paper panel on the left (header, steps that scroll, a footer that never
+   covers them), the war score and the Sign button always in view */
+#peacepanel{position:fixed;left:0;top:var(--chrome,136px);bottom:0;width:min(440px,100%);z-index:6;display:flex;flex-direction:column;color:#2a231a;box-shadow:8px 0 24px rgba(0,0,0,.45);animation:pc-in .28s cubic-bezier(.2,.8,.25,1)}
+@keyframes pc-in{from{transform:translateX(-100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){#peacepanel{animation:none}}
+.pc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 20px 12px;border-bottom:2px solid rgba(42,35,26,.75)}
+.pc-stamp{display:inline-block;font:700 12px "Barlow Condensed";letter-spacing:.14em;text-transform:uppercase;color:#a3352a;border:1.5px solid rgba(163,53,42,.7);padding:1px 7px;transform:rotate(-1deg)}
+.pc-head h2{margin:6px 0 0;font:800 32px/1 "Barlow Condensed";text-transform:uppercase}
+.pc-later{border:1.5px solid #2a231a;background:none;cursor:pointer;font:700 12px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;padding:5px 12px;color:#2a231a}
+.pc-later:hover{background:#2a231a;color:#f1ead8}
+.pc-body{flex:1;overflow-y:auto;scrollbar-width:none;padding:4px 20px 16px}
+.pc-body::-webkit-scrollbar{display:none}
+.pc-step{padding:14px 0 4px}
+.pc-step+.pc-step{border-top:1px solid rgba(42,35,26,.25)}
+.pc-step h3{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font:800 17px/1 "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase}
+.pc-step h3>b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#2a231a;color:#f1ead8;font:800 12px/1 Inter;transform:translateY(-1px)}
+.pc-step h3 small{font:400 13px "Source Serif 4",Georgia,serif;letter-spacing:0;text-transform:none;color:#6a5d47}
+.pc-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pc-tools.off{opacity:.4}
+.pc-tools button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:1.5px solid rgba(42,35,26,.35);background:rgba(255,250,235,.35);color:#2a231a;cursor:pointer;text-align:left}
+.pc-tools button:hover:not(:disabled){border-color:#2a231a}
+.pc-tools button.on{border-color:#2a231a;background:#2a231a;color:#f1ead8}
+.pc-tools button.on small{color:#cdbf9c}
+.pc-tools b{font:800 15px "Barlow Condensed";letter-spacing:.04em;text-transform:uppercase}
+.pc-tools small{font:11px/1.3 Inter;color:#6a5d47}
+.pc-tools .sw{width:22px;height:12px;border:1px solid rgba(0,0,0,.4);margin-bottom:3px}
+.pc-tools .sw.take{background:#3f74b0}
+.pc-tools .sw.zone{background:repeating-linear-gradient(45deg,#3f74b0 0 3px,rgba(63,116,176,.18) 3px 6px)}
+.pc-tools .sw.leave{background:#7fa36a}
+.pc-row{display:grid;grid-template-columns:1fr auto 36px;gap:10px;align-items:baseline;margin-top:10px;font:13px Inter;color:#4d4333}
+.pc-row b{font:700 13px Inter;color:#2a231a}
+.pc-row em,.pc-terms em{font:800 16px "Barlow Condensed";font-style:normal;color:#7a5a1c;text-align:right;font-variant-numeric:tabular-nums}
+.pc-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.pc-chips button{display:inline-flex;align-items:center;gap:4px;border:1px solid rgba(63,116,176,.6);background:rgba(63,116,176,.12);color:#1f2f45;font:600 12px Inter;padding:3px 6px 3px 8px;cursor:pointer}
+.pc-chips button small{color:#7a5a1c;font-weight:700}
+.pc-chips button i{font-style:normal;opacity:.5}
+.pc-chips button:hover{border-color:#a3352a;background:rgba(163,53,42,.12);color:#7a2016}
+.pc-chips button:hover i{opacity:1}
+.pc-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pc-acts button{border:1.5px solid #2a231a;background:none;cursor:pointer;font:700 12px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;color:#2a231a}
+.pc-acts button:hover{background:#2a231a;color:#f1ead8}
+.pc-note{margin:8px 0 0;font:13px/1.45 "Source Serif 4",Georgia,serif;color:#4d4333}
+.pc-seg{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid #2a231a}
+.pc-seg button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border:none;background:rgba(255,250,235,.35);color:#2a231a;cursor:pointer}
+.pc-seg button+button{border-left:1.5px solid #2a231a}
+.pc-seg button:hover{background:rgba(255,250,235,.7)}
+.pc-seg button.on{background:#8a2b1e;color:#f6efdc}
+.pc-seg b{font:800 15px "Barlow Condensed";letter-spacing:.04em;text-transform:uppercase}
+.pc-seg small{font:700 12px "Barlow Condensed";opacity:.75}
+.pc-terms{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pc-terms button{display:grid;grid-template-columns:16px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid rgba(42,35,26,.3);background:rgba(255,250,235,.35);color:#2a231a;cursor:pointer;text-align:left}
+.pc-terms button:hover{border-color:#2a231a}
+.pc-terms button b{font:700 13px/1.15 Inter}
+.pc-terms .box{width:14px;height:14px;border:1.5px solid #2a231a;border-radius:2px}
+.pc-terms button.on{border-color:#8a2b1e;background:rgba(160,50,35,.1)}
+.pc-terms button.on .box{background:#8a2b1e;border-color:#8a2b1e;box-shadow:inset 0 0 0 2px #f1ead8}
+.pc-foot{display:flex;align-items:center;gap:14px;padding:12px 20px 16px;border-top:2px solid rgba(42,35,26,.75);background:rgba(42,35,26,.06)}
+.pc-score{flex:1;min-width:0}
+.pc-score span{font:13px Inter;color:#4d4333}
+.pc-score span b{font:800 24px "Barlow Condensed";color:#2a231a;margin-right:2px}
+.pc-score i{display:block;height:6px;margin:4px 0;background:rgba(42,35,26,.15);overflow:hidden}
+.pc-score i b{display:block;height:100%;background:#2f6a2a;transition:width .2s}
+.pc-score small{font:600 12px Inter;color:#2f6a2a}
+.pc-foot.over .pc-score i b{background:#a3352a}
+.pc-foot.over .pc-score small,.pc-foot.over .pc-score span b{color:#a3352a}
+.pc-sign{border:none;background:#8a2b1e;color:#f6efdc;font:800 18px "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;padding:12px 26px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.pc-sign:hover:not(:disabled){background:#a3352a}
+.pc-sign:disabled{opacity:.4;cursor:not-allowed}
+.pc-open{margin-top:10px;border:1.5px solid #2a231a;background:none;cursor:pointer;font:700 13px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;padding:5px 12px;color:#2a231a}
+.pc-open:hover{background:#2a231a;color:#f1ead8}

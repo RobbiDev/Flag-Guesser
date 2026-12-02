@@ -123,11 +123,16 @@ export function step(previous: GameState, registry: Registry, orders: readonly O
 export function applyOrders(previous: GameState, registry: Registry, orders: readonly Order[]): GameState {
   if (orders.length === 0) return previous;
   const game = cloneGame(previous);
-  const now: BusEvent[] = [];
+  let now: BusEvent[] = [];
   applyOrdersInPlace(game, registry, orders, now);
-  const later: BusEvent[] = [];
-  deliverEvents(game, registry, now, later);
-  game.pendingEvents.push(...later);
+  // what the order sets off plays out now too (a signed peace ends the war, its treaties take
+  // effect), a few rounds deep; anything still going after that waits for the next day
+  for (let round = 0; round < 4 && now.length; round++) {
+    const later: BusEvent[] = [];
+    deliverEvents(game, registry, now, later);
+    now = later;
+  }
+  game.pendingEvents.push(...now);
   return game;
 }
 

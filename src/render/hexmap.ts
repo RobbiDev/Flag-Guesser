@@ -252,9 +252,31 @@ export class HexPainter {
   }
 
   // each country's own color (the same as its troops), for the band on its side of a border, like civ
+  private colorOfNation: ((owner: string) => string) | null = null;
   setNationColors(colorOf: (owner: string) => string) {
+    this.colorOfNation = colorOf;
     this.nationColor = this.nationOwner.map((o) => (o ? colorOf(o) : "#888"));
     this.version++;
+  }
+  // who holds each province now, where it isn't who held it in 1936 (land taken at a peace table, a
+  // country annexed): the national borders move with it
+  private ownersKey = "";
+  setOwners(overrides: Map<number, string>) {
+    const key = [...overrides].map(([p, o]) => `${p}:${o}`).join(",");
+    if (key === this.ownersKey) return;
+    this.ownersKey = key;
+    const ids = new Map<string, number>();
+    this.nationOwner.forEach((o, i) => { if (o) ids.set(o, i); });
+    this.w.owner.forEach((base, p) => {
+      const o = overrides.get(p) ?? base;
+      let id = ids.get(o);
+      if (id === undefined) { id = this.nationOwner.length || 1; this.nationOwner[id] = o; ids.set(o, id); }
+      this.nationOf[p] = id;
+    });
+    if (this.colorOfNation) this.setNationColors(this.colorOfNation);
+    this.borders?.clear();
+    this.version++;
+    this.redraw();
   }
   // a band in a country's color just inside its side of a border segment: the segment moved `off`
   // map units toward the middle of that country's hex
