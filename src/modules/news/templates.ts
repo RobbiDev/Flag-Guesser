@@ -59,6 +59,14 @@ export function storyFor(_game: GameState, event: BusEvent): Draft | null {
       return { headline: `${String(p.countryName ?? p.country).toUpperCase()} SURRENDERS`, body: "Their generals ask for terms. The peace conference waits on the President.", kind: "world", weight: 3 };
     case "diplomacy/treaty_signed":
       return { headline: `U.S. SIGNS ${String(p.label ?? "TREATY").toUpperCase()} WITH ${String(p.countryName ?? p.country).toUpperCase()}`, body: "", kind: "world", weight: 1 };
+    case "diplomacy/alliance_founded":
+      return { headline: `PRESIDENT FOUNDS ${String(p.name).toUpperCase()}`, body: "Isolationists call it an entanglement. The White House calls it insurance.", kind: "world", weight: 2 };
+    case "diplomacy/alliance_joined":
+      return { headline: `${String(p.countryName).toUpperCase()} JOINS ${String(p.name).toUpperCase()}`, body: "", kind: "world", weight: p.country === "USA" ? 3 : 1 };
+    case "diplomacy/alliance_left":
+      return { headline: `${String(p.countryName).toUpperCase()} ${p.expelled ? "THROWN OUT OF" : "QUITS"} ${String(p.name).toUpperCase()}`, body: "", kind: "world", weight: 1 };
+    case "diplomacy/alliance_offer":
+      return { headline: `${String(p.leaderName).toUpperCase()} INVITES U.S. INTO ${String(p.name).toUpperCase()}`, body: "The offer waits on the President's desk.", kind: "world", weight: 2 };
     case "diplomacy/trip_result":
       return { headline: String(p.headline ?? "SECRETARY RETURNS FROM ABROAD"), body: String(p.text ?? ""), kind: "world", weight: 1 };
     case "military/battle":

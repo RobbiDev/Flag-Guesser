@@ -250,7 +250,7 @@ export function initDiplomacyState({ scenario, rng }: InitContext): DiplomacySta
 // the blocs the scenario (or an old save) names become real alliances, each run by its strongest hand
 const BLOCS: Record<string, { name: string; leader: string; color: string }> = {
   allies: { name: "The Allies", leader: "GBR", color: "#4a6fa8" },
-  axis: { name: "The Axis", leader: "GER", color: "#5b5d55" },
+  axis: { name: "The Axis", leader: "GER", color: "#45483f" },
   comintern: { name: "The Comintern", leader: "SOV", color: "#a13c33" },
 };
 const HOUSE_RULES: Record<Personality, Requirements> = {

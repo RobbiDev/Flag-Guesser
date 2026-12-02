@@ -18,6 +18,7 @@ import "./ui/styles.css";
 import "./ui/shell.css";
 import "./ui/topbar.css";
 import "./ui/build.css";
+import "./ui/diplomacy.css";
 import { App } from "./ui/App";
 import { useGameStore } from "./ui/store";
 

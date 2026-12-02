@@ -14,13 +14,31 @@ describe("ui layout", () => {
   it("puts cabinet, congress and court on the top bar and 11 overviews on the rail", () => {
     expect(panels.filter((p) => p.slot === "top").map((p) => p.name)).toEqual(["Cabinet", "Congress", "Court"]);
     expect(panels.filter((p) => p.slot === "rail").map((p) => p.name)).toEqual([
-      "The people", "Laws", "Budget", "Public works", "Research", "The world", "Military", "Intelligence", "Police and control", "Elections", "Event log",
+      "The people", "Laws", "Budget", "Public works", "Research", "Diplomacy", "Military", "Intelligence", "Police and control", "Elections", "Event log",
     ]);
   });
 
   it("has 12 map modes on their own keys (infrastructure is part of development)", () => {
-    expect(mapModes.map((m) => m.key)).toEqual(["1", "2", "3", "4", "5", "6", "8", "9", "0", "Q", "W", "E"]);
-    expect(mapModes.map((m) => m.short)).toEqual(["Borders", "States", "Develop", "Unrest", "Support", "Jobs", "Army", "Crime", "Votes", "Diplo", "Intel", "Land"]);
+    const main = mapModes.filter((m) => !m.variantOf);
+    expect(main.map((m) => m.key)).toEqual(["1", "2", "3", "4", "5", "6", "8", "9", "0", "Q", "W", "E"]);
+    expect(main.map((m) => m.short)).toEqual(["Borders", "States", "Develop", "Unrest", "Support", "Jobs", "Army", "Crime", "Votes", "Diplo", "Intel", "Land"]);
+  });
+
+  it("the political map has an alliances view on its own key, sharing its lens button", () => {
+    const variants = mapModes.filter((m) => m.variantOf);
+    expect(variants.map((m) => [m.id, m.key, m.variantOf])).toEqual([["alliances", "7", "political"]]);
+    expect(new Set(mapModes.map((m) => m.key)).size).toBe(mapModes.length);
+    const { game } = startGame(7);
+    const ctx = { game, group: "farmers" };
+    const mode = variants[0];
+    const color = (id: string) => mode.country(ctx, { id } as never, id);
+    // members share a color (the leader a shade darker), other blocs differ, the unaligned are neutral
+    expect(color("FRA")).toBe(color("POL"));
+    expect(color("FRA")).not.toBe(color("ITA"));
+    expect(color("GBR")).not.toBe(color("FRA"));
+    expect(color("BRA")).toBe(color("SWE"));
+    expect(mode.legend(ctx).swatches!.map(([label]) => label)).toEqual(["The Allies", "The Axis", "The Comintern", "Unaligned"]);
+    expect(mode.describeCountry!(ctx, "GBR")).toBe("The Allies, leader");
   });
 
   it("every mode, card and stat works on a real game, with no em dashes", () => {

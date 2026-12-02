@@ -216,4 +216,31 @@ describe("alliances", () => {
     expect(diplomacyApi.getAlliance(next, "allies")!.members).toContain("FRA");
     expect(diplomacyApi.getAlliance(next, "axis")!.leader).toBe("GER");
   });
+
+  it("the leader can call the allies into a war it started", () => {
+    let game = withPact([{ type: "diplomacy/dev_opinion", country: "CAN", value: 40 }]);
+    game = step(game, registry, [{ type: "diplomacy/declare_war", target: "MEX" }]);
+    const war = diplomacyApi.getWarsOf(game, "USA")[0];
+    expect(war.attackers).toEqual(["USA"]);
+    const before = diplomacyApi.getInfluence(game);
+    game = step(game, registry, [{ type: "diplomacy/call_allies", warId: war.id }]);
+    expect(diplomacyApi.getInfluence(game)).toBe(before - diplomacyApi.alliance.costs.call);
+    expect(diplomacyApi.getWarsOf(game, "USA")[0].attackers).toContain("CAN");
+  });
+
+  it("a country we make our puppet at the peace table joins our alliance", () => {
+    let game = withPact();
+    game = answerAll(step(game, registry, [{ type: "diplomacy/declare_war", target: "MEX" }]));
+    const id = diplomacyApi.getWarsOf(game, "USA")[0].id;
+    game = structuredClone(game);
+    (game.modules.diplomacy as { wars: Array<{ id: string; score: number }> }).wars.find((w) => w.id === id)!.score = 100;
+    game = answerAll(runDays(game, registry, 14));
+    game = step(game, registry, [{ type: "military/peace", warId: id, demands: ["puppet"] }]);
+    game = step(game, registry);
+    expect(diplomacyApi.hasTreaty(game, "USA", "MEX", "puppet")).toBe(true);
+    expect(ours(game).members).toContain("MEX");
+    expect(diplomacyApi.getCountry(game, "MEX")!.alignment).toBe(ours(game).id);
+    // and it does as it is told
+    expect(diplomacyApi.getCompliance(game, ours(game).id).find((r) => r.id === "MEX")!.willingness).toBeGreaterThan(0.9);
+  });
 });

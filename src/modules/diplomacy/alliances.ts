@@ -9,7 +9,7 @@ export const REQUIREMENT_KINDS: RequirementKind[] = ["army", "dues", "troops", "
 export const ARMY_RATE = [0, 3, 6, 12]; // thousand soldiers per billion of economy
 export const DUES_RATE = [0, 0.005, 0.01, 0.02]; // share of the economy a year
 export const LEVEL_NAMES = ["None", "Light", "Standard", "Heavy"];
-export const COSTS = { found: 40, invite: 15, sanction: 10, call: 10 };
+export const COSTS = { found: 25, invite: 15, sanction: 10, call: 10 };
 export const COLORS = ["#c9a13f", "#3f8a6a", "#7a5aa8", "#c46a3a", "#3f8a9a"];
 export const JOIN_BAR = 35; // the score a country needs to say yes
 const PACTS = ["trade_agreement", "non_aggression", "defensive_alliance", "military_access"];
@@ -54,7 +54,7 @@ export function ensureAlliances(state: DiplomacyState, day: number) {
     if (!c.alignment || c.alignment === "none" || c.controller !== c.id || c.id === "USA" || ours.has(c.id)) continue;
     (groups[c.alignment] ??= []).push(c.id);
   }
-  const BLOCS: Record<string, [string, string, string]> = { allies: ["The Allies", "GBR", "#4a6fa8"], axis: ["The Axis", "GER", "#5b5d55"], comintern: ["The Comintern", "SOV", "#a13c33"] };
+  const BLOCS: Record<string, [string, string, string]> = { allies: ["The Allies", "GBR", "#4a6fa8"], axis: ["The Axis", "GER", "#45483f"], comintern: ["The Comintern", "SOV", "#a13c33"] };
   for (const [id, members] of Object.entries(groups)) {
     const [name, wanted, color] = BLOCS[id] ?? [id, members[0], "#7a6a8a"];
     const leader = members.includes(wanted) ? wanted : [...members].sort((x, y) => state.countries[y].gdp - state.countries[x].gdp)[0];
@@ -200,7 +200,9 @@ export function joinAnswer(state: DiplomacyState, alliance: Alliance, candidate:
   const accept = score >= JOIN_BAR;
   let reason = "They would join.";
   if (!accept) {
-    const worst = [...factors].sort((a, b) => a.value - b.value)[0];
+    // if the demands alone are what tips it, say so. otherwise name the biggest thing against us
+    const demands = factors.find((f) => f.key === "demands");
+    const worst = demands && score - demands.value >= JOIN_BAR ? demands : [...factors].filter((f) => f.key !== "demands").sort((a, b) => a.value - b.value)[0];
     const short = JOIN_BAR - score;
     const said: Record<string, string> = {
       opinion: `They dislike ${whom} (opinion ${Math.round(opinion)}).`,
@@ -211,7 +213,7 @@ export function joinAnswer(state: DiplomacyState, alliance: Alliance, candidate:
       other: `They would have to leave ${current?.name ?? "their alliance"}.`,
       grudge: "They left this alliance not long ago.",
     };
-    reason = worst.value <= -8 && said[worst.key] ? said[worst.key] : `They do not like ${whom} enough yet (opinion ${Math.round(opinion)}, about ${Math.round(Math.min(100, opinion + short * 2))} would do).`;
+    reason = worst && worst.value <= -8 && said[worst.key] ? said[worst.key] : `They do not like ${whom} enough yet (opinion ${Math.round(opinion)}, about ${Math.round(Math.min(100, opinion + short * 2))} would do).`;
   }
   return { accept, score, need: JOIN_BAR, factors, reason };
 }
