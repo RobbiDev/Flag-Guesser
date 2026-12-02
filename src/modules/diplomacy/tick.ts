@@ -4,12 +4,14 @@ import type { BusEvent, ModuleContext } from "../../core";
 import { clockApi, CLOCK_EVENTS } from "../clock";
 import { policyApi } from "../policy";
 import { adjustTension } from "./actions";
-import { hasTreaty, influenceIncome, remember } from "./model";
+import { ensureAlliances, leaveAlliance, monthlyAlliances, moveToAlliance } from "./alliances";
+import { allianceOf, hasTreaty, influenceIncome, remember } from "./model";
 import type { DiplomacyState, Government, TreatyKind } from "./state";
 import { dailyTrips } from "./trips";
 import { annex, dailyCrises, declareWar, joinWar, startCrisis, weeklyWars } from "./wars";
 
 export function tickDiplomacy(state: DiplomacyState, ctx: ModuleContext): DiplomacyState {
+  ensureAlliances(state, ctx.game.meta.day);
   dailyTrips(state, ctx);
   dailyCrises(state, ctx);
   if (ctx.game.meta.day % 7 === 5) weeklyWars(state, ctx);
@@ -56,6 +58,8 @@ function monthly(state: DiplomacyState, ctx: ModuleContext) {
     }
   }
 
+  monthlyAlliances(state, ctx);
+
   // world opinion follows the policy module's push (press freedom, tariffs...) plus our wars
   const fromLaws = policyApi.sum(ctx.game, "world_opinion") - state.wars.filter((w) => w.attackers.includes("USA")).length * 15;
   state.worldOpinion = Math.round((state.worldOpinion * 0.9 + fromLaws * 0.1) * 10) / 10;
@@ -72,6 +76,7 @@ function monthly(state: DiplomacyState, ctx: ModuleContext) {
 export function onDiplomacyEvent(state: DiplomacyState, event: BusEvent, ctx: ModuleContext): DiplomacyState {
   const p = event.payload ?? {};
   const day = ctx.game.meta.day;
+  ensureAlliances(state, day);
   switch (event.type) {
     case CLOCK_EVENTS.newMonth:
       monthly(state, ctx);
@@ -110,8 +115,11 @@ export function onDiplomacyEvent(state: DiplomacyState, event: BusEvent, ctx: Mo
       break;
     }
     case "diplomacy/set_alignment": {
+      // the old way of saying "joins that bloc": it now means joining (or leaving) the alliance itself
       const c = state.countries[String(p.country)];
-      if (c) c.alignment = String(p.alignment);
+      if (!c) break;
+      if (state.alliances[String(p.alignment)]) moveToAlliance(state, String(p.alignment), c.id, ctx);
+      else if (p.alignment === "none") leaveAlliance(state, c.id, ctx, "it went its own way");
       break;
     }
     case "diplomacy/mediate_crisis": {
@@ -148,7 +156,12 @@ export function onDiplomacyEvent(state: DiplomacyState, event: BusEvent, ctx: Mo
       const years = Number(p.years ?? 0);
       state.treaties.push({ id: `treaty_${state.nextId++}`, kind, a, b, startDay: day, ...(years ? { endDay: day + Math.round(years * 365) } : {}) });
       if (kind === "demilitarized") state.countries[b].army = Math.round(state.countries[b].army * 0.4);
-      if (kind === "puppet") state.countries[b].alignment = "allies";
+      // a puppet stands with whoever runs it: out of its old alliance, into its master's if there is one
+      if (kind === "puppet") {
+        const bloc = allianceOf(state, a);
+        if (bloc) moveToAlliance(state, bloc.id, b, ctx, "came in with its new government", `${state.countries[a].name} runs it now`);
+        else leaveAlliance(state, b, ctx, `${state.countries[a].name} runs it now`);
+      }
       break;
     }
     // the war map says they have nothing left: they surrender to us and wait for terms
@@ -189,7 +202,8 @@ export function onDiplomacyEvent(state: DiplomacyState, event: BusEvent, ctx: Mo
     }
     case "diplomacy/army_change": {
       const c = state.countries[String(p.country)];
-      if (c) c.army = Math.max(0, Math.round(c.army * (1 + Number(p.factor ?? 0)) + Number(p.add ?? 0)));
+      // "set" is the military module telling us how many men we have under arms
+      if (c) c.army = p.set !== undefined ? Math.max(0, Math.round(Number(p.set))) : Math.max(0, Math.round(c.army * (1 + Number(p.factor ?? 0)) + Number(p.add ?? 0)));
       break;
     }
     case "congress/confirmation_result":

@@ -120,22 +120,7 @@ function monthly(state: AiState, ctx: ModuleContext) {
     }
   }
 
-  // small countries lean toward the bloc they like once things get dangerous
-  if (tension > 55) {
-    for (const country of diplomacyApi.getCountries(game)) {
-      if (country.major || country.alignment !== "none" || country.controller !== country.id) continue;
-      let best = "none";
-      let bestOpinion = 35;
-      for (const [major, bloc] of [["GER", "axis"], ["GBR", "allies"], ["SOV", "comintern"]] as const) {
-        const opinion = diplomacyApi.getAiOpinion(game, major, country.id);
-        if (opinion > bestOpinion) { best = bloc; bestOpinion = opinion; }
-      }
-      if (best !== "none" && ctx.rng.chance(0.05)) {
-        ctx.emit({ type: "diplomacy/set_alignment", payload: { country: country.id, alignment: best } });
-        log(state, ctx, `${country.name} leans toward the ${best}`);
-      }
-    }
-  }
+  // small countries picking a side is the alliance leaders' business now (diplomacy asks them in)
 }
 
 function onAiEvent(state: AiState, event: BusEvent, ctx: ModuleContext): AiState {
