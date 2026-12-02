@@ -372,7 +372,8 @@ export function AlliancesView({ pick, onPick, onCountry }: { pick: string | null
   const game = useGame();
   const alliances = diplomacyApi.getAlliances(game);
   const mine = diplomacyApi.getAllianceOf(game, "USA");
-  const shown = alliances.find((a) => a.id === pick) ?? (pick === "new" ? undefined : mine);
+  // "new" is the founding page; once we have an alliance there is nothing to found, so it's ours
+  const shown = alliances.find((a) => a.id === pick) ?? (pick === "new" && !mine ? undefined : mine);
   const offers = diplomacyApi.getOffers(game);
   return (
     <div className="dsplit">
