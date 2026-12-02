@@ -211,31 +211,7 @@ export function handleMilitaryOrder(military: MilitaryState, order: Order, ctx: 
         ctx.emit({ type: "military/peace_refused", payload: { warId: war.id, term: o.term ?? demands.join(",") } });
         break;
       }
-      const enemy = war.attackers.includes("USA") ? war.target : war.attackers[0];
-      const impose = (kind: string, years = 0) => ctx.emit({ type: "diplomacy/impose_treaty", payload: { kind, a: "USA", b: enemy, years } });
-      for (const d of demands) {
-        if (d === "reparations") {
-          const gdp = diplomacyApi.getCountry(game, enemy)?.gdp ?? 1;
-          ctx.emit({ type: "economy/adjust_treasury", payload: { amount: Math.round(gdp * 60), label: "War reparations" } });
-        }
-        if (d === "puppet") {
-          ctx.emit({ type: "diplomacy/set_alignment", payload: { country: enemy, alignment: "allies" } });
-          ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: enemy, value: 30, label: "Our friends run their government now" } });
-          impose("puppet");
-        }
-        if (d === "keep_land") ctx.emit({ type: "theater/cede", payload: { from: enemy, to: "USA" } });
-        if (d === "resources") impose("resource_rights", 10);
-        if (d === "bases") impose("basing_rights");
-        if (d === "access") impose("military_access");
-        if (d === "demilitarize") impose("demilitarized", 20);
-      }
-      // what it costs us with them: the more we take, the longer they remember
-      if (!demands.length && score > 0) ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: enemy, value: 15, label: "Gave back everything we took" } });
-      const harsh = demands.filter((d) => d !== "puppet" && d !== "annex").length;
-      if (harsh) ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: enemy, value: -6 * harsh, label: "A harsh peace" } });
-      ctx.emit({ type: "diplomacy/end_war", payload: { warId: war.id, winner: demands.length ? "USA" : "none", annex: demands.includes("annex"), annexer: "USA" } });
-      military.fronts = military.fronts.filter((f) => f.warId !== war.id);
-      military.log.push({ day, text: `Peace: ${demands.length ? demands.map((d) => DEMANDS[d].label).join(", ") : "white peace"}` });
+      signPeace(military, ctx, war, demands, score);
       break;
     }
     case "military/dev_add_units": {
@@ -249,4 +225,38 @@ export function handleMilitaryOrder(military: MilitaryState, order: Order, ctx: 
     }
   }
   return military;
+}
+
+// the terms take effect and the war ends (the peace order checks the score first; a peace drawn on
+// the map is checked by the theater, which then sends the country's terms here as an event).
+// `provinces` = how many provinces the map deal took, which counts as winning
+export function signPeace(military: MilitaryState, ctx: ModuleContext, war: { id: string; attackers: string[]; target: string }, demands: Demand[], score: number, provinces = 0) {
+  const game = ctx.game;
+  const enemy = war.attackers.includes("USA") ? war.target : war.attackers[0];
+  const impose = (kind: string, years = 0) => ctx.emit({ type: "diplomacy/impose_treaty", payload: { kind, a: "USA", b: enemy, years } });
+  for (const d of demands) {
+    if (d === "reparations") {
+      const gdp = diplomacyApi.getCountry(game, enemy)?.gdp ?? 1;
+      ctx.emit({ type: "economy/adjust_treasury", payload: { amount: Math.round(gdp * 60), label: "War reparations" } });
+    }
+    if (d === "puppet") {
+      ctx.emit({ type: "diplomacy/set_alignment", payload: { country: enemy, alignment: "allies" } });
+      ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: enemy, value: 30, label: "Our friends run their government now" } });
+      impose("puppet");
+    }
+    if (d === "keep_land") ctx.emit({ type: "theater/cede", payload: { from: enemy, to: "USA" } });
+    if (d === "resources") impose("resource_rights", 10);
+    if (d === "bases") impose("basing_rights");
+    if (d === "access") impose("military_access");
+    if (d === "demilitarize") impose("demilitarized", 20);
+  }
+  // what it costs us with them: the more we take, the longer they remember
+  const won = demands.length > 0 || provinces > 0;
+  if (!won && score > 0) ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: enemy, value: 15, label: "Gave back everything we took" } });
+  const harsh = demands.filter((d) => d !== "puppet" && d !== "annex").length + Math.ceil(provinces / 3);
+  if (harsh) ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: enemy, value: -6 * harsh, label: "A harsh peace" } });
+  ctx.emit({ type: "diplomacy/end_war", payload: { warId: war.id, winner: won ? "USA" : "none", annex: demands.includes("annex"), annexer: "USA" } });
+  military.fronts = military.fronts.filter((f) => f.warId !== war.id);
+  const what = [...(provinces ? [`${provinces} province${provinces === 1 ? "" : "s"}`] : []), ...demands.map((d) => DEMANDS[d].label)];
+  military.log.push({ day: game.meta.day, text: `Peace: ${what.length ? what.join(", ") : "white peace"}` });
 }

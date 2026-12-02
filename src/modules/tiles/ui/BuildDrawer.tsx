@@ -6,7 +6,7 @@
 
 import { useState, type ReactNode } from "react";
 import { tilesApi, type Building, type BuildKind } from "../index";
-import { territoryApi } from "../../territory";
+import { placeOf } from "./layout";
 import { mapHandle } from "../../../ui/shell/MapStage";
 import { useGameStore } from "../../../ui/store";
 import { Drawer } from "../../../ui/shell/Drawer";
@@ -20,7 +20,7 @@ export function BuildDrawer({ open, county, hex, done }: { open: boolean; county
   const order = useGameStore((s) => s.order);
   const [tab, setTab] = useState("");
   const map = mapHandle.map;
-  const c = county !== null ? map?.counties[county] : undefined;
+  const c = map ? placeOf(map, g, county) : null;
 
   if (!c) {
     return (
@@ -56,15 +56,15 @@ export function BuildDrawer({ open, county, hex, done }: { open: boolean; county
     <Drawer id="builddrawer" open={open} label={`Build ${c.index}`} tabs={tabs} tab={current} onTab={setTab}>
       <div className="bd">
         <header className="bd-head">
-          <span className="bd-tag">{city.level ? tilesApi.levelNames[city.level] : city.building ? "New town" : "Province"}</span>
+          <span className="bd-tag">{city.level ? tilesApi.levelNames[city.level] : city.building ? "New town" : c.abroad ? "Abroad" : "Province"}</span>
           <h2>{place}</h2>
-          <p>{city.name && city.name !== c.name ? `${c.name}, ` : ""}{territoryApi.getStateName(g, territoryApi.resolve(g, c.state))}{home !== c.index ? ` · part of ${city.name}` : ""}{tilesApi.coastal(g, c.index) ? " · on the water" : ""}</p>
+          <p>{city.name && city.name !== c.name ? `${c.name}, ` : ""}{c.where}{home !== c.index ? ` · part of ${city.name}` : ""}{tilesApi.coastal(g, c.index) ? " · on the water" : ""}</p>
           <button className="bd-close" onClick={done} title="Pick another province (Esc)">Done</button>
         </header>
 
         <div className="bd-facts">
           <Meter label="Spots here" used={used} total={slots} text={hexes ? `${used} of ${slots}` : "Too small"} />
-          <Meter label="State buildings" used={stateSlots.used} total={stateSlots.total} text={`${stateSlots.used} of ${stateSlots.total}`} />
+          {!c.abroad && <Meter label="State buildings" used={stateSlots.used} total={stateSlots.total} text={`${stateSlots.used} of ${stateSlots.total}`} />}
           {held.length > 1 && <div className="bd-fact"><b>{held.length}</b><span>provinces in {city.name}</span></div>}
         </div>
         {spotLine && <p className={`bd-spot ${hex !== null ? "on" : ""}`}>{spotLine}</p>}
@@ -93,7 +93,7 @@ export function BuildDrawer({ open, county, hex, done }: { open: boolean; county
           <Section title={cat?.name ?? ""} note={cat?.note}>
             {canFound && (
               <Row art="level1" name="Found a town" note="Homes, factories and services can go up once it stands" cost={`${money(tilesApi.foundTown.cost)} · ${tilesApi.foundTown.weeks} wks`} action="Found" featured
-                onClick={() => send({ type: "tiles/found", county: c.index }, `New town going up in ${c.name}, ${c.state}`)} />
+                onClick={() => send({ type: "tiles/found", county: c.index }, `New town going up in ${c.name}${c.abroad ? "" : `, ${c.state}`}`)} />
             )}
             {options.map(({ kind, def, why }) => (
               <Row key={kind} art={kind} name={def.name} note={def.note}

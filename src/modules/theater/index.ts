@@ -5,8 +5,9 @@
 
 import { readSlice, type GameModule, type GameState } from "../../core";
 import { graphOf, registerGraph, distanceKm } from "./graph";
-import { DIVISION_STATS, TERRAIN_NAME, atWar, battleOdds, controllerOf, enemiesOfUs, friendsOfUs, frontier, landPath, strengthOf } from "./model";
-import { handleTheaterOrder, seaCrossing } from "./orders";
+import { DIVISION_STATS, TERRAIN_NAME, atWar, battleOdds, controllerOf, enemiesOfUs, friendsOfUs, frontier, landPath, provinceCost, strengthOf, zoneCost } from "./model";
+import { handleTheaterOrder, peaceDeal, seaCrossing } from "./orders";
+import type { Demand } from "../military";
 import { initTheaterState, type Division, type TheaterState } from "./state";
 import { placeOurUnits, tickTheater } from "./tick";
 
@@ -59,6 +60,14 @@ export const theaterApi = {
   getControlOverrides: (game: GameState) => slice(game)?.control ?? {},
   // provinces a peace treaty handed over (to the us, so far)
   getCeded: (game: GameState) => slice(game)?.ceded ?? {},
+  getZones: (game: GameState) => slice(game)?.zones ?? {},
+  // the peace conference: what a province costs to take (or to make a military zone), and a deal's total
+  provinceCost: (game: GameState, p: number) => { const g = graphOf(game); return g ? provinceCost(g, p) : 0; },
+  zoneCost: (game: GameState, p: number) => { const g = graphOf(game); return g ? zoneCost(g, p) : 0; },
+  peaceDeal(game: GameState, deal: { warId: string; take?: number[]; zones?: number[]; demands?: Demand[] }) {
+    const g = graphOf(game), s = slice(game);
+    return g && s ? peaceDeal(game, g, s, deal) : null;
+  },
   controller(game: GameState, province: number): string {
     const g = graphOf(game), s = slice(game);
     if (!g || !s) return "";
