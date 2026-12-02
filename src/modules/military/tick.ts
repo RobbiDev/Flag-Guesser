@@ -152,6 +152,8 @@ export function onMilitaryEvent(military: MilitaryState, event: BusEvent, ctx: M
     const target = Math.min(0.9, 0.35 + (budget / 380) * 0.15 + (diplomacyApi.isAtWar(ctx.game) ? 0.2 : 0));
     for (const base of military.bases) base.readiness = Math.round((base.readiness + (target - base.readiness) * 0.15) * 1000) / 1000;
     military.readinessBoost = Math.max(0, military.readinessBoost - 0.01);
+    // tell the diplomats how big our army is, so an alliance can hold us to our pledge
+    ctx.emit({ type: "diplomacy/army_change", payload: { country: "USA", set: menUnderArms(military) / 1000 } });
   }
   if (event.type === CLOCK_EVENTS.newYear) for (const g of military.generals) g.age += 1;
   // a peace drawn on the map (the theater checked the score): the country's terms take effect here

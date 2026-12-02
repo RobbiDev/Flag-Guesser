@@ -17,6 +17,8 @@ export function Lens() {
   const setMapGroup = useGameStore((s) => s.setMapGroup);
   const mode = currentMode(mapMode);
   const legend = mode.legend({ game, group: mapGroup });
+  // a mode and its variants (political: countries or alliances) share one lens button
+  const family = mapModes.filter((m) => m.id === (mode.variantOf ?? mode.id) || m.variantOf === (mode.variantOf ?? mode.id));
   const map = () => mapHandle.map;
   const [tucked, setTucked] = useState(() => { try { return localStorage.getItem("mandate.lensTucked") === "1"; } catch { return false; } });
   const tuck = (v: boolean) => { setTucked(v); try { localStorage.setItem("mandate.lensTucked", v ? "1" : "0"); } catch { /* storage blocked: it just won't be remembered */ } };
@@ -51,9 +53,19 @@ export function Lens() {
           <span>{legend.bar.hi}</span>
         </div>
       )}
+      {family.length > 1 && (
+        <div className="lvariants" role="group" aria-label="Color the map by">
+          {family.map((m) => <button key={m.id} aria-pressed={m.id === mode.id} onClick={() => setMapMode(m.id)}>{m.variantOf ? m.name : "Countries"}<kbd>{m.key}</kbd></button>)}
+        </div>
+      )}
+      {mode.variantOf && legend.swatches && (
+        <div className="lswatches">
+          {legend.swatches.map(([label, color]) => <span key={label}><i style={{ background: color }} />{label}</span>)}
+        </div>
+      )}
       <div className="lmodes">
-        {mapModes.map((m) => (
-          <button key={m.id} data-name={`${m.name}  ${m.key}`} aria-label={`${m.name} (${m.key})`} aria-pressed={m.id === mode.id} onClick={() => setMapMode(m.id)}>
+        {mapModes.filter((m) => !m.variantOf).map((m) => (
+          <button key={m.id} data-name={`${m.name}  ${m.key}`} aria-label={`${m.name} (${m.key})`} aria-pressed={m.id === (mode.variantOf ?? mode.id)} onClick={() => setMapMode(m.id)}>
             <Icon name={m.icon} />
           </button>
         ))}

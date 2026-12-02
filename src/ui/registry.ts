@@ -13,7 +13,7 @@ import { LawsPanel } from "../modules/policy/ui";
 import { EconomyPanel, economyCard, economyFileTabs, economyStats, jobsMode } from "../modules/economy/ui";
 import { ProjectsPanel } from "../modules/projects/ui";
 import { TechPanel } from "../modules/tech/ui";
-import { WorldPanel, countryCard, countryFileTabs, diplomacyMode, diplomacyStats, embassyRowCard } from "../modules/diplomacy/ui";
+import { WorldPanel, alliancesMode, countryCard, countryFileTabs, diplomacyBadge, diplomacyMode, diplomacyStats, embassyRowCard } from "../modules/diplomacy/ui";
 import { MilitaryPanel, armyMode } from "../modules/military/ui";
 import { IntelPanel, intelCard, intelFileTabs, intelMode } from "../modules/intel/ui";
 import { ControlPanel, crimeMode, policeCard, policeFileTabs } from "../modules/police/ui";
@@ -49,8 +49,8 @@ export const panels: PanelDef[] = [
     lede: () => "Big projects take years, need Congress to fund them, and put people to work." },
   { id: "research", slot: "rail", name: "Research", icon: "research", component: TechPanel, available: on("tech"),
     lede: () => "Each slot works on one technology. Click a slot to pick one." },
-  { id: "world", slot: "rail", size: "full", name: "The world", icon: "world", component: WorldPanel, available: on("diplomacy"),
-    lede: (game) => `How the major powers see you right now. World tension is ${Math.round(diplomacyApi.getTension(game))}.` },
+  { id: "world", slot: "rail", size: "full", name: "Diplomacy", icon: "world", component: WorldPanel, available: on("diplomacy"), badge: diplomacyBadge,
+    lede: (game) => { const a = diplomacyApi.getAllianceOf(game, "USA"); return `${a ? (a.leader === "USA" ? `You lead ${a.name}.` : `We are in ${a.name}.`) : "We stand alone."} World tension is ${Math.round(diplomacyApi.getTension(game))}.`; } },
   { id: "military", slot: "rail", size: "full", name: "Military", icon: "military", component: MilitaryPanel, available: on("military"),
     lede: (game) => (diplomacyApi.getWarsOf(game, "USA").length ? "We are at war. Every division counts." : `A peacetime force of ${Math.round(militaryApi.getMenUnderArms(game) / 1000)}K men under arms.`) },
   { id: "intel", slot: "rail", name: "Intelligence", icon: "intel", component: IntelPanel, available: on("intel"),
@@ -79,7 +79,7 @@ export const fileTabs: FileTab[] = [
 ];
 
 export const mapModes: MapModeDef[] = [
-  politicalMode, statesMode, citiesMode, unrestMode, supportMode, jobsMode, armyMode, crimeMode, votesMode, diplomacyMode, intelMode, terrainMode,
+  politicalMode, alliancesMode, statesMode, citiesMode, unrestMode, supportMode, jobsMode, armyMode, crimeMode, votesMode, diplomacyMode, intelMode, terrainMode,
 ];
 
 export function topStats(game: GameState): TopStat[] {

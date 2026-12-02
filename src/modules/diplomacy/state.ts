@@ -88,6 +88,43 @@ export interface Trip {
   result?: string;
 }
 
+// what an alliance leader asks of its members
+export type RequirementKind = "army" | "dues" | "troops" | "embargo";
+export type Level = 0 | 1 | 2 | 3; // none, light, standard, heavy
+
+export interface Requirements {
+  army: Level; // a minimum army for the size of the economy
+  dues: Level; // a yearly share of the economy paid into the common fund
+  troops: boolean; // join the alliance's wars
+  rival: string | null; // no trade or pacts with this country
+}
+
+// how one member is doing: a score per requirement each month (0 to 1), newest last, twelve kept
+export interface MemberRecord {
+  joinedDay: number;
+  strain: number; // 0 to 100, how much the demands chafe. past 85 they walk out
+  history: Record<RequirementKind, number[]>;
+  why: Record<RequirementKind, string>;
+  warnedDay?: number;
+  sanctionedDay?: number;
+  cutRival?: string; // the rival it has stopped dealing with
+  paid: number; // dues paid so far, millions
+}
+
+export interface Alliance {
+  id: string; // the three old blocs keep their old alignment names: "allies", "axis", "comintern"
+  name: string;
+  leader: string;
+  members: string[]; // the leader included
+  founded: number;
+  color: string;
+  requirements: Requirements;
+  records: Record<string, MemberRecord>; // every member but the leader
+  former: Record<string, number>; // who left or was thrown out, and when
+  fund: number[]; // dues collected each month, newest last
+  log: Array<{ day: number; text: string }>;
+}
+
 export interface DiplomacyState {
   countries: Record<string, Country>;
   order: string[];
@@ -107,6 +144,11 @@ export interface DiplomacyState {
   worldOpinion: number; // how the world sees us
   nextId: number;
   pauseRequestedDay?: number;
+  // alliances are who is with whom. country.alignment is kept in step with them for old code
+  alliances: Record<string, Alliance>;
+  allianceOrder: string[];
+  offers: Array<{ allianceId: string; day: number }>; // alliances that have asked us in
+  payDues: boolean; // whether we pay what an alliance we joined asks
 }
 
 const seedSchema = z.object({
@@ -199,5 +241,48 @@ export function initDiplomacyState({ scenario, rng }: InitContext): DiplomacySta
     assembly: { name: "League of Nations", members: data.countries.filter((c) => c.league).map((c) => c.id) },
     worldOpinion: 0,
     nextId,
+    ...blocsFromAlignment(countries, 0),
+    offers: [],
+    payDues: true,
   };
+}
+
+// the blocs the scenario (or an old save) names become real alliances, each run by its strongest hand
+const BLOCS: Record<string, { name: string; leader: string; color: string }> = {
+  allies: { name: "The Allies", leader: "GBR", color: "#4a6fa8" },
+  axis: { name: "The Axis", leader: "GER", color: "#45483f" },
+  comintern: { name: "The Comintern", leader: "SOV", color: "#a13c33" },
+};
+const HOUSE_RULES: Record<Personality, Requirements> = {
+  aggressive: { army: 2, dues: 0, troops: true, rival: null },
+  paranoid: { army: 2, dues: 1, troops: true, rival: null },
+  greedy: { army: 1, dues: 2, troops: false, rival: null },
+  cautious: { army: 1, dues: 0, troops: false, rival: null },
+  idealist: { army: 1, dues: 0, troops: false, rival: null },
+};
+
+export function freshRecord(day: number): MemberRecord {
+  return { joinedDay: day, strain: 0, history: { army: [], dues: [], troops: [], embargo: [] }, why: { army: "", dues: "", troops: "", embargo: "" }, paid: 0 };
+}
+
+export function blocsFromAlignment(countries: Record<string, Country>, day: number): { alliances: Record<string, Alliance>; allianceOrder: string[] } {
+  const alliances: Record<string, Alliance> = {};
+  const allianceOrder: string[] = [];
+  for (const c of Object.values(countries)) {
+    if (c.alignment === "none" || !c.alignment || c.controller !== c.id || c.id === "USA") continue;
+    const bloc = BLOCS[c.alignment] ?? { name: c.alignment, leader: c.id, color: "#7a6a8a" };
+    if (!alliances[c.alignment]) {
+      alliances[c.alignment] = { id: c.alignment, name: bloc.name, leader: "", members: [], founded: day, color: bloc.color, requirements: { army: 0, dues: 0, troops: false, rival: null }, records: {}, former: {}, fund: [], log: [] };
+      allianceOrder.push(c.alignment);
+    }
+    alliances[c.alignment].members.push(c.id);
+  }
+  for (const a of Object.values(alliances)) {
+    const wanted = BLOCS[a.id]?.leader;
+    a.leader = wanted && a.members.includes(wanted) ? wanted : [...a.members].sort((x, y) => countries[y].gdp - countries[x].gdp)[0];
+    a.members = [a.leader, ...a.members.filter((m) => m !== a.leader)];
+    for (const m of a.members) if (m !== a.leader) a.records[m] = freshRecord(day);
+    a.requirements = { ...HOUSE_RULES[countries[a.leader].leader.personality] };
+  }
+  return { alliances, allianceOrder };
 }
