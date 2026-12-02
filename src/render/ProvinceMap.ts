@@ -157,9 +157,9 @@ const sameList = (a: string[], b: string[]) => a.length === b.length && a.every(
 // - State Level from 2.2: the states, their lines and names. a click picks a state
 // - County Level from 12: the hexes (8px and up) with their grid and the county lines. a click picks
 //   the county
-// - City Level from 27: terrain and buildings on every hex (18px and up). the zoom stops at 84, a
-//   56px hex: there's no zooming past the City Level
-export const ZOOM_LEVELS = { states: 2.2, county: 12, city: 27, max: 84 };
+// - City Level from 27: terrain and buildings on every hex (18px and up). the zoom stops at 125, a
+//   84px hex: there's no zooming past the City Level
+export const ZOOM_LEVELS = { states: 2.2, county: 12, city: 27, max: 125 }; // max: a hex about 84px wide (was 56: robby wanted a little closer)
 export const zoomLevelName = (k: number) => (k >= ZOOM_LEVELS.city ? "City Level" : k >= ZOOM_LEVELS.county ? "County Level" : k >= ZOOM_LEVELS.states ? "State Level" : "Map View");
 const BLANK: MapPaint = { id: "blank", county: () => "#5e86ae", country: () => "#3c424b" };
 
@@ -361,8 +361,43 @@ export class ProvinceMap {
     if (key === [...this.owners].map(([p, o]) => `${p}:${o}`).join(",")) return;
     this.owners = owners;
     this.painter?.setOwners(owners);
+    // land that is ours now is outlined like a state of its own (a new territory)
+    this.painter?.setStates(this.stateList());
     this.colorsKey = "";
     this.applyColors(true);
+  }
+  // the provinces next to a province (by its hexes), remembered
+  private nextTo = new Map<number, number[]>();
+  private neighborsOf(p: number): number[] {
+    let out = this.nextTo.get(p);
+    if (out) return out;
+    const w = this.hex!, seen = new Set<number>();
+    for (const i of w.hexesOf(p)) for (let q = 0; q < 6; q++) {
+      const j = w.neighbor(i, q);
+      if (j < 0) continue;
+      const o = w.own[j];
+      if (o !== 0xffff && o !== p) seen.add(o);
+    }
+    out = [...seen];
+    this.nextTo.set(p, out);
+    return out;
+  }
+  // the us county whose color a province we hold abroad takes, so it reads as part of the country:
+  // the county it touches, or one reached through other land we hold; -1 when it touches none
+  private kinCounty(p: number): number {
+    const w = this.hex!, seen = new Set([p]);
+    let ring = [p];
+    for (let step = 0; step < 8 && ring.length; step++) {
+      const next: number[] = [];
+      for (const a of ring) for (const b of this.neighborsOf(a)) {
+        if (b < w.counties) return b;
+        if (seen.has(b) || this.owners.get(b) !== "USA") continue;
+        seen.add(b);
+        next.push(b);
+      }
+      ring = next;
+    }
+    return -1;
   }
   // each country's own color, for the bands along its borders up close (the shell passes the same
   // colors its troops wear)
@@ -375,7 +410,7 @@ export class ProvinceMap {
   // the us state of every province (resolved by the shell), "" abroad
   private stateList(): string[] {
     const n = this.hex?.provinces ?? this.counties.length;
-    return Array.from({ length: n }, (_, p) => (p < this.counties.length ? this.stateOf(this.counties[p].state) : ""));
+    return Array.from({ length: n }, (_, p) => (p < this.counties.length ? this.stateOf(this.counties[p].state) : this.owners.get(p) === "USA" ? `territory:${p}` : ""));
   }
   // each hex takes its province's color: a county its own, a province abroad its 1938 country's.
   // a new color means new ground images and a repaint, so while the game runs the colors catch up at
@@ -386,7 +421,7 @@ export class ProvinceMap {
   private applyColors(now = false) {
     const w = this.hex, painter = this.painter;
     if (!w || !painter) return;
-    const key = this.countyFill.join() + "|" + this.countryFill.join() + "|" + this.owners.size;
+    const key = this.countyFill.join() + "|" + this.countryFill.join() + "|" + [...this.owners].map(([q, o]) => `${q}:${o}`).join();
     if (key === this.colorsKey) return;
     const wait = 600 - (performance.now() - this.colorsAt);
     if (!now && wait > 0) {
@@ -402,6 +437,8 @@ export class ProvinceMap {
       if (p < w.counties) return rgbOf(this.countyFill[p] ?? "#5e86ae");
       // a province with a new holder takes the holder's color in this mode
       const holder = this.owners.get(p), region = regions.get(w.regionOf[p - w.counties]);
+      // ours: the very color of the us land beside it (the same blue, not a country's flat one)
+      if (holder === "USA") { const kin = this.kinCounty(p); if (kin >= 0) return rgbOf(this.countyFill[kin] ?? "#5e86ae"); }
       if (holder && region) return rgbOf(this.paint.country({ ...region, owner: holder }));
       return rgbOf(byRegion.get(w.regionOf[p - w.counties]) ?? "#3c424b");
     });

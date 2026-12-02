@@ -30,7 +30,12 @@ const S = 320, TX = 1000, TY = 550 + 120, RAD = Math.PI / 180;
 const project = (lon, lat) => [lon * RAD * S + TX, -1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * Math.max(-89, Math.min(89, lat)) * RAD)) * S + TY];
 const unproject = (x, y) => [(x - TX) / (RAD * S), (2.5 * Math.atan(Math.exp(-(y - TY) / S / 1.25)) - (5 * Math.PI) / 8) / RAD];
 const WORLD_W = 2 * Math.PI * S, X0 = TX - Math.PI * S;
-export const COLS = 3000;
+// how many hexes across the world. 3000 was the first grid (a 13 km hex); 1500 makes every hex twice
+// as wide (robby's experiment: bigger hexes). FINE is the first grid's, so things tuned to it keep
+// their real size
+const FINE = 3000;
+export const COLS = Number(process.env.HEX_COLS ?? 1500);
+const COARSE = FINE / COLS;
 const HW = WORLD_W / COLS, R = HW / Math.sqrt(3), RH = 1.5 * R;
 const Y0 = project(0, 84)[1], ROWS = Math.ceil((project(0, -62)[1] - Y0) / RH);
 const N = COLS * ROWS;
@@ -102,7 +107,7 @@ for (let i = 0; i < N; i++) if (own[i] !== WATER) counts[own[i]]++;
 const hexAt = (x, y) => { const r = Math.round((y - Y0 - R) / RH); if (r < 0 || r >= ROWS) return -1; return r * COLS + wrap(Math.round((x - X0) / HW - 0.5 - (r & 1) * 0.5)); };
 // a us province too small for a few hexes (washington, a city) gives them to the neighbor it borders
 // most: no city has hexes to itself. it stays a place in the war graph, the map just doesn't show it
-const MIN_US = 4, folded = [];
+const MIN_US = Math.max(2, Math.round(4 / (COARSE * COARSE))), folded = [];
 const hexesOf = new Map();
 for (let i = 0; i < N; i++) { const o = own[i]; if (o < topo.counties.length && counts[o] < MIN_US) { let l = hexesOf.get(o); if (!l) hexesOf.set(o, (l = [])); l.push(i); } }
 for (const [p, list] of hexesOf) {
@@ -142,7 +147,7 @@ let front = [];
 for (let i = 0; i < N; i++) if (own[i] === WATER && nbs(i).some((j) => j >= 0 && own[j] !== WATER)) { depth[i] = 1; front.push(i); }
 while (front.length) {
   const next = [];
-  for (const i of front) for (const j of nbs(i)) if (j >= 0 && own[j] === WATER && !depth[j]) { depth[j] = Math.min(12, depth[i] + 1); next.push(j); }
+  for (const i of front) for (const j of nbs(i)) if (j >= 0 && own[j] === WATER && !depth[j]) { depth[j] = Math.min(12, depth[i] + Math.round(COARSE)); next.push(j); } // the shallows stay as wide as they were
   front = next;
 }
 for (let i = 0; i < N; i++) if (own[i] === WATER && !depth[i]) depth[i] = 12;

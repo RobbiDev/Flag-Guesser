@@ -18,7 +18,7 @@ import { Icon } from "../../../ui/kit";
 import { drawTile } from "./art";
 import { BuildDrawer } from "./BuildDrawer";
 import { buildableAbroad, foreignEmbassySlot, foreignLevel, foreignSlots, hexAt, hexCorners, layoutFor, overLand, placeOf, type Place } from "./layout";
-import { SPRITE_PX, type HexSprites, type HexWorld } from "../../../render/hexmap";
+import { SPRITE_PX, zoomPx, type HexSprites, type HexWorld } from "../../../render/hexmap";
 
 const CITY_K = 9; // cities show from this zoom (the County Level)
 const LEVEL_K = ZOOM_LEVELS.city; // the City Level: the hexes, and every building on its own hex
@@ -185,7 +185,7 @@ function spritesNow(map: ProvinceMap, g: GameState): HexSprites {
 const layer: MapLayer = {
   beforeDraw(map, k) {
     const g = game();
-    if (!g || !tilesApi.isActive(g) || !map.hex || map.hex.hw * k < SPRITE_PX) { if (map.hexSprites.size) map.hexSprites = new Map(); return; }
+    if (!g || !tilesApi.isActive(g) || !map.hex || zoomPx(k) < SPRITE_PX) { if (map.hexSprites.size) map.hexSprites = new Map(); return; }
     map.hexSprites = spritesNow(map, g);
   },
   drawWorld(map, ctx, k) {

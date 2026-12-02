@@ -115,7 +115,8 @@ export const LEVEL_NAMES = ["", "Town", "Small city", "City", "Metropolis", "Meg
 export const levelOf = (thousands: number) => (thousands >= 5000 ? 5 : thousands >= 1500 ? 4 : thousands >= 600 ? 3 : thousands >= 250 ? 2 : 1);
 // how many of its hexes a city covers by level: a town's downtown is one, a megacity is a downtown
 // and a full ring of blocks around it. every other hex in its provinces is a building spot
-export const FOOTPRINT = [0, 1, 2, 3, 5, 7];
+// (with the 2x hexes a hex is four times the ground, so cities cover fewer of them: was 1, 2, 3, 5, 7)
+export const FOOTPRINT = [0, 1, 1, 2, 3, 4];
 export const footprintFor = (level: number) => FOOTPRINT[Math.max(0, Math.min(5, level))];
 
 export const FOUND_TOWN = { cost: 4, weeks: 12, people: 6 };
