@@ -20,9 +20,9 @@ describe("tiles", () => {
     const cook = county(game, "Cook", "IL");
     expect(tilesApi.getTile(game, cook)?.cityId).toBe("chicago");
     expect(tilesApi.city(game, cook).level).toBe(4);
-    // the slots are cook's hexes, less the five a metropolis covers
+    // the slots are cook's hexes, less the ones a metropolis covers
     expect(tilesApi.hexCount(game, cook)).toBeGreaterThan(10);
-    expect(tilesApi.slots(game, cook)).toBe(tilesApi.hexCount(game, cook) - 5);
+    expect(tilesApi.slots(game, cook)).toBe(tilesApi.hexCount(game, cook) - tilesApi.footprintFor(4));
     expect(tilesApi.coastal(game, cook)).toBe(true);
     const manhattan = county(game, "New York", "NY");
     expect(tilesApi.city(game, manhattan).level).toBe(5);
@@ -101,11 +101,12 @@ describe("tiles", () => {
   it("keeps state buildings to the state's slots and national ones to one for the country", () => {
     const { registry, game: start } = startGame(8);
     let game = start;
-    const cook = county(game, "Cook", "IL");
-    expect(tilesApi.stateSlots(game, "IL")).toEqual({ used: 0, total: 3 });
+    // los angeles: a big county with room (with the 2x hexes chicago starts nearly full)
+    const cook = county(game, "Los Angeles", "CA");
+    expect(tilesApi.stateSlots(game, "CA")).toEqual({ used: 0, total: 3 });
     const before = tilesApi.used(game, cook);
     game = step(game, registry, [{ type: "tiles/build", county: cook, kind: "steel_mill" }, { type: "tiles/build", county: cook, kind: "research_lab" }, { type: "tiles/build", county: cook, kind: "steel_mill" }]);
-    expect(tilesApi.stateSlots(game, "IL").used).toBe(3);
+    expect(tilesApi.stateSlots(game, "CA").used).toBe(3);
     expect(tilesApi.used(game, cook)).toBe(before + 3); // each stands on a hex of its own
     expect(tilesApi.whyNot(game, cook, "research_lab")).toBe("State slots full (3)");
     // one proving ground for the whole country
@@ -141,7 +142,7 @@ describe("tiles", () => {
     const hexesOf = (c: number) => tilesApi.getTile(game, c)!.items.map((b) => b.hex);
     expect(new Set(hexesOf(cook)).size).toBe(hexesOf(cook).length);
     const under = tilesApi.cityHexes(game, cook);
-    expect(under).toHaveLength(5);
+    expect(under).toHaveLength(tilesApi.footprintFor(4));
     for (const s of under) expect(hexesOf(s.county)).not.toContain(s.hex);
     // a building can go on a hex you pick, but not on one that's taken
     const pick = tilesApi.openHexes(game, cook).at(-1)!;
@@ -229,8 +230,8 @@ describe("tiles", () => {
     expect(tilesApi.bonus(game, land, b, "airfield").notes[0].why).toBe("An army base next door");
     const far = spots.findIndex((p) => Math.hypot(p[0] - spots[a][0], p[1] - spots[a][1]) > near * 2);
     if (far >= 0) expect(tilesApi.bonus(game, land, far, "airfield").jobs).toBe(0);
-    // smoke next door costs a suburb homes
-    const cook = county(game, "Cook", "IL");
+    // smoke next door costs a suburb homes (los angeles has the room for it with the 2x hexes)
+    const cook = county(game, "Los Angeles", "CA");
     const ind = tilesApi.getTile(game, cook)!.items.find((x) => x.kind === "industry")!;
     const cs = tilesApi.hexes(game, cook);
     const by = tilesApi.openHexes(game, cook).find((h) => Math.hypot(cs[h][0] - cs[ind.hex!][0], cs[h][1] - cs[ind.hex!][1]) < near);
@@ -241,6 +242,6 @@ describe("tiles", () => {
     const extra = tilesApi.bonus(game, cook, rail, "industry").jobs;
     game = step(game, registry, [{ type: "tiles/build", county: cook, kind: "industry", hex: rail }]);
     game = runDays(game, registry, 7 * 11);
-    expect(citiesApi.getCity(game, "chicago")!.bonus?.jobs).toBeGreaterThanOrEqual(12 + extra);
+    expect(citiesApi.getCity(game, "los_angeles")!.bonus?.jobs).toBeGreaterThanOrEqual(12 + extra);
   });
 });

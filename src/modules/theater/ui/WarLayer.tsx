@@ -21,7 +21,8 @@ import { politicalColor } from "../../../ui/mapkit";
 import { clockApi } from "../../clock";
 import type { GameState } from "../../../core";
 import { UNIT_PX, UnitOverlay, type UnitMark } from "./UnitOverlay";
-import { openPeaceConference, usePeaceUi } from "./peaceUi";
+import { onOpen, openPeaceConference, usePeaceUi } from "./peaceUi";
+import { Glide } from "./motion";
 
 // ---------- selection (ui only, never saved) ----------
 interface WarUi {
@@ -288,14 +289,6 @@ function spreadSpots(map: ProvinceMap, p: number, home: XY, want: number, gap: n
   return out;
 }
 
-// the middle of the hex under a point (any county): a marching stack hops hex by hex
-function snap(map: ProvinceMap, pt: XY): XY {
-  const w = map.hex!, i = w.hexAt(pt[0], pt[1]);
-  if (i < 0) return pt;
-  const [x, y] = w.center(i);
-  return [x + Math.round((pt[0] - x) / WORLD_W) * WORLD_W, y];
-}
-
 // one mark per stack for the overlay: where it stands, what it plays, what it faces
 let marksMemo: { key: unknown; sel: unknown; zoom: number; marks: UnitMark[] } | null = null;
 // a stack's figure(s): one per stack, and at the City Level as many as its county has room for (each
@@ -326,25 +319,41 @@ function marksOf(map: ProvinceMap, game: GameState): UnitMark[] {
       if (!divs.length) return;
       const kind = divs.some((d) => d.type === "armor") ? "armor" : divs.every((d) => d.type === "artillery") ? "artillery" : "infantry";
       const base = spots[gi], ids = new Set(divs.map((d) => d.id));
-      const fight = battles.find((b) => b.province === s.province || b.attackers.some((id) => ids.has(id)));
+      // attacking wins over being attacked (two stacks can be hitting each other's counties)
+      const fight = battles.find((b) => b.attackers.some((id) => ids.has(id))) ?? battles.find((b) => b.province === s.province);
       const mover = divs.find((d) => d.path.length);
-      let at = base, toward: XY | null = null, clip: UnitMark["clip"] = "idle";
+      let at = base, toward: XY | null = null, clip: UnitMark["clip"] = "idle", strike: UnitMark["strike"];
       if (fight) {
         clip = "attack";
-        // attackers face the county they hit; defenders face where the attack comes from
+        // attackers face the county they hit and push up toward it (a third of the way, more as the
+        // defense breaks); defenders face where the attack comes from
+        const attacking = fight.province !== s.province;
         const from = theaterApi.getDivisions(game).find((d) => d.id === fight.attackers[0]);
-        toward = fight.province === s.province && from ? centerOf(game, from.province) : centerOf(game, fight.province);
+        if (attacking) {
+          const target = hexIn(map, fight.province, base);
+          const defOrg = theaterApi.getDivisions(game).filter((d) => fight.defenders.includes(d.id)).reduce((t, d, _, a) => t + d.org / a.length, 0);
+          const push = 0.3 + 0.25 * (1 - defOrg);
+          // but never onto the defenders: stop a figure's width short of where they stand
+          const dx = target[0] - base[0], dy = target[1] - base[1], dist = Math.hypot(dx, dy) || 1;
+          const go = Math.min(dist * push, Math.max(0, dist - (UNIT_PX * 0.95) / map.cam.k));
+          at = [base[0] + (dx / dist) * go, base[1] + (dy / dist) * go];
+          toward = target;
+          strike = { to: target, ours: s.owner === "USA" };
+        } else toward = from ? centerOf(game, from.province) : null;
       } else if (mover) {
         clip = "move";
+        // straight along the way to the next county (the glide smooths it frame to frame)
         const next = hexIn(map, mover.path[0], base), t = Math.max(0, Math.min(1, mover.progress));
-        at = snap(map, [base[0] + (next[0] - base[0]) * t, base[1] + (next[1] - base[1]) * t]);
+        at = [base[0] + (next[0] - base[0]) * t, base[1] + (next[1] - base[1]) * t];
         toward = next;
       }
       const n = divs.length;
+      // a figure is its lead division (the first of its group), so it keeps its identity as it moves
+      const lead = [...divs].sort((a, b) => a.id.localeCompare(b.id))[0].id;
       marks.push({
-        key: `${s.province}:${s.owner}:${gi}`, unit: UNIT_OF[kind], color: colorOf(s.owner), at, toward, clip, count: n,
+        key: `${s.owner}:${lead}`, unit: UNIT_OF[kind], color: colorOf(s.owner), at, toward, clip, count: n, strike,
         strength: divs.reduce((t, d) => t + theaterApi.strength(game, d), 0) / n, org: divs.reduce((t, d) => t + d.org, 0) / n,
-        selected: divs.some((d) => sel.has(d.id)), divisions: divs.map((d) => d.id),
+        selected: divs.some((d) => sel.has(d.id)), divisions: [lead, ...divs.map((d) => d.id).filter((id) => id !== lead)],
         stance: s.owner === "USA" ? divs[0].stance : undefined,
       });
     });
@@ -359,6 +368,14 @@ export function controlOn(game: GameState): boolean {
 }
 
 // ---------- the layer ----------
+// the conference opening drops whatever troops were picked (no stray march orders over the treaty map)
+onOpen.add(() => useWarUi.getState().set({ selected: [], hover: null, border: null }));
+
+// where the counters are drawn right now (they glide), for clicks
+const counterGlide = new Glide();
+const counterAt = new WeakMap<Stack, XY>();
+let counterClock = performance.now();
+
 function stackAt(map: ProvinceMap, game: GameState, x: number, y: number): Stack | null {
   const view = viewOf(game);
   if (!view) return null;
@@ -367,13 +384,13 @@ function stackAt(map: ProvinceMap, game: GameState, x: number, y: number): Stack
     // a figure picks just its own divisions (at the City Level a stack can be several figures)
     const m = overlay.markAt(x, y);
     if (!m) return null;
-    const s = view.stacks.find((st) => m.key.startsWith(`${st.province}:${st.owner}:`));
+    const s = view.stacks.find((st) => st.divisions.some((d) => d.id === m.divisions[0]));
     if (!s) return null;
     const mine = new Set(m.divisions);
     return { ...s, divisions: s.divisions.filter((d) => mine.has(d.id)) };
   }
   for (const s of view.stacks) {
-    const [sx, sy] = map.nearestScreen(s.at);
+    const [sx, sy] = map.nearestScreen(counterAt.get(s) ?? s.at);
     if (Math.abs(sx - x) < 16 && Math.abs(sy - y) < 11) return s;
   }
   return null;
@@ -453,23 +470,13 @@ function provinceUnder(map: ProvinceMap, x: number, y: number): number | null {
 const layer: MapLayer = {
   drawWorld(map, ctx, k) {
     const game = useGameStore.getState().game;
-    if (!game) return;
+    // the peace conference has the map: no troops, arrows or front lines over the land being divided
+    if (!game || usePeaceUi.getState().warId) return;
     const view = viewOf(game);
     if (!view || (!view.stacks.length && !view.occupied.length && !view.ceded.length)) return;
     const ui = useWarUi.getState();
     const control = controlOn(game);
     const day = game.meta.day;
-
-    // ground a treaty handed over: tinted in its new holder's color, with its outline
-    for (const [p, c] of view.ceded) {
-      const path = map.pathOf(p), box = map.boxOf(p);
-      if (!path || (box && !map.inView(box))) continue;
-      ctx.fillStyle = colorOf(c);
-      // light up close, so the ground and the city still read
-      ctx.globalAlpha = map.cam.k >= ZOOM_LEVELS.county ? 0.14 : 0.4;
-      ctx.fill(path);
-      ctx.globalAlpha = 1;
-    }
 
     // occupied ground, striped in the occupier's color (not while the peace conference has the map)
     if (!usePeaceUi.getState().warId) for (const [p, c] of view.occupied) {
@@ -571,7 +578,23 @@ const layer: MapLayer = {
 
     // the counters, further out (from the County Level the overlay draws the figures)
     const sel = new Set(control ? ui.selected : []);
-    if (!figuresOn(map)) for (const s of view.stacks) counter(ctx, s, game, k, s.divisions.some((d) => sel.has(d.id)));
+    if (!figuresOn(map)) {
+      // counters glide too: toward the next county as they march, into new ground as they take it
+      const now = performance.now(), dt = Math.min(100, now - counterClock);
+      counterClock = now;
+      let moving = false;
+      for (const s of view.stacks) {
+        const ids = s.divisions.map((d) => d.id).sort();
+        const mover = s.divisions.find((d) => d.path.length);
+        let target = s.at;
+        if (mover) { const n = centerOf(game, mover.path[0]), t = Math.max(0, Math.min(1, mover.progress)) * 0.8; target = [s.at[0] + (n[0] - s.at[0]) * t, s.at[1] + (n[1] - s.at[1]) * t]; }
+        const gl = counterGlide.step(ids, target, dt, k, now);
+        moving ||= gl.moving;
+        counterAt.set(s, gl.at);
+        counter(ctx, { ...s, at: gl.at }, game, k, s.divisions.some((d) => sel.has(d.id)));
+      }
+      if (moving) map.schedule();
+    }
     // the military overlay names each army where its divisions stand, like hoi
     if (useGameStore.getState().mapMode === "military") {
       const byUnit = new Map(theaterApi.getDivisions(game).filter((d) => d.unitId && !d.landing).map((d) => [d.unitId!, d]));
@@ -587,7 +610,7 @@ const layer: MapLayer = {
         for (const d of list) count.set(d.province, (count.get(d.province) ?? 0) + 1);
         const main = [...count].sort((p, q) => q[1] - p[1] || p[0] - q[0])[0][0];
         const stack = view.stacks.find((st) => st.province === main && st.owner === "USA");
-        const mark = stack && figuresOn(map) ? marksOf(map, game).find((m) => m.key.startsWith(`${stack.province}:${stack.owner}:`)) : null;
+        const mark = stack && figuresOn(map) ? marksOf(map, game).find((m) => stack.divisions.some((d) => d.id === m.divisions[0])) : null;
         const [x, y0] = mark ? mark.at : stack ? stack.at : centerOf(game, main), y = y0 - (mark ? 78 : 40) / k;
         const text = army.name.toUpperCase(), w = ctx.measureText(text).width + 12 / k;
         ctx.fillStyle = "rgba(14,18,23,.85)";
@@ -605,7 +628,7 @@ const layer: MapLayer = {
 
   hit(map, x, y, e) {
     const game = useGameStore.getState().game;
-    if (!game) return false;
+    if (!game || usePeaceUi.getState().warId) return false;
     const ui = useWarUi.getState();
     const s = stackAt(map, game, x, y);
     // clicking our troops anywhere opens the military overlay with them selected
@@ -630,7 +653,7 @@ const layer: MapLayer = {
     const store = useGameStore.getState();
     const game = store.game;
     const ui = useWarUi.getState();
-    if (!game || !ui.selected.length || !controlOn(game)) return false;
+    if (!game || !ui.selected.length || !controlOn(game) || usePeaceUi.getState().warId) return false;
     const enemy = borderUnder(map, game, x, y);
     if (enemy) {
       const n = ui.selected.length;
@@ -656,7 +679,7 @@ const layer: MapLayer = {
 
   hover(map, x, y) {
     const game = useGameStore.getState().game;
-    if (!game) return null;
+    if (!game || usePeaceUi.getState().warId) return null;
     const ui = useWarUi.getState();
     const control = controlOn(game);
     const s = stackAt(map, game, x, y);
@@ -716,7 +739,7 @@ export function WarMap() {
       overlay?.destroy();
       overlay = new UnitOverlay(m, () => {
         const g = useGameStore.getState().game!, st = useGameStore.getState();
-        const on = figuresOn(m) && !!g;
+        const on = figuresOn(m) && !!g && !usePeaceUi.getState().warId;
         return {
           marks: on ? marksOf(m, g) : [], on,
           era: clockApi.getDate(g).year >= 1985 ? "modern" : "ww2",
@@ -724,6 +747,7 @@ export function WarMap() {
           alive: new Set(theaterApi.getDivisions(g).map((d) => d.id)),
         };
       });
+      if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).mandateTroops = overlay;
     };
     attach();
     const t = setInterval(attach, 500);

@@ -10,7 +10,7 @@ import { diplomacyApi } from "../../modules/diplomacy";
 import { citiesApi } from "../../modules/cities";
 import { eventsApi, fillText } from "../../modules/events";
 import { theaterApi } from "../../modules/theater";
-import { nationColor } from "../../modules/theater/ui";
+import { nationColor, peacePreview, usePeaceUi } from "../../modules/theater/ui";
 import type { GameState } from "../../core";
 import { useGameStore } from "../store";
 import { mapModes } from "../registry";
@@ -79,19 +79,24 @@ function buildPaint(def: MapModeDef, ctx: MapModeContext): MapPaint {
 // who holds each province abroad where it changed since 1936: land taken at a peace table, and every
 // province of a country someone annexed (the map moves the borders and recolors them). remembered
 // by what it depends on
-let holdersMemo: { ceded: unknown; ctl: string; out: Map<number, string> } | null = null;
+// while the peace conference is open, what's picked there shows as if already signed: the land
+// being taken is carved out of their country on the map
+let holdersMemo: { ceded: unknown; ctl: string; picks: string; out: Map<number, string> } | null = null;
 function holders(game: GameState, map: ProvinceMap): Map<number, string> {
   const w = map.hex;
   if (!w) return new Map();
   const ceded = theaterApi.getCeded(game);
   const ctl = diplomacyApi.getCountries(game).filter((c) => c.controller !== c.id).map((c) => `${c.id}>${c.controller}`).join(",");
-  if (holdersMemo && holdersMemo.ceded === ceded && holdersMemo.ctl === ctl) return holdersMemo.out;
+  const preview = peacePreview(game), picks = preview ? `${preview.all ?? ""}|${preview.take.join()}` : "";
+  if (holdersMemo && holdersMemo.ceded === ceded && holdersMemo.ctl === ctl && holdersMemo.picks === picks) return holdersMemo.out;
+  const taking = new Set(preview?.take ?? []);
   const out = new Map<number, string>();
   for (let p = w.counties; p < w.provinces; p++) {
-    const base = w.owner[p], c = ceded[p] ?? diplomacyApi.getController(game, base);
+    const base = w.owner[p];
+    const c = ceded[p] ?? (taking.has(p) || (preview?.all && preview.all === base) ? "USA" : diplomacyApi.getController(game, base));
     if (c && c !== base) out.set(p, c);
   }
-  holdersMemo = { ceded, ctl, out };
+  holdersMemo = { ceded, ctl, picks, out };
   return out;
 }
 
@@ -139,6 +144,9 @@ export function MapStage() {
       const wait = now ? 0 : Math.max(0, 250 - (performance.now() - lastPaint));
       paintTimer = window.setTimeout(repaint, wait);
     };
+
+    // a pick at the peace table redraws the map at once
+    const unsubPeace = usePeaceUi.subscribe(() => requestPaint(true));
 
     map.onAfterDraw = () => {
       // the report slips step aside while you look at a city up close
@@ -217,6 +225,7 @@ export function MapStage() {
     return () => {
       cancelled = true;
       unsub();
+      unsubPeace();
       clearTimeout(paintTimer);
       map.destroy();
       mapHandle.map = null;

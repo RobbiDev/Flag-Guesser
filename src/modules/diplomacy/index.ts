@@ -16,4 +16,6 @@ export const diplomacyModule: GameModule<DiplomacyState> = {
 };
 
 export { diplomacyApi };
-export type { DiplomacyState, Country, Relation, Treaty, War, Crisis, Trip, Government, Personality } from "./state";
+export type { DiplomacyState, Country, Relation, Treaty, War, Crisis, Trip, Government, Personality, Alliance, Requirements, RequirementKind, MemberRecord, Level } from "./state";
+export type { ComplianceRow, ComplianceCell } from "./api";
+export type { JoinAnswer, LeaderAction } from "./alliances";

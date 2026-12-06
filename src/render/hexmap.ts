@@ -31,6 +31,24 @@ export const WATER = 0xffff;
 // neighbors e, se, sw, w, nw, ne
 const NBE = [[1, 0], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]], NBO = [[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]];
 const TC: Record<string, RGB> = { grass: [98, 126, 62], forest: [62, 98, 50], pine: [50, 86, 58], hills: [106, 122, 68], mountain: [84, 102, 62], fields: [142, 140, 74], marsh: [80, 114, 100], desert: [186, 156, 104], scrub: [142, 136, 84], peaks: [124, 118, 106], tundra: [136, 140, 112], jungle: [50, 104, 54], ice: [226, 232, 236] };
+// for the detailed ground: how high each terrain stands (relief shading, rock and snow), and how
+// much tree cover it has (a darker, speckled canopy)
+const HEIGHT: Record<string, number> = { peaks: 1, mountain: 0.7, hills: 0.4, ice: 0.32, desert: 0.14, tundra: 0.12, scrub: 0.12 };
+const CANOPY: Record<string, number> = { forest: 1, jungle: 1, pine: 0.9, marsh: 0.3 };
+// value noise on a lattice (the same everywhere, so chunks meet without a seam)
+function lattice(x: number, y: number, s: number): number { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+function vnoise(x: number, y: number, s: number): number {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = lattice(ix, iy, s), b = lattice(ix + 1, iy, s), c = lattice(ix, iy + 1, s), d = lattice(ix + 1, iy + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+// crops for the farmland quilt
+const CROPS: RGB[] = [[170, 160, 86], [126, 150, 74], [190, 172, 104], [108, 136, 68], [150, 132, 84]];
+// two sizes of detailed ground: pixels per hex and hexes per chunk side (the closer one from DETAIL_NEAR)
+const DETAIL = [{ d: 8, size: 32 }, { d: 22, size: 12 }];
+const DETAIL_NEAR = 44; // a hex this many pixels wide on screen: the finer one
+
 // terrain sprites: tundra reads as scrub, jungle as forest, ice has none
 const TSPR: Record<string, string | null> = { tundra: "scrub", jungle: "forest", ice: null };
 const hsh = (i: number) => { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; return ((h >>> 0) % 1000) / 1000; };
@@ -200,6 +218,10 @@ export type HexSprites = Map<number, string[]>;
 // hex sizes on screen where the drawing changes: under 6px one image a hex, from 8px (the County
 // Level) the hex grid with its lines, from 16px live hexes clipped to the land, from 18px sprites
 // (the City Level). the political tint fades out between 8px and 22px, so the land shows early
+// the drawing changes with the zoom (far image, soft ground, grid, live hexes, sprites). those steps
+// were set in pixels of the first grid's hex (3000 across the world); they still are, so the zoom
+// levels stay where they were whatever size the baked hexes are now. zoomPx = that hex's size at zoom k
+export const zoomPx = (k: number) => (WORLD_W / 3000) * k;
 const GRID_PX = 8;
 export const SPRITE_PX = 18;
 const tintFor = (hexPx: number, terrain: boolean) => (terrain ? Math.max(0, Math.min(1, (22 - hexPx) / 14)) : 0.75);
@@ -214,6 +236,8 @@ export class HexPainter {
   private chunks = new Map<string, { img: HTMLCanvasElement; v: number }>();
   private borders: BakedTiles;
   private grain: CanvasPattern | null = null;
+  private details = new Map<string, HTMLCanvasElement>(); // the detailed ground, by chunk
+  private detailBudget = 0; // how many more to make this frame
   private stateOf: Uint16Array; // per province, a number per us state (0 abroad)
   private nationOf: Uint16Array; // per province, a number per owner
   private nationOwner: string[] = []; // that number back to the owner
@@ -334,7 +358,7 @@ export class HexPainter {
   private makeChunk(kind: string, c0: number, r0: number, size: number, mix: number): HTMLCanvasElement {
     const w = this.w, far = kind === "far", M = SPILL + 1, cols = size + M * 2, rows = size + M * 2;
     const col = new Float32Array(cols * rows * 3), has = new Uint8Array(cols * rows);
-    const land = kind === "lt" || kind === "lp";
+    const land = kind === "lt" || kind === "lp" || kind === "lh";
     for (let y = 0; y < rows; y++) {
       const r = r0 + y - M;
       if (r < 0 || r >= w.rows) continue;
@@ -343,6 +367,7 @@ export class HexPainter {
         let rgb: RGB | null = null;
         if (kind === "wn" || kind === "wnt") rgb = isLand ? null : this.waterColor(i, kind === "wn"); // the sea alone, no spill onto land
         else if (far) rgb = isLand ? this.landColor(i, mix) : this.waterColor(i, true);
+        else if (kind === "lh" && isLand) { const t = w.terrain(i); rgb = [(HEIGHT[t] ?? 0.08) * 255, t === "fields" ? 255 : 0, (CANOPY[t] ?? 0) * 255]; } // what the detailed ground reads: height, farmland, forest
         else if (land && isLand) rgb = kind === "lp" ? this.landColor(i, mix) : [this.landT[i * 3], this.landT[i * 3 + 1], this.landT[i * 3 + 2]];
         else if (!land && !isLand) rgb = this.waterColor(i, kind === "wp");
         if (!rgb) continue;
@@ -393,6 +418,97 @@ export class HexPainter {
     for (let i = from; i < Math.min(total, from + count); i++) this.chunk("far", i % cols, Math.floor(i / cols), terrain ? 0.8 : 0.9);
     return from + count < total;
   }
+  // ---------- the land up close: a detailed ground, made per chunk when first seen ----------
+  // the soft per-hex colors scaled up, then worked over pixel by pixel so it reads as land and not as
+  // colored tiles (robby asked): relief lit from the north west with ridges in the high ground, rock
+  // on the slopes and snow on the peaks, broad mottling, a quilt of crops on farmland, a darker
+  // speckled canopy under forest. the hex sprites still stand on top of it
+  private makeDetail(lod: number, cx: number, cy: number): HTMLCanvasElement {
+    const { d: D, size } = DETAIL[lod], c0 = cx * size, r0 = cy * size, w = this.w;
+    const color = this.makeChunk("lt", c0, r0, size, 0), field = this.makeChunk("lh", c0, r0, size, 0);
+    // the whole small image scaled up (2 px a hex across, 1 px a row), margin and all, so the
+    // smoothing and the slopes have neighbors at the edges; the chunk itself is cut out at the end
+    const sx = D / 2, sy = D * (w.rh / w.hw), W = Math.round(color.width * sx), H = Math.round(color.height * sy);
+    const tmp = document.createElement("canvas");
+    tmp.width = W; tmp.height = H;
+    const g = tmp.getContext("2d", { willReadFrequently: true })!;
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(field, 0, 0, W, H);
+    const fd = g.getImageData(0, 0, W, H).data;
+    g.clearRect(0, 0, W, H);
+    g.drawImage(color, 0, 0, W, H);
+    const id = g.getImageData(0, 0, W, H), px = id.data;
+    // where a pixel is on the grid, in hex widths (the same numbers in every chunk)
+    const u0 = c0 - 1, v0 = (r0 - 1) * (w.rh / w.hw), fine = Math.min(5, D / 3.2);
+    const hgt = new Float32Array(W * H), n1s = new Float32Array(W * H), n3s = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const q = y * W + x;
+      if (!px[q * 4 + 3]) continue;
+      const u = u0 + x / D, v = v0 + y / D;
+      const n1 = vnoise(u * 0.31, v * 0.31, 11) * 0.65 + vnoise(u * 0.9, v * 0.9, 12) * 0.35, n3 = vnoise(u * fine, v * fine, 14);
+      // ridgelines: long ones that wander (the point is pushed about first, so they don't run in a
+      // regular maze), with smaller spurs off them
+      const wu = u + (vnoise(u * 0.22, v * 0.22, 15) - 0.5) * 3.2, wv = v + (vnoise(u * 0.22, v * 0.22, 16) - 0.5) * 3.2;
+      const big = 1 - Math.abs(2 * vnoise(wu * 0.42, wv * 0.42, 13) - 1), spur = 1 - Math.abs(2 * vnoise(wu * 1.5, wv * 1.5, 17) - 1);
+      const ridge = big * big * 0.72 + spur * 0.28, base = fd[q * 4] / 255;
+      hgt[q] = base * (0.45 + 0.9 * ridge) + 0.06 * n1 + 0.02 * n3;
+      n1s[q] = n1; n3s[q] = n3;
+    }
+    const K = 0.95 * D;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const q = y * W + x, o = q * 4;
+      if (!px[o + 3]) continue;
+      const xl = x > 0 ? q - 1 : q, xr = x < W - 1 ? q + 1 : q, yu = y > 0 ? q - W : q, yd = y < H - 1 ? q + W : q;
+      // lit from the north west: ground rising to the south east faces the light
+      const lit = Math.max(0.66, Math.min(1.34, 1 + (hgt[xr] - hgt[xl] + hgt[yd] - hgt[yu]) * K));
+      const n1 = n1s[q], n3 = n3s[q], h = hgt[q], farm = fd[o + 1] / 255, trees = fd[o + 2] / 255;
+      let r = px[o], gg = px[o + 1], b = px[o + 2];
+      // broad mottling, a little warmer here and cooler there
+      const m = 0.86 + 0.28 * n1, warm = (n3 - 0.5) * 12;
+      r = r * m + warm; gg = gg * m; b = b * m - warm * 0.6;
+      if (farm > 0.12) {
+        // a quilt of crops, the plots a little askew
+        const u = u0 + x / D, v = v0 + y / D, a = u * 0.94 - v * 0.34, c = u * 0.34 + v * 0.94;
+        const crop = CROPS[Math.floor(lattice(Math.floor(a * 2.3), Math.floor(c * 3.1), 21) * CROPS.length) % CROPS.length], t = farm * 0.5;
+        r += (crop[0] - r) * t; gg += (crop[1] - gg) * t; b += (crop[2] - b) * t;
+      }
+      if (trees > 0.12) { const t = 1 - trees * (0.16 + 0.24 * n3); r *= t * 0.96; gg *= t; b *= t * 0.94; } // canopy
+      // bare rock on the high slopes, snow only along the highest ridges
+      const rock = smooth(0.42, 0.85, h) * 0.55, snow = smooth(1.13, 1.32, h) * 0.85;
+      r += (122 - r) * rock; gg += (114 - gg) * rock; b += (102 - b) * rock;
+      r *= lit; gg *= lit; b *= lit;
+      r += (240 - r) * snow; gg += (243 - gg) * snow; b += (247 - b) * snow;
+      px[o] = r < 0 ? 0 : r > 255 ? 255 : r; px[o + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; px[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    }
+    g.putImageData(id, 0, 0);
+    // the chunk: from the small image's pixel (2, 1), as wide as its hexes and half a hex more
+    const out = document.createElement("canvas");
+    out.width = Math.round((size * 2 + 1) * sx); out.height = Math.round(size * sy);
+    out.getContext("2d")!.drawImage(tmp, -Math.round(2 * sx), -Math.round(sy));
+    return out;
+  }
+  // draw the detailed ground over the view, where it's made already; a few new chunks a frame. true
+  // while some are still to come (the soft ground shows there until then)
+  private landDetail(ctx: CanvasRenderingContext2D, view: number[], k: number): boolean {
+    const w = this.w, lod = w.hw * k >= DETAIL_NEAR ? 1 : 0, size = DETAIL[lod].size;
+    const c0 = Math.max(0, Math.floor((view[0] - w.x0) / w.hw / size)), c1 = Math.min(Math.ceil(w.cols / size) - 1, Math.floor((view[2] - w.x0) / w.hw / size));
+    const r0 = Math.max(0, Math.floor((view[1] - w.y0) / w.rh / size)), r1 = Math.min(Math.ceil(w.rows / size) - 1, Math.floor((view[3] - w.y0) / w.rh / size));
+    let waiting = false;
+    for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
+      const key = `${lod}:${cx}:${cy}`;
+      let img = this.details.get(key);
+      if (!img) {
+        if (this.detailBudget <= 0) { waiting = true; continue; }
+        this.detailBudget--;
+        img = this.makeDetail(lod, cx, cy);
+        if (this.details.size > 140) for (const old of [...this.details.keys()].slice(0, 30)) this.details.delete(old);
+      } else this.details.delete(key); // back to the young end
+      this.details.set(key, img);
+      ctx.drawImage(img, w.x0 + cx * size * w.hw, w.y0 + w.r - w.rh / 2 + cy * size * w.rh, (size + 0.5) * w.hw, size * w.rh);
+    }
+    return waiting;
+  }
+
   // draw one kind of image over the view, chunk by chunk (in map units, this world copy)
   private images(ctx: CanvasRenderingContext2D, view: number[], kind: string, mix: number, alpha = 1) {
     const w = this.w, far = kind === "far", size = far ? FAR : CH;
@@ -446,13 +562,13 @@ export class HexPainter {
   // cached ground every frame, so a tile coming in doesn't repaint the ground. true while some are
   // still being made (draw again soon). up to `budget` new tiles a call
   drawBorders(ctx: CanvasRenderingContext2D, view: number[], k: number, dpr: number, budget: number): boolean {
-    if (this.w.hw * k >= GRID_PX) return false;
+    if (zoomPx(k) >= GRID_PX) return false;
     return !this.borders.draw(ctx, k, dpr, view as [number, number, number, number], budget);
   }
   // the ground (the borders zoomed out are drawn apart, drawBorders). returns true while it still needs
   // more frames
   draw(ctx: CanvasRenderingContext2D, view: number[], k: number, terrain: boolean): boolean {
-    const w = this.w, hexPx = w.hw * k;
+    const w = this.w, hexPx = zoomPx(k);
     // bilinear: these images are only ever scaled up, where "high" looks the same and costs several
     // times as much on the gpu
     ctx.imageSmoothingEnabled = true;
@@ -467,6 +583,9 @@ export class HexPainter {
       // the near images, blended into the political ones
       this.images(ctx, view, "wp", mix);
       this.images(ctx, view, "lp", mix);
+      // the land image runs a few hexes out to sea (so there's no seam): the sea alone goes back over
+      // it, or the land looks swollen past its coast at this size (robby saw it)
+      this.images(ctx, view, "wn", mix);
       this.overlay(ctx, view, 0.55);
       return false;
     }
@@ -478,10 +597,12 @@ export class HexPainter {
       this.images(ctx, view, "wt", mix);
       if (tint > 0) this.images(ctx, view, "wp", mix, tint);
       this.images(ctx, view, "lt", mix);
+      this.detailBudget = 1;
+      const more = this.landDetail(ctx, view, k);
       if (tint > 0) this.images(ctx, view, "lp", mix, tint);
-      this.overlay(ctx, view, 0.65);
+      this.overlay(ctx, view, 0.4);
       this.edges(ctx, view, k, hexPx, mix, tint);
-      return false;
+      return more;
     }
     // close: live hexes
     const tint = tintFor(hexPx, terrain), u = Math.min(1, hexPx / 84);
@@ -521,8 +642,10 @@ export class HexPainter {
     // the land, clipped to its hexes
     ctx.save(); ctx.clip(landP);
     this.images(ctx, view, "lt", mix);
+    this.detailBudget = 1;
+    const more = this.landDetail(ctx, view, k);
     if (tint > 0) this.images(ctx, view, "lp", mix, tint);
-    this.overlay(ctx, view, 0.85);
+    this.overlay(ctx, view, 0.45);
     ctx.strokeStyle = `rgba(${(196 + 9 * tint) | 0},${(178 + 44 * tint) | 0},${(128 + 107 * tint) | 0},.9)`; ctx.lineWidth = (9 * u + 2) / k; ctx.stroke(coast); // beach, only on the land side
     ctx.restore();
     ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = (1.4 * u + 0.5) / k; ctx.stroke(coast);
@@ -545,7 +668,7 @@ export class HexPainter {
     }
     // national borders last, over the terrain and buildings: each side banded in its country's color
     this.drawBorder(ctx, bands, nation, k, bandPx, corePx);
-    return false;
+    return more;
   }
   // hex edges as lines: the grid between hexes of one county, then county, state and country lines
   // and the coast (each edge once: the three on the east and south sides of every land hex, and the

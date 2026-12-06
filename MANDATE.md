@@ -45,7 +45,7 @@ This file is the single source of truth for the game. It is a living document, u
 ## 1. Status
 
 - **Current layer:** First Run complete, plus the UI and map pass from docs/HANDOFF.md. Next: playtesting, balance, the V1.1 list, the open items under each layer, then Backlog
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-02
 - **Playable right now:** the new screen from the handoff. A province map of 1,494 US provinces (the 3,142 real counties of us-atlas, small ones merged) over the 1938 world, on painted terrain with a detailed sea, with paper grain, county, state and glowing national borders, curved country names (hand-placed lines for big countries), state names that take over from the US name as you zoom, city names up close, world wrap east to west, pole limits, and 12 map modes (overlays) on their keys, each supplied by the module that owns the data. Click a state, city or country and a paper field card pins to it with real numbers and real actions (presidential visit, send the guard, curfew, perimeter, campaign stops, trade deals, embassies, envoys, sanctions, spy networks, city police, taking over city hall). The flag opens the nation view; Cabinet, Congress and Court sit in the top bar; 11 overviews live on the right rail (people, laws, budget, works, research, world, military, intelligence, police and control, elections, event log), all built from gauges, bars, portraits, seat charts, pips and chips. Events slide up in a folder with a halftone scene, a quoted official, the why chain and numbered choice cards with effect chips (keys 1 to 9). The news wire scrolls under the top bar and the news view looks like a 1930s broadsheet, a 1950s TV bulletin, a 2000s website or a live feed, by era. Cities and buildings stand on their provinces as isometric art; the Development overlay is the county builder, the Military overlay is where you order the army. Everything from the First Run is still there (see the changelog); the old left text menu and list panels are gone
 - **Last session summary:** rebuilt the map and the whole UI to match the handoff prototype, with real module data everywhere: a Canvas 2D province renderer with a color-pick buffer, a shared component kit, a plug-in contract so modules supply panels, field-card actions, file tabs, map modes and top-bar numbers, and a city editor tied to the cities module. Fixed United States v. Butler to 6 to 3 (real splits for the other historical rulings too). 83 tests pass, including a UI contract test. What's rough: the map draws in about 25ms a frame in a headless software renderer (fine on a GPU, worth a pass); counties take their state's numbers with a small wobble, since the sim works on states; roads and districts in the city editor are plans, not simulated; the event "voice" picks the official by the event's kicker. What's next: playtest the new screen, then the V1.1 list.
 
@@ -138,7 +138,7 @@ you start Jan 1, 1936 as FDR. unemployment is high, the New Deal is under fire f
 
 - [x] **done when:** you can make a deal with the uk, sanction japan, and watch germany push europe toward war on its own.
 - [ ] majors get real regions on the map (right now a country is one diplomatic unit; its colonies are drawn but not separate)
-- [ ] blocs as full objects (members vote on sanctions, joint wars), world assembly votes and resolutions
+- [~] blocs as full objects: alliances are in (see "Diplomacy overhaul: alliances"); members voting on sanctions and world assembly votes and resolutions are still to do
 - [ ] subjects (puppets, protectorates, satellites) beyond the simple "puppet" war goal
 - [ ] summits as scenes for any big deal, not just buenos aires
 - [ ] casus belli and infamy for wars the player starts
@@ -439,6 +439,21 @@ modules: `police`, `policy`, `territory`, `regime`, `justice`, `localgov`, `unre
 - [ ] diplomatic request tiles (blue, a flag plate) once ai countries make requests; ArtTile already takes a flag
 - [ ] photos for the dispatch slips and the news ticker header
 - [ ] more photos per kind, so two strikes in a row don't look the same
+
+### Diplomacy overhaul: alliances (Robby asked)
+
+- [x] alliances are real things in the sim (name, leader, members, founding day, color) and replace the loose alignment string as who is with whom. the 1936 blocs (Allies, Axis, Comintern) start as alliances run by their ai leaders; `alignment` is kept in step for old code and old saves build alliances from it
+- [x] found an alliance (name and color), invite countries; they say yes or no from opinion, trust, ideology, fear and how much the alliance asks, and the answer with its reasons shows before you ask
+- [x] four requirements a leader sets: a minimum army for the size of the economy, yearly dues to the leader, joining the alliance's wars, and shunning a named rival. members comply each month as far as they are willing; heavy demands build strain and drive them out
+- [x] compliance report: per member and per requirement, a dot, twelve monthly bars, a trend arrow and one line of why. warn, sanction or expel, each with its price shown
+- [x] members join when one is attacked; a puppet joins its master's alliance; ai leaders tighten their rules when war is near, lean on laggards, and ask neighbors in when the world is frightened
+- [x] the player can ask to join an ai alliance or be asked in, is held to its rules like anyone, and can leave
+- [x] the diplomacy screen rebuilt: Overview, Alliances, Countries, Wars and crises. the country page shows alliance and standing first, then actions in four groups with costs
+- [x] alliances view of the political map (key 7, or the Countries / Alliances switch in the lens) with a legend
+- [ ] members voting on things (sanctions, who gets in), and a say in the leader's wars
+- [ ] the common fund paying members at war, not only the leader
+- [ ] ai members trade with each other for real, so "trading with the rival" is more than a flag
+- [ ] alliance colors on the peace conference and the theater's front lines
 
 ### V1.1 (ideas after the UI pass)
 
@@ -1047,7 +1062,7 @@ Diplomacy runs on three numbers per country pair (opinion, trust and leverage), 
 | Agreement | What it does |
 | --- | --- |
 | Non-aggression pact | Both sides promise not to attack for X years |
-| Defensive alliance | Join the war if the other is attacked |
+| Defense pact | Two countries: join the war if the other is attacked. Needs two thirds of the Senate |
 | Full alliance | Join each other's wars, offensive ones included |
 | Military access | Move troops through their land |
 | Basing rights | Station your forces in their country |
@@ -1060,6 +1075,23 @@ Diplomacy runs on three numbers per country pair (opinion, trust and leverage), 
 | Extradition and intel sharing | Hunt rebels and spies across borders |
 
 Every treaty has a **length**, **terms** and a **break cost**. You can renegotiate when the deal comes up for renewal.
+
+#### Alliances
+
+An alliance is a standing group of countries, not a treaty between two. It has a name, a leader, members, a founding day and a color. It is the one answer to "who is with whom": the old `alignment` label on a country is just the id of its alliance, kept in step.
+
+- **From the start:** the Allies (led by Britain), the Axis (Germany) and the Comintern (the Soviets) exist in 1936, run by their ai leaders.
+- **Standing together:** attack a member and the others join its side (a cautious one may stay home in a calm world). In a crisis only signed defense pacts and guarantees count; the wider alliance moves once shooting starts. Two countries already fighting on the same side never open a second war on each other.
+- **Founding:** the player can found one for 25 influence (young voters cool a little: "entangling alliances"), pick its name and color, and lead it. A country we have made our puppet comes in with us.
+- **Invitations (15 influence):** a country adds up how much it likes the leader, whether it trusts our word, whether its government is like the leader's, how frightened it is (world tension, a stronger hostile neighbor, a crisis or war at its door), what the alliance demands, whether it would have to leave another alliance, and whether it would rather stay neutral. 35 or more and it joins. The sum is not random, so the screen shows the answer and every reason before you ask. A refusal names the biggest thing in the way.
+- **Requirements** the leader sets, four of them: keep an army (3K, 6K or 12K soldiers per $1B of economy), pay dues (0.5%, 1% or 2% of the economy a year, to the leader), fight the alliance's wars, and shun a named rival (no trade or pacts).
+- **Compliance:** once a month each member decides how far to go along. Its willingness comes from its opinion of the leader, its stability, how heavy the demands are, how much they already chafe, and whether war is near. Willing members raise men toward the pledge, pay in full, join wars and cut off the rival; unwilling ones pay half or nothing and drag their feet. Every requirement gets a score for the month, twelve months are kept, and each has one line of why ("army 40% under the pledge", "paid in full", "trading with Germany").
+- **Strain:** heavy demands on an unwilling member build strain and cost the leader its goodwill; light ones ease it. Past 85 the member walks out. A puppet does as it is told.
+- **The leader's tools:** warn (free: they try harder for six months, a little goodwill lost), sanction (10 influence: they try much harder for a year, their economy shrinks 3% and they resent it), expel (they never forgive it, and throwing out a member in good standing shakes the rest). The leader can also call the allies into a war (10 influence); the unwilling may refuse.
+- **Ai leaders** set rules to their temperament, tighten them when war is near, warn and expel laggards, and ask a neighboring country in now and then once tension passes 45.
+- **Being a member:** the player can ask to join an alliance (same sum, from their side) or be asked in when the world looks dangerous. We are then held to its rules: our army is measured, dues leave the Treasury each month unless we stop paying, the rival means sanctions, and its wars are ours to join. Fall behind and the leader warns us, then throws us out.
+- **On the map:** the political map has an Alliances view (key 7, or the switch in the lens): each alliance in its color with its leader a shade darker, everyone else a neutral tan, and a legend with ours first.
+- **The screen:** Diplomacy has four tabs. Overview (tension, the alliances, the powers, anything waiting on you), Alliances (ours with its rules, the compliance table, who to invite, its wars; the others to read and ask into), Countries (alliance and standing first, then actions grouped as Relations, Deals, Money and arms, Pressure, each with its cost; trips as three steps; war behind a two-click confirm that lists who else you would be fighting), and Wars and crises.
 
 #### Economic diplomacy
 
@@ -1196,7 +1228,7 @@ Every country is a **data file** listing its regions, population groups, industr
 - **Look:** muted country colors, paper grain over everything at 22% overlay, a faint graticule, county lines after one zoom step, thin state lines (rebuilt from county owners whenever states merge or split), a thick dark national border with a light core, and a vignette. Switching modes cross-fades.
 - **Camera:** Miller projection. The world draws once per copy that touches the screen, so it wraps east to west; up and down stop at 84 N and 62 S. Zoom runs from 0.5 to 1400 with the wheel, pinch, double click, the - and = keys (+ too, toward the cursor when it's over the map) and the lens buttons.
 - **Labels:** country names in Archivo 800, dark with a thin light edge. Each one is placed automatically on the longest near-level line inside the country (a distance field) and curved gently along its middle; Canada, Mexico, Greenland, the Soviet Union, Brazil, China, Australia, Argentina, Chile, Norway, Japan and the Dutch East Indies use hand-placed lines (labelPins). The US name fades out after one zoom step while state names fade in at each state's deepest point; city names show up close.
-- **Map modes:** Borders, States, Cities, Unrest, Support (pick a group), Jobs, Infrastructure, Army, Crime and police, Votes, Diplomacy, Intel and Terrain, on keys 1 to 0, Q, W and E (number keys pick choices while an event is open). Each one lives in its module's `ui/mapModes.ts` and gives its lens icon, a color per state (counties wobble a little around it) or per county, a color per country, a legend, optional icons (bases, perimeters, rail lines, city circles) and the hover line. Adding a mode never touches the renderer.
+- **Map modes:** Borders, States, Cities, Unrest, Support (pick a group), Jobs, Infrastructure, Army, Crime and police, Votes, Diplomacy, Intel and Terrain, on keys 1 to 0, Q, W and E (number keys pick choices while an event is open). The Political mode has a second view, Alliances (key 7), switched in the lens head. Each one lives in its module's `ui/mapModes.ts` and gives its lens icon, a color per state (counties wobble a little around it) or per county, a color per country, a legend, optional icons (bases, perimeters, rail lines, city circles) and the hover line. Adding a mode never touches the renderer.
 
 ### The UI
 
@@ -1341,6 +1373,18 @@ Nothing open right now.
 
 Newest first. One line per change: date, what changed, why.
 
+- 2026-12-02: the land looks like land under the tiles (Robby asked): from the County Level in, the ground is a detailed image made in code per chunk (src/render/hexmap.ts, makeDetail), the soft per-hex colors scaled up and worked over pixel by pixel: relief lit from the north west with long wandering ridgelines in the high ground, bare rock on the slopes and snow only along the highest ridges, broad mottling, a quilt of crops on farmland, a darker speckled canopy under forest. two sizes (8 and 22 pixels a hex), made one a frame as they come into view (10 to 18 ms each) over the soft ground, which shows until then. the hex sprites stand on top as before
+- 2026-12-02: hexes twice as wide, kept (Robby asked, and liked it): the grid is baked at 1500 across the world instead of 3000 (a 27 km hex; HEX_COLS=3000 node tools/map/bake-hexmap.mjs then bake-abroad-spots.mjs would put the old one back), the zoom levels stay where they were (the drawing steps are tied to the zoom, not the hex's pixels), the shallows keep their width, and cities cover fewer hexes (1, 1, 2, 3, 4 by level, was 1, 2, 3, 5, 7). a median us county has 11 build spots instead of 42, and the biggest cities start nearly full (chicago 2 open spots, manhattan none): they grow by annexing the county next door
+- 2026-12-02: the land no longer swells past its coast as you zoom in: between the far view and the hexes (6 to 8px hexes) the soft land image ran three hexes out to sea with nothing over it, so the sea alone is drawn back on top there, as it already was closer in; and the zoom goes in further, to 125 (an 84px hex, was 84 and a 56px hex) (Robby asked)
+- 2026-12-02: the peace conference shows land being taken as you pick it (Robby asked): a clicked province is carved out of their country at once, in the same blue as the us land beside it with the border moved around it (a white edge marks it as part of this treaty); after the peace, land we took takes the color of the us county it touches (not a country's flat blue, and no more tint on top) and is outlined like a state. while the conference is open it has the whole map: no troops, arrows or front lines are drawn, any picked troops are let go, and hovering no longer offers march orders. the panel redone again: the war score as a budget (what's left, a bar split into land, country and treaties), one switch for what a click does (take it, or make a military zone), the picked land as a ledger (flip a row between ours and zone, or give it back), the rest of the country as three rows, treaties as checkboxes, and the whole treaty in a plain sentence above Sign
+- 2026-12-02: fluid fighting (Robby asked: troops teleported all over): every figure and counter glides from where it was drawn to where the sim has it (src/modules/theater/ui/motion.ts), walking with its move clip, instead of hopping hex by hex or jumping into a county it just took; a division that splits off slides out of its stack; while anything moves or fights the troops draw every frame. battles: attackers push up toward the county they hit (stopping short of the defenders), both sides fire with muzzle flashes and tracers, shells arc over and burst with a shockwave, smoke, thrown dirt and scorch marks that fade; a fight over in a day keeps firing a moment longer so it reads
+- 2026-12-02: alliances are real now: the Allies, the Axis and the Comintern exist from 1936 with leaders and members, attack one member and the rest join in, and a puppet follows its master into his alliance (Robby asked)
+- 2026-12-02: you can found your own alliance (name it, pick its color) for 25 influence and invite countries for 15 each; the screen shows whether they would say yes and every reason before you ask, and a refusal says why in plain words (Robby asked)
+- 2026-12-02: alliance leaders set what members owe: a minimum army for their economy, yearly dues, joining the alliance's wars, and shunning a named rival. members keep up as far as they are willing; ask too much of someone who dislikes you and they walk out (Robby asked)
+- 2026-12-02: a compliance report for every alliance: each member, each requirement, a dot, the last twelve months as bars, a trend arrow and one line of why; the leader can warn, sanction or expel a member, and call the allies into a war, each with its cost beside the button (Robby asked)
+- 2026-12-02: we can ask to join someone else's alliance or be asked in when the world looks dangerous; an invitation waits under the Diplomacy button's badge, and as a member we are held to the leader's rules (Robby asked)
+- 2026-12-02: the World panel is now the Diplomacy screen with four tabs (Overview, Alliances, Countries, Wars and crises); a country's page shows its alliance and standing first, then actions in four groups with their costs, trips as three numbered steps, and declaring war takes two clicks and lists who else you would fight (Robby asked)
+- 2026-12-02: the political map has an Alliances view like hoi: press 7 or use the Countries / Alliances switch in the lens; each alliance in its color, the unaligned in tan, with a legend that lists ours first (Robby asked)
 - 2026-12-01: the game stays paused while the peace conference is open: it pauses when it appears, and play, a speed key or a save loading can't start the clock again ("Sign the peace or close the conference first") until you sign or close it (Robby asked)
 - 2026-12-01: we can build abroad: on land we took or annexed (anything but state and national buildings, towns too), and military buildings only in our military zones and on our puppets' land; build mode picks those provinces like counties, each has up to 30 spots near its middle (tools/map/bake-abroad-spots.mjs adds them to hexes.json) (Robby asked)
 - 2026-12-01: land that changes hands moves the map with it: provinces taken at a peace table and whole annexed countries take the new holder's color, and the national borders (and their colored bands) move; a puppet keeps its own color under a pale wash of ours on the political map (Robby asked)
@@ -1460,6 +1504,18 @@ Newest first. One line per change: date, what changed, why.
 
 Calls Claude Code made on its own, each with a one line reason.
 
+- alliance ids for the three 1936 blocs are the old alignment strings ("allies", "axis", "comintern") and `country.alignment` is written from membership after every change, so old code, old events and old saves keep reading right
+- whether a country joins an alliance is a plain sum with no dice, so the screen can show the real answer and its reasons before the player spends influence
+- founding an alliance is an executive act (influence and a hit with young voters), not a Senate treaty: the two-country defense pact keeps the two thirds vote
+- in a crisis only signed defense pacts and guarantees back the target; the wider alliance joins once war is declared. otherwise the Allies turned the Sudetenland into a war in 1938 every game
+- ai leaders only ask in neighbors of a member with an army of 10K or more, never below tension 45, and careful governments weigh neutrality heavily: without that the Allies swallowed Switzerland, Liberia and half of Latin America by 1941
+- ai members answer a leader's war of choice slowly (about 15% a month times willingness) and a defensive war quickly (50%), so Italy and Japan join Germany's war months later, not the same day
+- dues go to the leader only (our Treasury, or an ai leader's army at $20M per thousand men); paying members at war is on the to-do list
+- ai countries don't trade with each other in the sim, so "trading with the rival" is a flag a member flips when it complies (and loses 1% of its economy once); for us it means sanctions on the rival
+- the military module tells diplomacy our men under arms once a month (diplomacy/army_change with `set`), so an alliance we join can hold us to its army pledge without diplomacy reading military state
+- a war goal of "puppet" between ai countries now also writes a puppet treaty, so the beaten country stays in its master's alliance instead of leaving over ideology
+- the alliances map view is a variant of the political mode (`variantOf` on MapModeDef): it shares the lens button and gets a switch in the lens head, and the lens now draws a mode's swatch legend for variants
+- the selected country and tab in the Diplomacy screen are local to the screen and reset when it closes
 - the engine clones the whole game once per step (structuredClone) and module handlers mutate their private copy in place, then return it. simple to write, still pure from outside
 - cross-module requests ("add a modifier", "spend capital") are bus events the target handles in onEvent. one mechanism instead of two
 - events raised while handling events are delivered the next day, so the bus can never loop

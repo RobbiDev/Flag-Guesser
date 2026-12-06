@@ -25,7 +25,7 @@ export const ACTIONS: ActionInfo[] = [
   { id: "recall_ambassador", label: "Recall ambassador", influence: 2, needsEmbassy: true, cooldown: 60, description: "A formal protest." },
   { id: "trade_agreement", label: "Trade agreement", influence: 15, needsEmbassy: true, minOpinion: 0, cooldown: 180, description: "Lower tariffs both ways. Both economies grow." },
   { id: "non_aggression", label: "Non-aggression pact", influence: 18, needsEmbassy: true, minOpinion: -20, cooldown: 365, description: "Both promise not to attack, for ten years." },
-  { id: "defensive_alliance", label: "Defensive alliance", influence: 40, needsEmbassy: true, minOpinion: 40, cooldown: 365, description: "A treaty. Needs two thirds of the Senate, and isolationists will howl." },
+  { id: "defensive_alliance", label: "Defense pact", influence: 40, needsEmbassy: true, minOpinion: 40, cooldown: 365, description: "A two-country promise to fight if either is attacked. Needs two thirds of the Senate." },
   { id: "military_access", label: "Military access", influence: 20, needsEmbassy: true, minOpinion: 20, cooldown: 365, description: "Move troops through their land." },
   { id: "guarantee", label: "Guarantee independence", influence: 25, minOpinion: -10, cooldown: 365, description: "If they're attacked, you're expected to fight." },
   { id: "arms_deal", label: "Sell arms", influence: 6, minOpinion: 10, cooldown: 90, description: "Money for us, guns for them. The Neutrality Act may say no." },

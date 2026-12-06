@@ -88,6 +88,7 @@ export interface MapModeContext {
 }
 export interface MapModeDef {
   terrain?: boolean; // paint the land under north america and show the colors see-through
+  variantOf?: string; // another way to color that mode's map: it shares its lens button, with a switch in the lens head
   key: string; // 1 to 0, Q, W, E
   id: string;
   name: string;

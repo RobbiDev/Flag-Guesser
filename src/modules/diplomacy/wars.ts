@@ -3,7 +3,8 @@
 
 import { isActive, type ModuleContext } from "../../core";
 import { adjustTension } from "./actions";
-import { alliesOf, guarantorsOf, power } from "./model";
+import { leaveAlliance, moveToAlliance } from "./alliances";
+import { allianceOf, alliesOf, enterWar, fightingAlongside, guarantorsOf, pactAlliesOf, power, sameAlliance } from "./model";
 import type { Crisis, DiplomacyState, War } from "./state";
 
 export function declareWar(state: DiplomacyState, attacker: string, defender: string, goal: War["goal"], ctx: ModuleContext, label?: string): War | null {
@@ -19,10 +20,17 @@ export function declareWar(state: DiplomacyState, attacker: string, defender: st
   }
   if (state.wars.some((w) => (w.attackers.includes(attacker) && w.defenders.includes(defender)) || (w.attackers.includes(defender) && w.defenders.includes(attacker)))) return null;
   const day = ctx.game.meta.day;
+  // turning on a fellow member breaks the alliance for whoever did it (a leader throws the victim out instead)
+  if (sameAlliance(state, attacker, defender)) {
+    const alliance = allianceOf(state, attacker)!;
+    if (alliance.leader === attacker) leaveAlliance(state, defender, ctx, `${a.name} turned on it`, true);
+    else leaveAlliance(state, attacker, ctx, `it attacked ${d.name}`);
+    if (attacker === "USA") for (const m of alliance.members) if (state.us[m]) state.us[m].trust = Math.max(0, state.us[m].trust - 15);
+  }
   const defenders = [defender];
   for (const ally of [...new Set([...alliesOf(state, defender), ...guarantorsOf(state, defender)])]) {
     if (ally === "USA" || ally === attacker || defenders.includes(ally)) continue;
-    if (state.countries[ally]?.controller !== ally) continue;
+    if (state.countries[ally]?.controller !== ally || fightingAlongside(state, ally, attacker)) continue;
     // cautious allies sometimes find a reason to stay home when the world is calm
     if (state.countries[ally].leader.personality === "cautious" && state.tension < 45 && ctx.rng.chance(0.5)) continue;
     defenders.push(ally);
@@ -37,17 +45,14 @@ export function declareWar(state: DiplomacyState, attacker: string, defender: st
     if (id !== attacker && state.assembly.members.includes(id)) state.aiOpinion[id][attacker] = (state.aiOpinion[id][attacker] ?? 0) - 15;
   }
   if (state.assembly.members.includes(attacker)) state.assembly.members = state.assembly.members.filter((m) => m !== attacker);
-  if (alliesOf(state, defender).includes("USA") || guarantorsOf(state, defender).includes("USA")) {
+  if (attacker !== "USA" && (alliesOf(state, defender).includes("USA") || guarantorsOf(state, defender).includes("USA"))) {
     ctx.emit({ type: "diplomacy/ally_attacked", payload: { warId: war.id, country: defender, countryName: d.name, attacker, attackerName: a.name } });
   }
   return war;
 }
 
 export function joinWar(state: DiplomacyState, warId: string, country: string, side: "attackers" | "defenders", ctx: ModuleContext) {
-  const war = state.wars.find((w) => w.id === warId);
-  if (!war || war.attackers.includes(country) || war.defenders.includes(country)) return;
-  war[side].push(country);
-  ctx.emit({ type: "diplomacy/joined_war", payload: { warId, country, side } });
+  enterWar(state, warId, country, side, ctx);
 }
 
 export function annex(state: DiplomacyState, annexer: string, target: string, ctx: ModuleContext) {
@@ -59,6 +64,7 @@ export function annex(state: DiplomacyState, annexer: string, target: string, ct
   state.countries[annexer].gdp = Math.round((state.countries[annexer].gdp + t.gdp * 0.6) * 100) / 100;
   t.army = 0;
   state.treaties = state.treaties.filter((tr) => tr.a !== target && tr.b !== target);
+  leaveAlliance(state, target, ctx, `swallowed by ${state.countries[annexer].name}`);
   state.assembly.members = state.assembly.members.filter((m) => m !== target);
   for (const war of state.wars) {
     war.attackers = war.attackers.filter((x) => x !== target);
@@ -95,7 +101,13 @@ function endWar(state: DiplomacyState, war: War, winner: "attackers" | "defender
       if (t) {
         t.gdp = Math.round(t.gdp * 0.8 * 100) / 100;
         t.stability = Math.max(0, t.stability - 0.2);
-        if (war.goal === "puppet") t.alignment = state.countries[lead].alignment;
+        // a country beaten into a puppet follows its new master into his alliance
+        const bloc = allianceOf(state, lead);
+        if (war.goal === "puppet" && lead !== "USA") {
+          if (!state.treaties.some((x) => x.kind === "puppet" && x.b === t.id)) state.treaties.push({ id: `treaty_${state.nextId++}`, kind: "puppet", a: lead, b: t.id, startDay: ctx.game.meta.day });
+          if (bloc) moveToAlliance(state, bloc.id, t.id, ctx, "was brought in by force", `it was beaten and answers to ${state.countries[lead].name} now`);
+          else leaveAlliance(state, t.id, ctx, `it was beaten and answers to ${state.countries[lead].name} now`);
+        }
       }
     }
   }
@@ -147,7 +159,9 @@ export function weeklyWars(state: DiplomacyState, ctx: ModuleContext) {
     if (c.civilWar.progress >= 100) {
       c.government = c.civilWar.rebels;
       c.leader = { name: `Generalissimo ${ctx.rng.pick(["Moreno", "Castillo", "Varela", "Aranda"])}`, personality: "paranoid", real: false };
-      c.alignment = c.civilWar.rebels === "fascist" ? "axis" : c.alignment;
+      // the winners owe nothing to the old government's friends, and the fascist powers warm to a fascist win
+      leaveAlliance(state, c.id, ctx, "a new government after the civil war");
+      if (c.civilWar.rebels === "fascist") for (const m of Object.keys(state.aiOpinion)) if (state.countries[m].government === "fascist" && m !== c.id) state.aiOpinion[m][c.id] = (state.aiOpinion[m][c.id] ?? 0) + 30;
       c.stability = 0.4;
       delete c.civilWar;
       adjustTension(state, 4, `The civil war in ${c.name} is over`, ctx.game.meta.day);
@@ -167,7 +181,8 @@ export function dailyCrises(state: DiplomacyState, ctx: ModuleContext) {
       state.crises = state.crises.filter((c) => c.id !== crisis.id);
       continue;
     }
-    const guarantors = [...new Set([...guarantorsOf(state, target.id), ...alliesOf(state, target.id)])].filter((g) => g !== "USA");
+    // a crisis is faced down by whoever signed for the target. the wider alliance only moves once shooting starts
+    const guarantors = [...new Set([...guarantorsOf(state, target.id), ...pactAlliesOf(state, target.id)])].filter((g) => g !== "USA");
     // cautious governments don't want to fight over a faraway country, until the world gets truly frightening
     const resolve = (id: string) => (state.countries[id]?.leader.personality === "cautious" && state.tension < 75 ? 0.3 : 1);
     const backing = guarantors.reduce((sum, id) => sum + (state.countries[id]?.controller === id ? power(state.countries[id]) * resolve(id) : 0), 0);

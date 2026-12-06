@@ -1,0 +1,169 @@
+/* the diplomacy screen: overview, alliances, countries, wars. paper look, same tokens as the rest. */
+
+.fp-body > div.dip{max-width:1320px;columns:auto}
+.dip .ptabs{margin-top:0}
+.dip .good{color:#2f5a2c}.dip .bad{color:#7a2a20}.dip .warn{color:#8a5a1a}.dip .blue{color:#2f4f7a}
+.paper .dtitle{font:700 26px/1.1 "Playfair Display",Georgia,serif;text-transform:none;letter-spacing:0;margin:0 0 4px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dfine{font:14px/1.45 Inter;color:#4d4333;margin:6px 0}
+.dflag{width:24px;height:16px;object-fit:cover;border:1px solid rgba(42,35,26,.55);flex:none;vertical-align:middle}
+.dfn{display:inline-flex;align-items:center;gap:7px;font:600 15px Inter;color:#2a231a;min-width:0}
+.dfn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.dfn.link{border:0;background:none;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(42,35,26,.35);text-underline-offset:3px}
+button.dfn.link:hover{text-decoration-color:#2a231a}
+.dsq{display:inline-block;width:14px;height:14px;border:1.5px solid #2a231a;flex:none;vertical-align:-2px;margin-right:6px}
+.dtag{display:inline-flex;align-items:center;gap:6px;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;padding:2px 8px 2px 4px;border:1.5px solid rgba(42,35,26,.6);background:rgba(255,255,255,.3);color:#2a231a;white-space:nowrap}
+.dtag i{width:12px;height:12px;border:1px solid rgba(42,35,26,.7)}
+.dtag.none{color:#4d4333;border-style:dashed}
+button.dtag.link{cursor:pointer}button.dtag.link:hover{background:rgba(255,255,255,.55)}
+
+/* two columns: overview and wars */
+.dover{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 36px;align-items:start}
+@media(max-width:1000px){.dover{grid-template-columns:minmax(0,1fr)}}
+.dbloc{display:grid;grid-template-columns:12px minmax(0,1fr);gap:12px;width:100%;text-align:left;border:1.5px solid rgba(42,35,26,.5);background:rgba(255,255,255,.12);padding:0;margin-top:8px;cursor:pointer;color:#2a231a}
+.dbloc:hover{background:rgba(255,255,255,.3)}
+.dbloc > i{align-self:stretch}
+.dbloc > span{display:block;padding:9px 12px 10px 0;min-width:0}
+.dbloc b{display:block;font:700 18px/1.2 "Source Serif 4",Georgia,serif}
+.dbloc small{display:block;font:13.5px Inter;color:#4d4333}
+.dbloc.none > i{margin:8px 0 8px 8px;width:14px;height:14px;align-self:center}
+.dflags{display:flex;flex-wrap:wrap;gap:3px;margin:7px 0 6px;align-items:center}
+.dflags em{font:600 12px Inter;font-style:normal;color:#4d4333;margin-left:3px}
+.dpower{display:block;height:6px;background:rgba(42,35,26,.14);border:1px solid rgba(42,35,26,.35)}
+.dpower u{display:block;height:100%}
+.dpowers{display:flex;flex-direction:column}
+.dp-row{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(110px,1fr) minmax(60px,1fr) 38px 92px;gap:10px;align-items:center;border:0;border-bottom:1px dashed rgba(42,35,26,.35);background:none;padding:7px 4px;cursor:pointer;text-align:left;color:#2a231a}
+.dp-row:hover{background:rgba(255,255,255,.28)}
+.dp-row .dtag{justify-self:start;max-width:100%;overflow:hidden}
+.dp-bar{height:12px;background:rgba(42,35,26,.12);border:1px solid rgba(42,35,26,.4)}
+.dp-bar u{display:block;height:100%}
+.dp-row b{font:700 14px Inter;text-align:right;font-variant-numeric:tabular-nums}
+.dp-row em{font:700 13px "Barlow Condensed";font-style:normal;text-transform:uppercase;letter-spacing:.05em;color:#4d4333}
+
+/* a list on the left, a page on the right */
+.dsplit{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.dsplit{grid-template-columns:minmax(0,1fr)}}
+.dside{display:flex;flex-direction:column;gap:5px}
+.dside > button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px;align-items:center;text-align:left;border:1.5px solid rgba(42,35,26,.5);background:rgba(255,255,255,.12);padding:8px 10px;cursor:pointer;color:#2a231a}
+.dside > button:hover{background:rgba(255,255,255,.3)}
+.dside > button[aria-pressed=true]{background:#2a231a;color:var(--paper)}
+.dside > button[aria-pressed=true] small{color:#cbbf9f}
+.dside > button[aria-pressed=true] .dsq{border-color:var(--paper)}
+.dside b{display:block;font:700 16px/1.2 "Source Serif 4",Georgia,serif}
+.dside small{display:block;font:13px Inter;color:#4d4333}
+.dside input{width:100%}
+.dlist{display:flex;flex-direction:column;max-height:calc(100vh - 330px);overflow:auto;border:1.5px solid rgba(42,35,26,.4)}
+.dl-row{display:grid;grid-template-columns:24px minmax(0,1fr) 14px 36px;gap:8px;align-items:center;border:0;border-bottom:1px dashed rgba(42,35,26,.3);background:none;padding:5px 8px;cursor:pointer;text-align:left;font:500 14px Inter;color:#2a231a}
+.dl-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-row .dsq{margin:0}
+.dl-row b{text-align:right;font:600 13px Inter;font-variant-numeric:tabular-nums}
+.dl-row:hover{background:rgba(255,255,255,.3)}
+.dl-row[aria-pressed=true]{background:#2a231a;color:var(--paper)}
+.dl-row[aria-pressed=true] b{color:var(--paper)}
+.dpage{min-width:0}
+.dhead{border-left:10px solid;padding-left:14px;margin-bottom:6px}
+.dhead .note2{margin:2px 0}
+.dhead .dfn{font-size:16px;vertical-align:-3px}
+
+/* numbered steps, choices with their cost */
+.dstep{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;margin:12px 0}
+.dnum{width:28px;height:28px;display:grid;place-items:center;background:#2a231a;color:var(--paper);font:700 15px Inter;border-radius:50%}
+.dstep-t{font:800 16px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;margin:4px 0 6px}
+.dchoice{display:inline-flex;flex-direction:column;align-items:flex-start;min-height:38px;padding:4px 12px;border:1.5px solid #2a231a;background:rgba(255,255,255,.2);cursor:pointer;color:#2a231a;text-align:left}
+.dchoice span{font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em}
+.dchoice small{font:500 12.5px Inter;color:#4d4333}
+.dchoice:hover:not(:disabled){background:rgba(255,255,255,.45)}
+.dchoice:disabled{opacity:.5;cursor:not-allowed}
+.dchoice.danger{border-color:#7a2a20}.dchoice.danger span{color:#7a2a20}
+.dconfirm{border:1.5px solid #7a2a20;background:rgba(122,42,32,.07);padding:8px 12px;max-width:560px}
+.dconfirm p{font:14.5px/1.4 "Source Serif 4",Georgia,serif;margin:0}
+.dswatches{display:flex;gap:8px}
+.dswatch{width:38px;height:28px;border:2px solid rgba(42,35,26,.5);cursor:pointer}
+.dswatch[aria-pressed=true]{outline:3px solid #2a231a;outline-offset:2px}
+.dbtnrow{display:flex;flex-wrap:wrap;gap:6px}
+.dseg{display:inline-flex;flex-wrap:wrap}
+.dseg button{min-height:32px;padding:2px 12px;border:1.5px solid #2a231a;margin-left:-1.5px;background:rgba(255,255,255,.14);cursor:pointer;font:700 14px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em;color:#2a231a}
+.dseg button:first-child{margin-left:0}
+.dseg button[aria-pressed=true]{background:#2a231a;color:var(--paper)}
+.dseg button:hover:not([aria-pressed=true]){background:rgba(255,255,255,.4)}
+
+/* what we ask */
+.dreq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:8px 0;border-bottom:1px dashed rgba(42,35,26,.35)}
+.dreq b{font:700 17px/1.2 "Source Serif 4",Georgia,serif;display:block}
+.dreq small{font:14px Inter;color:#4d4333}
+.dasks{margin:4px 0 0;padding-left:20px;font:15.5px/1.5 "Source Serif 4",Georgia,serif}
+
+/* the compliance report */
+.dreport{display:grid;column-gap:14px;align-items:start}
+.dr-h{font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:#4d4333;border-bottom:1.5px solid #2a231a;padding-bottom:3px}
+.dr-row{display:contents}
+.dr-c{padding:8px 0;border-bottom:1px dashed rgba(42,35,26,.35);min-width:0;align-self:stretch}
+.dr-c small{display:block;font:13px/1.3 Inter;color:#4d4333;margin-top:2px}
+.dr-line{display:flex;align-items:center;gap:7px}
+.dr-wide{grid-column:1/-1;padding:4px 0 10px;border-bottom:1px dashed rgba(42,35,26,.35)}
+.ddot{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid rgba(42,35,26,.6);flex:none}
+.dspark{width:72px;height:20px;flex:none}
+.dtrend{font-size:11px;color:#6b5f4a}.dtrend.up{color:#2f5a2c}.dtrend.down{color:#7a2a20}
+.dwill{height:10px;background:rgba(42,35,26,.12);border:1px solid rgba(42,35,26,.4);margin-top:5px}
+.dwill i{display:block;height:100%}
+.dmanage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dmcard{border:1.5px solid rgba(42,35,26,.5);background:rgba(255,255,255,.18);padding:8px 10px}
+.dmcard > b{font:800 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em}
+.dmcard p{font:13.5px/1.35 Inter;margin:2px 0 6px}
+.dmine{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px dashed rgba(42,35,26,.35);font:14px Inter}
+.dmine b{width:56px;font:700 14px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em}
+
+/* invitations */
+.di-row{display:grid;grid-template-columns:minmax(140px,220px) minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0;border-bottom:1px dashed rgba(42,35,26,.35)}
+.di-verdict{border:0;background:none;padding:0;text-align:left;cursor:pointer;font:14px/1.35 Inter;color:#4d4333}
+.di-verdict b{font-weight:700}
+.di-wide{grid-column:1/-1}
+.dinvite + .pbtn{margin-top:8px}
+.danswer{font:14.5px/1.4 Inter;color:#2a231a}
+.dfactors{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}
+.dfactors span{font:600 12.5px Inter;border:1.5px solid currentColor;padding:1px 7px;background:rgba(255,255,255,.35)}
+.dfactors .sum{color:#2a231a;background:none;border-style:dashed}
+.dinv1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;font:14.5px/1.4 Inter}
+.dlog{list-style:none;margin:0;padding:0}
+.dlog li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;font:14.5px/1.4 "Source Serif 4",Georgia,serif;padding:3px 0;border-bottom:1px dashed rgba(42,35,26,.25)}
+.dlog span{font:600 12.5px Inter;color:#4d4333;padding-top:2px}
+
+/* a country's page */
+.dcountry{max-width:860px}
+.dc-top{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:8px}
+.dc-top .note2{margin:2px 0 8px}
+.dc-facts{display:flex;flex-wrap:wrap;gap:6px 18px;font:14px Inter;color:#4d4333;margin:8px 0}
+.dc-facts b{color:#2a231a;font-variant-numeric:tabular-nums}
+.dtreaties{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.dtreaties span{font:600 12.5px Inter;border:1.5px solid #2f4f7a;color:#2f4f7a;padding:1px 7px;background:rgba(255,255,255,.35)}
+.dacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+@media(max-width:700px){.dacts,.dc-top,.dmanage{grid-template-columns:minmax(0,1fr)}}
+.dact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;min-height:48px;padding:5px 10px;border:1.5px solid #2a231a;background:rgba(255,255,255,.14);cursor:pointer;color:#2a231a}
+.dact:hover:not(:disabled){background:rgba(255,255,255,.36)}
+.dact:disabled{opacity:.5;cursor:not-allowed}
+.dact b{display:block;font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em}
+.dact small{display:block;font:12.5px/1.3 Inter;color:#4d4333}
+.dact em{font:600 12.5px Inter;font-style:normal;color:#2a231a;text-align:right;max-width:120px}
+
+/* wars */
+.dwar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start;margin:8px 0}
+.dwar > b{font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:#4d4333;padding-top:2px}
+.dwside{display:flex;flex-wrap:wrap;gap:4px 12px}
+.dwside .dfn{font-size:14px}
+.dwside em{font:italic 14px "Source Serif 4",Georgia,serif;color:#4d4333}
+
+/* the lens: the countries / alliances switch and the alliance legend */
+#lens .lvariants{display:flex;gap:0;margin-bottom:8px}
+#lens .lvariants button{flex:1;min-height:26px;border:1px solid rgba(214,173,85,.35);margin-left:-1px;background:rgba(0,0,0,.28);color:#bdb4a0;cursor:pointer;font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:6px}
+#lens .lvariants button:first-child{margin-left:0}
+#lens .lvariants button[aria-pressed=true]{background:var(--brass);color:#1a1d22;border-color:var(--brass)}
+#lens .lvariants kbd{font:700 10px Inter;opacity:.7}
+#lens .lswatches{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px;max-width:340px}
+#lens .lswatches span{display:inline-flex;align-items:center;gap:5px;font:600 12.5px Inter;color:#d9d2c0}
+#lens .lswatches i{width:12px;height:12px;border:1px solid rgba(255,255,255,.45)}
+
+/* buttons that hold reading text, not labels: no caps */
+.dip .dside > button,.dip .dbloc,.dip .dl-row,.dip .dp-row,.dip .di-verdict,.dip button.dfn,.dip .dact{text-transform:none;letter-spacing:0}
+.dip .dside > button[aria-pressed=true]:hover,.dip .dl-row[aria-pressed=true]:hover{background:#2a231a}
+/* the same country page inside the narrow file drawer: one column */
+.udrawer .dacts,.udrawer .dc-top,.udrawer .dmanage{grid-template-columns:minmax(0,1fr)}
+.udrawer .dact em{max-width:96px}

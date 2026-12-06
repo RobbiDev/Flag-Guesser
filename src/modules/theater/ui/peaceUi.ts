@@ -38,6 +38,7 @@ export function openPeaceConference(warId: string) {
   if (st.mapMode !== "political") { modeBefore = st.mapMode; st.setMapMode("political"); }
   st.setOpenPanel(null);
   st.showCard(null);
+  onOpen.forEach((f) => f());
   const enemy = enemyOf(war);
   const c = diplomacyApi.getCountry(game, enemy);
   // in the open part of the screen, right of the panel (about 440px wide). again a moment later, in
@@ -52,6 +53,8 @@ export function openPeaceConference(warId: string) {
   setTimeout(fly, 900);
   mapHandle.map?.schedule();
 }
+// things to do when the conference takes the map (the war layer lets go of its selection)
+export const onOpen = new Set<() => void>();
 let modeBefore: string | null = null;
 export const closePeaceConference = () => {
   usePeaceUi.getState().set({ warId: null, take: [], zones: [] });
@@ -82,3 +85,10 @@ export function current(game: GameState) {
   return deal ? { war, enemy: enemyOf(war), demands, deal, ui } : null;
 }
 
+// what the map should show as already ours while the conference is open: the provinces being
+// taken, and the whole country when it's being annexed
+export function peacePreview(game: GameState): { take: number[]; all: string | null } | null {
+  const now = current(game);
+  if (!now) return null;
+  return now.ui.rest === "annex" ? { take: [], all: now.enemy } : { take: now.deal.take, all: null };
+}

@@ -240,7 +240,6 @@ export function signPeace(military: MilitaryState, ctx: ModuleContext, war: { id
       ctx.emit({ type: "economy/adjust_treasury", payload: { amount: Math.round(gdp * 60), label: "War reparations" } });
     }
     if (d === "puppet") {
-      ctx.emit({ type: "diplomacy/set_alignment", payload: { country: enemy, alignment: "allies" } });
       ctx.emit({ type: "diplomacy/adjust_opinion", payload: { country: enemy, value: 30, label: "Our friends run their government now" } });
       impose("puppet");
     }
