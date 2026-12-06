@@ -4,10 +4,10 @@
 // line, fortify it, or advance and take ground on their own. invade = every division, advancing
 
 import type { ModuleContext, Order } from "../../core";
-import { militaryApi } from "../military";
+import { militaryApi, type Demand } from "../military";
 import { diplomacyApi } from "../diplomacy";
 import { distanceKm, graphOf, type Graph } from "./graph";
-import { atWar, controllerOf, enemiesOfUs, friendsOfUs, frontier, landPath } from "./model";
+import { atWar, controllerOf, enemiesOfUs, friendsOfUs, frontier, landPath, provinceCost, zoneCost } from "./model";
 import { spread } from "./tick";
 import type { Division, Stance, TheaterState } from "./state";
 
@@ -17,7 +17,10 @@ export type TheaterOrder =
   | { type: "theater/front"; divisionIds: string[]; enemy: string; stance?: Stance }
   | { type: "theater/stance"; divisionIds: string[]; stance: Stance }
   | { type: "theater/invade"; divisionIds?: string[]; enemy: string }
-  | { type: "theater/naval_invasion"; divisionIds: string[]; to: number };
+  | { type: "theater/naval_invasion"; divisionIds: string[]; to: number }
+  // the peace conference on the map: provinces we take, provinces that become our military zones,
+  // and the country's terms (puppet, reparations...). the score has to cover it all
+  | { type: "theater/peace"; warId: string; take?: number[]; zones?: number[]; demands?: Demand[] };
 
 // how many days a crossing takes, and whether the navy can cover it
 export function seaCrossing(ctx: { game: ModuleContext["game"] }, g: Graph, from: number, to: number, enemy: string) {
@@ -72,6 +75,24 @@ export function handleTheaterOrder(state: TheaterState, order: Order, ctx: Modul
     case "theater/front":
       manFront(state, ctx, g, ours(o.divisionIds), String(o.enemy), o.stance);
       break;
+    case "theater/peace": {
+      const deal = peaceDeal(game, g, state, o);
+      if (!deal) break;
+      if (deal.cost > deal.score) {
+        state.log.push({ day: game.meta.day, text: `They won't sign: those terms cost ${deal.cost} war score, we have ${Math.round(deal.score)}` });
+        break;
+      }
+      for (const p of deal.take) { state.ceded = { ...(state.ceded ?? {}), [p]: "USA" }; delete state.control[p]; }
+      for (const p of deal.zones) { state.zones = { ...(state.zones ?? {}), [p]: "USA" }; delete state.control[p]; }
+      // the occupation ends with the signature (not a day later): their land is theirs again, their
+      // army is gone from the map
+      for (const k of Object.keys(state.control)) if (g.owner[Number(k)] === deal.enemy) delete state.control[k];
+      state.divisions = state.divisions.filter((d) => d.owner !== deal.enemy);
+      state.battles = [];
+      if (deal.take.length || deal.zones.length) state.log.push({ day: game.meta.day, text: `Peace with ${diplomacyApi.getCountryName(game, deal.enemy)}: ${deal.take.length} province${deal.take.length === 1 ? "" : "s"} ours${deal.zones.length ? `, ${deal.zones.length} military zone${deal.zones.length === 1 ? "" : "s"}` : ""}${deal.take.length ? ` (${deal.take.slice(0, 3).map((p) => g.name[p]).join(", ")}${deal.take.length > 3 ? "..." : ""})` : ""}` });
+      ctx.emit({ type: "military/peace_terms", payload: { warId: deal.warId, demands: deal.demands, score: deal.score, provinces: deal.take.length + deal.zones.length } });
+      break;
+    }
     case "theater/invade": {
       const enemy = String(o.enemy);
       if (!atWar(game, "USA", enemy)) break;
@@ -133,4 +154,22 @@ function invade(state: TheaterState, ctx: ModuleContext, g: Graph, d: Division, 
   d.path = [];
   d.progress = 0;
   d.entrench = 0;
+}
+
+// what a peace drawn on the map would cost, cleaned up: only the enemy's own provinces (not already
+// handed over), a province is taken or a zone (not both), and annexing takes the lot by itself
+export function peaceDeal(game: ModuleContext["game"], g: Graph, state: TheaterState, o: { warId: string; take?: number[]; zones?: number[]; demands?: Demand[] }) {
+  const war = diplomacyApi.getWarsOf(game, "USA").find((w) => w.id === o.warId);
+  if (!war) return null;
+  const enemy = war.attackers.includes("USA") ? war.target : war.attackers[0];
+  const theirs = (p: number) => Number.isInteger(p) && p >= 0 && p < g.count && g.owner[p] === enemy && !state.ceded?.[p] && !state.zones?.[p];
+  let demands = [...new Set(o.demands ?? [])].filter((d) => militaryApi.demands[d] && d !== "keep_land");
+  const annex = demands.includes("annex");
+  if (annex) demands = ["annex"];
+  const take = annex ? [] : [...new Set(o.take ?? [])].filter(theirs);
+  const zones = annex ? [] : [...new Set(o.zones ?? [])].filter((p) => theirs(p) && !take.includes(p));
+  const cost = militaryApi.demandsCost(demands) + take.reduce((t, p) => t + provinceCost(g, p), 0) + zones.reduce((t, p) => t + zoneCost(g, p), 0);
+  const score = militaryApi.ourScore(game, war.id);
+  const nothing = !demands.length && !take.length && !zones.length;
+  return { warId: war.id, enemy, demands, take, zones, cost: nothing ? -25 : cost, score };
 }

@@ -1,7 +1,8 @@
 // the war department: forces, production, bases, armies, fronts and peace
 
 import { useState } from "react";
-import { militaryApi, type Demand, type Stance, type UnitType } from "../index";
+import { militaryApi, type Stance, type UnitType } from "../index";
+import { openPeaceConference } from "../../theater/ui";
 import { diplomacyApi } from "../../diplomacy";
 import { territoryApi } from "../../territory";
 import { useDispatch, useGame } from "../../../ui/components";
@@ -260,43 +261,10 @@ function Wars() {
             {enemies.map((enemy) => (
               <Bar3 key={enemy} label={`Seas vs ${diplomacyApi.getCountryName(game, enemy)}`} value={militaryApi.getNavalSuperiority(game, enemy)} text={pct(militaryApi.getNavalSuperiority(game, enemy), 0)} color={TONE.blue} />
             ))}
-            <PeaceTable warId={war.id} score={score} enemy={war.attackers.includes("USA") ? war.target : war.attackers[0]} />
+            <button className="pc-open" onClick={() => openPeaceConference(war.id)}>{war.capitulated ? "Write the peace" : "Peace conference"}: on the map</button>
           </Card2>
         );
       })}
-    </div>
-  );
-}
-
-// the peace conference (like hoi4): tick what to take, each costs war score; sign when it adds up.
-// nothing ticked is a white peace: everything goes back
-function PeaceTable({ warId, score, enemy }: { warId: string; score: number; enemy: string }) {
-  const game = useGame();
-  const dispatch = useDispatch();
-  const [picked, setPicked] = useState<Demand[]>([]);
-  const name = diplomacyApi.getCountryName(game, enemy);
-  const cost = militaryApi.demandsCost(picked);
-  const annexing = picked.includes("annex");
-  const needs = picked.length ? cost : -25;
-  const toggle = (d: Demand) => setPicked((now) => (now.includes(d) ? now.filter((x) => x !== d) : d === "annex" ? ["annex"] : [...now.filter((x) => x !== "annex"), d]));
-  return (
-    <div className="peace-table">
-      <h4>Peace conference: what we take from {name}</h4>
-      <div className="pt-list">
-        {(Object.entries(militaryApi.demands) as Array<[Demand, { label: string; cost: number; hint: string }]>).map(([d, info]) => (
-          <label key={d} className={`pt-row ${picked.includes(d) ? "on" : ""} ${annexing && d !== "annex" ? "off" : ""}`} title={info.hint}>
-            <input type="checkbox" checked={picked.includes(d)} onChange={() => toggle(d)} />
-            <span><b>{info.label}</b><small>{info.hint}</small></span>
-            <em>{info.cost}</em>
-          </label>
-        ))}
-      </div>
-      <div className="pt-foot">
-        <span className={score >= needs ? "ok" : "short"}>{picked.length ? `Costs ${cost} of our ${Math.max(0, Math.round(score))} war score` : score >= 0 ? "Nothing asked: a white peace, everything goes back" : `A white peace needs a war score of -25 (we're at ${Math.round(score)})`}</span>
-        <button className="small" disabled={score < needs} onClick={() => { dispatch({ type: "military/peace", warId, demands: picked }); setPicked([]); }}>
-          {picked.length ? "Sign the treaty" : "Make peace"}
-        </button>
-      </div>
     </div>
   );
 }

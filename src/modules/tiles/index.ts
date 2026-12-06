@@ -11,6 +11,7 @@ import { CLOCK_EVENTS, clockApi } from "../clock";
 import { citiesApi } from "../cities";
 import { theaterApi } from "../theater";
 import { militaryApi } from "../military";
+import { diplomacyApi } from "../diplomacy";
 import { ADJACENCY, ANNEX, BUILDS, BUILD_KINDS, CATEGORIES, FOUND_TOWN, LEVEL_NAMES, RAZE, STATE_SLOTS, footprintFor, levelOf, type BuildKind } from "./data";
 import { cityCounties, citySpot, footprint, freeHexes, homeCounty, homeOf, initTilesState, syncBases, syncEmbassyRow, type Building, type Spot, type Tile, type TilesState } from "./state";
 import { gridOf, type XY } from "./hexes";
@@ -124,6 +125,10 @@ function whyNot(game: GameState, county: number, tile: Tile | undefined, kind: B
   if (!def) return "Unknown building";
   if (def.fixed) return "Can't be built";
   if (def.year > yearOf(game)) return `Unlocks in ${def.year}`;
+  const ground = groundOf(game, county);
+  if (!ground) return "Not our land";
+  if ((ground === "zone" || ground === "puppet") && def.cat !== "military" && def.cat !== "defense") return ground === "zone" ? "Only military buildings in a military zone" : "Only military buildings on a puppet's land";
+  if (ground !== "home" && (def.scope === "state" || def.scope === "nation")) return "Only at home";
   const tiles = slice(game)?.tiles ?? {};
   const city = cityOn(game, tile, tiles);
   if (tile?.annexing) return "Being annexed";
@@ -160,10 +165,21 @@ function stateSlotsUsed(game: GameState, stateId: string): number {
   return n;
 }
 
-const isCounty = (game: GameState, county: number) => {
+// where we can build: at home, and abroad on land we took or annexed ("ours"), in our military
+// zones and on our puppets' land (robby asked). zones and puppets take only military buildings
+export type Ground = "home" | "ours" | "zone" | "puppet";
+export function groundOf(game: GameState, p: number): Ground | null {
   const g = theaterApi.graph(game);
-  return !!g && Number.isInteger(county) && county >= 0 && county < g.counties;
-};
+  if (!g || !Number.isInteger(p) || p < 0 || p >= g.count) return null;
+  if (p < g.counties) return "home";
+  if (theaterApi.getCeded(game)[p] === "USA") return "ours";
+  if (theaterApi.getZones(game)[p] === "USA") return "zone";
+  const owner = g.owner[p], holder = diplomacyApi.getController(game, owner);
+  if (holder === "USA") return "ours";
+  if (holder === owner && diplomacyApi.hasTreaty(game, "USA", owner, "puppet")) return "puppet";
+  return null;
+}
+const isCounty = (game: GameState, county: number) => groundOf(game, county) !== null;
 
 function handleTilesOrder(state: TilesState, order: Order, ctx: ModuleContext): TilesState {
   const o = order as TilesOrder;
@@ -197,6 +213,7 @@ function handleTilesOrder(state: TilesState, order: Order, ctx: ModuleContext): 
     case "tiles/found": {
       const tile = state.tiles[county];
       if (tile?.cityId || tile?.town || tile?.annexedBy !== undefined || tile?.annexing || !hexCount(ctx.game, county)) break;
+      if (groundOf(ctx.game, county) === "zone" || groundOf(ctx.game, county) === "puppet") break; // towns only on our own land
       const next = tile ?? (state.tiles[county] = { items: [] });
       next.town = { name: g.name[county], people: FOUND_TOWN.people, weeks: FOUND_TOWN.weeks, founded: ctx.game.meta.day };
       ctx.emit({ type: "economy/adjust_treasury", payload: { amount: -FOUND_TOWN.cost, label: `Founding a town in ${g.name[county]}` } });
@@ -220,6 +237,7 @@ function whyNotAnnex(game: GameState, tiles: Record<string, Tile>, county: numbe
   const g = theaterApi.graph(game);
   const home = tiles[into];
   if (!g || !home || home.annexedBy !== undefined || !cityOn(game, home, tiles).level) return "Needs a city";
+  if (county >= g.counties || into >= g.counties) return "Only at home";
   if (county === into) return "Already the city";
   const t = tiles[county];
   if (t?.cityId || t?.town) return "Has a town of its own";
@@ -315,6 +333,7 @@ function applyEffects(state: TilesState, ctx: ModuleContext) {
     const cityId = tile.cityId ?? (tile.annexedBy !== undefined ? state.tiles[tile.annexedBy]?.cityId : undefined);
     const sum = cityId ? perCity.get(cityId) ?? { housing: 0, jobs: 0, smoke: 0 } : { housing: 0, jobs: 0, smoke: 0 };
     if (cityId) perCity.set(cityId, sum);
+    const abroad = Number(key) >= g.counties; // no us state to make happier
     for (const b of live) {
       const def = BUILDS[b.kind];
       // and what its neighbors add (or take away)
@@ -322,12 +341,12 @@ function applyEffects(state: TilesState, ctx: ModuleContext) {
       sum.housing += (def.housing ?? 0) + plus.housing;
       sum.jobs += (def.jobs ?? 0) + plus.jobs;
       sum.smoke += def.smoke ?? 0;
-      if (plus.fun) {
+      if (plus.fun && !abroad) {
         const s = perState.get(g.state[Number(key)]) ?? { health: 0, fun: 0, policing: 0 };
         s.fun += plus.fun;
         perState.set(g.state[Number(key)], s);
       }
-      if (def.health || def.fun || def.policing) {
+      if ((def.health || def.fun || def.policing) && !abroad) {
         const s = perState.get(g.state[Number(key)]) ?? { health: 0, fun: 0, policing: 0 };
         s.health += def.health ?? 0;
         s.fun += def.fun ?? 0;
@@ -388,6 +407,8 @@ export const tilesModule: GameModule<TilesState> = {
 
 export const tilesApi = {
   isActive: (game: GameState) => slice(game) !== undefined,
+  // where we can build (home, land we took, a military zone, a puppet's land), or null
+  ground: groundOf,
   getTiles: (game: GameState) => slice(game)?.tiles ?? {},
   getTile: (game: GameState, county: number) => slice(game)?.tiles[county],
   city: (game: GameState, county: number) => cityOn(game, slice(game)?.tiles[county]),
@@ -428,7 +449,7 @@ export const tilesApi = {
     return null;
   },
   whyNot: (game: GameState, county: number, kind: BuildKind, hex?: number) => whyNot(game, county, slice(game)?.tiles[county], kind, hex),
-  canFound: (game: GameState, county: number) => { const t = slice(game)?.tiles[county]; return !t?.cityId && !t?.town && t?.annexedBy === undefined && !t?.annexing && hexCount(game, county) > 0; },
+  canFound: (game: GameState, county: number) => { const t = slice(game)?.tiles[county], gr = groundOf(game, county); return (gr === "home" || gr === "ours") && !t?.cityId && !t?.town && t?.annexedBy === undefined && !t?.annexing && hexCount(game, county) > 0; },
   coastal,
   // the county a city of the cities module sits in
   countyOfCity(game: GameState, cityId: string): number {

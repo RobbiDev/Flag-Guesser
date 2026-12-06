@@ -67,7 +67,7 @@ export function landPath(game: GameState, g: Graph, state: TheaterState, owner: 
   const friends = owner === "USA" ? friendsOfUs(game) : new Set([owner]);
   const passable = (p: number) => {
     const c = controllerOf(game, g, state, p);
-    return friends.has(c) || hasAccess(game, owner, c) || (!safe && atWar(game, owner, c));
+    return friends.has(c) || hasAccess(game, owner, c) || (owner === "USA" && state.zones?.[p] === "USA") || (!safe && atWar(game, owner, c));
   };
   if (!passable(to)) return null;
   // dijkstra over terrain cost, with a small open list (fine for a few thousand nodes)
@@ -117,3 +117,12 @@ export function battleOdds(game: GameState, g: Graph, attackers: Division[], def
   const ratio = atk / Math.max(0.01, def);
   return { attack: atk, defense: def, odds: Math.max(0.02, Math.min(0.98, ratio * ratio / (1 + ratio * ratio))) };
 }
+
+// what a province costs at the peace table, in war score: its share of its country (the whole
+// country comes to about 100, so taking it all piece by piece costs more than annexing at 85).
+// a military zone (they keep it, our troops run it) costs half
+export function provinceCost(g: Graph, p: number): number {
+  const total = (g.byOwner.get(g.owner[p]) ?? []).reduce((t, i) => t + g.value[i], 0) || 1;
+  return Math.max(1, Math.round((g.value[p] / total) * 92 + (g.value[p] >= 10 ? 6 : 0)));
+}
+export const zoneCost = (g: Graph, p: number) => Math.max(1, Math.ceil(provinceCost(g, p) / 2));

@@ -345,12 +345,24 @@ export class ProvinceMap {
     this.hex = world;
     this.painter = new HexPainter(world, import.meta.env.BASE_URL, () => this.schedule(), this.stateList());
     if (this.nationColors) this.painter.setNationColors(this.nationColors);
+    if (this.owners.size) this.painter.setOwners(this.owners);
     const shapeOf = (p: number) => () => world.path(p);
     for (const c of this.counties) Object.defineProperty(c, "path", { get: shapeOf(c.index), configurable: true });
     for (const f of this.foreign) Object.defineProperty(f, "path", { get: shapeOf(f.index), configurable: true });
     this.applyColors(true);
     this.schedule(true);
     painter_warm(this);
+  }
+  // who holds each province abroad now, where it changed (land taken at a peace, a country annexed):
+  // its color and the national borders follow the new holder
+  private owners = new Map<number, string>();
+  setOwnerOverrides(owners: Map<number, string>) {
+    const key = [...owners].map(([p, o]) => `${p}:${o}`).join(",");
+    if (key === [...this.owners].map(([p, o]) => `${p}:${o}`).join(",")) return;
+    this.owners = owners;
+    this.painter?.setOwners(owners);
+    this.colorsKey = "";
+    this.applyColors(true);
   }
   // each country's own color, for the bands along its borders up close (the shell passes the same
   // colors its troops wear)
@@ -374,7 +386,7 @@ export class ProvinceMap {
   private applyColors(now = false) {
     const w = this.hex, painter = this.painter;
     if (!w || !painter) return;
-    const key = this.countyFill.join() + "|" + this.countryFill.join();
+    const key = this.countyFill.join() + "|" + this.countryFill.join() + "|" + this.owners.size;
     if (key === this.colorsKey) return;
     const wait = 600 - (performance.now() - this.colorsAt);
     if (!now && wait > 0) {
@@ -384,10 +396,13 @@ export class ProvinceMap {
     }
     this.colorsKey = key;
     this.colorsAt = performance.now();
-    const byRegion = new Map<number, string>();
-    this.countries.forEach((c, i) => byRegion.set(c.index, this.countryFill[i] ?? "#3c424b"));
+    const byRegion = new Map<number, string>(), regions = new Map<number, Country>();
+    this.countries.forEach((c, i) => { byRegion.set(c.index, this.countryFill[i] ?? "#3c424b"); regions.set(c.index, c); });
     const colors = Array.from({ length: w.provinces }, (_, p) => {
       if (p < w.counties) return rgbOf(this.countyFill[p] ?? "#5e86ae");
+      // a province with a new holder takes the holder's color in this mode
+      const holder = this.owners.get(p), region = regions.get(w.regionOf[p - w.counties]);
+      if (holder && region) return rgbOf(this.paint.country({ ...region, owner: holder }));
       return rgbOf(byRegion.get(w.regionOf[p - w.counties]) ?? "#3c424b");
     });
     painter.setColors(colors);

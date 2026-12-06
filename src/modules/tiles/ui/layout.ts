@@ -9,6 +9,36 @@ import { WORLD_W, project, type XY } from "../../../render/geo";
 import type { ProvinceMap } from "../../../render/ProvinceMap";
 import type { HexWorld } from "../../../render/hexmap";
 import { tilesApi, type Building } from "../index";
+import { theaterApi } from "../../theater";
+import { diplomacyApi } from "../../diplomacy";
+import { territoryApi } from "../../territory";
+
+// a place to build: a us county, or a province abroad we can build on (land we took, a military
+// zone, a puppet's land). the build mode and its drawer work on these
+export interface Place { index: number; name: string; state: string; where: string; lon: number; lat: number; path: Path2D; abroad: boolean }
+export function placeOf(map: ProvinceMap, g: GameState, index: number | null): Place | null {
+  if (index === null) return null;
+  const c = map.counties[index];
+  if (c) return { index, name: c.name, state: c.state, where: territoryApi.getStateName(g, territoryApi.resolve(g, c.state)), lon: c.lon, lat: c.lat, path: c.path, abroad: false };
+  const ground = tilesApi.ground(g, index), graph = theaterApi.graph(g), path = map.pathOf(index);
+  if (!ground || !graph || !path) return null;
+  const country = diplomacyApi.getCountryName(g, graph.owner[index]);
+  const where = ground === "zone" ? `Our military zone in ${country}` : ground === "puppet" ? `${country}, our puppet` : `Taken from ${country}`;
+  return { index, name: graph.name[index], state: "", where, lon: graph.lon[index], lat: graph.lat[index], path, abroad: true };
+}
+// every province abroad we can build on (remembered while the war map and treaties stay the same)
+let abroadMemo: { key: unknown; treaties: unknown; dip: string; out: number[] } | null = null;
+export function buildableAbroad(g: GameState): number[] {
+  const graph = theaterApi.graph(g);
+  if (!graph) return [];
+  const key = g.modules.theater, treaties = diplomacyApi.getTreaties(g);
+  const dip = diplomacyApi.getCountries(g).filter((c) => c.controller === "USA" && c.id !== "USA").map((c) => c.id).join(",");
+  if (abroadMemo && abroadMemo.key === key && abroadMemo.treaties === treaties && abroadMemo.dip === dip) return abroadMemo.out;
+  const out: number[] = [];
+  for (let p = graph.counties; p < graph.count; p++) if (tilesApi.ground(g, p)) out.push(p);
+  abroadMemo = { key, treaties, dip, out };
+  return out;
+}
 
 export interface Placed {
   x: number;
